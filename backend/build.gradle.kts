@@ -85,6 +85,11 @@ jooq {
                         key = "defaultNameCase"
                         value = "lower"
                     }
+                    // Lets a migration hide PostgreSQL-only statements (such as an index on an expression) from the codegen parser.
+                    property {
+                        key = "parseIgnoreComments"
+                        value = "true"
+                    }
                 }
             }
             target {

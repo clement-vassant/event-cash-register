@@ -13,9 +13,14 @@ data class EventView(
     val menu: List<MenuItemView>,
 )
 
-enum class EventStatus { IN_PREPARATION }
+enum class EventStatus { IN_PREPARATION, OPEN, CLOSED }
 
-// Filled in with UC2, when items can be added to the menu.
+// Items in order of addition; soldOut is only ever true while the bar is open.
 data class MenuItemView(
+    val id: UUID,
     val name: String,
+    val category: String,
+    val priceCents: Long,
+    val servedInCup: Boolean,
+    val soldOut: Boolean,
 )

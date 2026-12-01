@@ -10,6 +10,8 @@ value class Money private constructor(
 ) {
     fun isNegative(): Boolean = cents < 0
 
+    fun isPositive(): Boolean = cents > 0
+
     companion object {
         fun ofCents(cents: Long): Money = Money(cents)
     }
