@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.architecture
 
+import com.tngtech.archunit.core.domain.JavaCall.Predicates.target
+import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
@@ -42,6 +44,17 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAnyPackage("..infrastructure..", "org.springframework..", "org.jooq..")
             .allowEmptyShould(true)
+
+    // hydrate() skips validation: only reloading from the database may use it, never a use case or an API adapter.
+    // The optional suffix covers Kotlin's name mangling of functions taking value classes.
+    @ArchTest
+    val hydrateIsOnlyCalledToReloadFromTheDatabase: ArchRule =
+        noClasses()
+            .that()
+            .resideOutsideOfPackages("..domain..", "..infrastructure.persistence..")
+            .should()
+            .callMethodWhere(target(nameMatching("hydrate(-.+)?")))
+            .because("hydrate() rebuilds a stored object without validation, create() or a factory is the way in")
 
     @ArchTest
     val codeFollowsHexagonalArchitecture: ArchRule = JMoleculesArchitectureRules.ensureHexagonal()

@@ -7,3 +7,6 @@ spring:
     password: ${DATABASE_PASSWORD:ecr}
   jooq:
     sql-dialect: postgres
+organizer:
+  # Single organizer password, set at deployment time; the application refuses to start without it.
+  password: ${ORGANIZER_PASSWORD}
