@@ -1,0 +1,32 @@
+package com.massbath.eventcashregister.infrastructure.persistence
+
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.test.context.DynamicPropertyRegistry
+import org.springframework.test.context.DynamicPropertySource
+import org.testcontainers.postgresql.PostgreSQLContainer
+
+@SpringBootTest
+abstract class PostgresTest {
+    companion object {
+        private val externalDatabaseUrl: String? = System.getenv("TEST_DATABASE_URL")
+
+        private val container: PostgreSQLContainer? by lazy {
+            PostgreSQLContainer("postgres:17-alpine").apply { start() }
+        }
+
+        @JvmStatic
+        @DynamicPropertySource
+        fun databaseProperties(registry: DynamicPropertyRegistry) {
+            if (externalDatabaseUrl != null) {
+                registry.add("spring.datasource.url") { externalDatabaseUrl }
+                registry.add("spring.datasource.username") { System.getenv("TEST_DATABASE_USERNAME") }
+                registry.add("spring.datasource.password") { System.getenv("TEST_DATABASE_PASSWORD") }
+            } else {
+                val postgres = requireNotNull(container)
+                registry.add("spring.datasource.url", postgres::getJdbcUrl)
+                registry.add("spring.datasource.username", postgres::getUsername)
+                registry.add("spring.datasource.password", postgres::getPassword)
+            }
+        }
+    }
+}
