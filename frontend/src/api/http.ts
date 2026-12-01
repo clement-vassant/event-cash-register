@@ -13,11 +13,26 @@ function xsrfToken(): string | undefined {
     ?.slice('XSRF-TOKEN='.length)
 }
 
+// A page opened directly (such as the login page) has not called the API yet, so the browser has no token:
+// any answer from the back sets it, the session check being the cheapest one.
+async function ensureXsrfToken(): Promise<string | undefined> {
+  if (xsrfToken() === undefined) {
+    try {
+      await fetch('/api/organizer/session', { credentials: 'same-origin' })
+    } catch {
+      // The request that follows reports the network failure.
+    }
+  }
+  return xsrfToken()
+}
+
 export async function request(method: string, path: string, body?: unknown): Promise<ApiResponse> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  const token = xsrfToken()
-  if (method !== 'GET' && token !== undefined) headers['X-XSRF-TOKEN'] = decodeURIComponent(token)
+  if (method !== 'GET') {
+    const token = await ensureXsrfToken()
+    if (token !== undefined) headers['X-XSRF-TOKEN'] = decodeURIComponent(token)
+  }
   let response: Response
   try {
     response = await fetch(path, {

@@ -4,7 +4,7 @@ import {
   eventPreparationUnauthorized,
   eventUnauthorizedOnce,
   organizerSession,
-  villageFete,
+  villageFair,
 } from '../test/organizerApi'
 import { prepareEvent, signIn } from '../test/organizerScreens'
 import { currentPath, renderAppAt } from '../test/renderApp'
@@ -30,13 +30,13 @@ describe('Admin pages', () => {
   })
 
   it('returns to the requested page after logging in', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventFound(villageFete))
-    const { user } = renderAppAt(`/admin/events/${villageFete.id}`)
+    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    const { user } = renderAppAt(`/admin/events/${villageFair.id}`)
 
     await signIn(user)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Fête du village' })).toBeInTheDocument()
-    expect(currentPath()).toBe(`/admin/events/${villageFete.id}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
+    expect(currentPath()).toBe(`/admin/events/${villageFair.id}`)
   })
 
   it.each(['https://phishing.example/admin/', '//phishing.example/admin/', '/caisse/42'])(
@@ -63,12 +63,12 @@ describe('Admin pages', () => {
   })
 
   it('returns to the event page after logging in again when the session expired while loading it', async () => {
-    server.use(...organizerSession({ signedIn: true }), eventUnauthorizedOnce(villageFete.id), eventFound(villageFete))
-    const { user } = renderAppAt(`/admin/events/${villageFete.id}`)
+    server.use(...organizerSession({ signedIn: true }), eventUnauthorizedOnce(villageFair.id), eventFound(villageFair))
+    const { user } = renderAppAt(`/admin/events/${villageFair.id}`)
     await screen.findByText('Votre session a expiré, reconnectez-vous')
 
     await signIn(user)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Fête du village' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
   })
 })

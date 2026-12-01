@@ -44,6 +44,7 @@ class PrepareAnEventTest {
         assertThat(event.name).isEqualTo(EventName.hydrate("Village fair"))
         assertThat(event.date).isEqualTo(EventDate(LocalDate.of(2027, 6, 14)))
         assertThat(event.cashFloat).isEqualTo(CashFloat.hydrate(Money.ofCents(15_000)))
+        assertThat(event.accessCode.value).isEqualTo("4821")
         assertThat(event.menu.isEmpty()).isTrue()
     }
 

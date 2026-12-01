@@ -10,12 +10,17 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
+import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 
 @ConfigurationProperties("organizer")
 data class OrganizerProperties(
     val password: String,
-)
+) {
+    init {
+        require(password.isNotBlank()) { "ORGANIZER_PASSWORD must not be blank: nobody could log in as the organizer" }
+    }
+}
 
 @Configuration
 @EnableConfigurationProperties(OrganizerProperties::class)
@@ -36,6 +41,7 @@ class SecurityConfiguration {
             .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
             // The React front reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header.
             .csrf { it.spa() }
+            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
             .logout {
                 it
                     .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, ORGANIZER_SESSION))

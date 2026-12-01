@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react'
-import { eventFound, eventPrepared, organizerSession, villageFete } from '../test/organizerApi'
+import { http, HttpResponse } from 'msw'
+import { eventFound, eventPrepared, organizerSession, villageFair } from '../test/organizerApi'
 import { setXsrfCookie } from '../test/cookies'
 import { prepareEvent, signIn } from '../test/organizerScreens'
 import { renderAppAt } from '../test/renderApp'
@@ -21,13 +22,13 @@ describe('XSRF token', () => {
   })
 
   it('sends the XSRF token with the event preparation request', async () => {
-    server.use(...organizerSession({ signedIn: true }), eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(...organizerSession({ signedIn: true }), eventPrepared(villageFair.id), eventFound(villageFair))
     setXsrfCookie(token)
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user)
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
     expect(lastRequestTo('POST', '/api/events').headers.get('X-XSRF-TOKEN')).toBe(token)
   })
 
@@ -44,7 +45,7 @@ describe('XSRF token', () => {
 
   it('sends the token renewed by the back after logging in, not the one read before', async () => {
     const renewedToken = 'e3a9d0c1-7b24-4f86-a5e1-0c9d8b7a6f54'
-    server.use(...organizerSession({ signedIn: false }), eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(...organizerSession({ signedIn: false }), eventPrepared(villageFair.id), eventFound(villageFair))
     setXsrfCookie(token)
     const { user } = renderAppAt('/admin/login')
     await signIn(user)
@@ -53,7 +54,28 @@ describe('XSRF token', () => {
     setXsrfCookie(renewedToken)
     await prepareEvent(user)
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
     expect(lastRequestTo('POST', '/api/events').headers.get('X-XSRF-TOKEN')).toBe(renewedToken)
+  })
+
+  it('asks the back for a token before logging in when the browser has none yet', async () => {
+    server.use(
+      // Spring sets the XSRF-TOKEN cookie on any answer; the login page itself is served without calling the API.
+      http.get(
+        '/api/organizer/session',
+        () => {
+          setXsrfCookie(token)
+          return new HttpResponse(null, { status: 401 })
+        },
+        { once: true },
+      ),
+      ...organizerSession({ signedIn: false }),
+    )
+    const { user } = renderAppAt('/admin/login')
+
+    await signIn(user)
+
+    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+    expect(lastRequestTo('POST', '/api/organizer/session').headers.get('X-XSRF-TOKEN')).toBe(token)
   })
 })

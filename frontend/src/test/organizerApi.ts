@@ -2,7 +2,7 @@ import { delay, http, HttpResponse } from 'msw'
 
 // Fakes of the organizer API, mirroring the back's API contract tests for UC1.
 
-export const ORGANIZER_PASSWORD = 'village-fete-2027'
+export const ORGANIZER_PASSWORD = 'village-fair-2027'
 
 export function organizerSession({ signedIn }: { signedIn: boolean }) {
   let isSignedIn = signedIn
@@ -81,9 +81,9 @@ export type EventView = {
   menu: []
 }
 
-export const villageFete: EventView = {
+export const villageFair: EventView = {
   id: '6f1d0c2e-9b7a-4c55-8e2f-3a1b2c4d5e6f',
-  name: 'Fête du village',
+  name: 'Village fair',
   date: '2027-06-14',
   cashFloatCents: 15000,
   volunteerAccessCode: '4821',

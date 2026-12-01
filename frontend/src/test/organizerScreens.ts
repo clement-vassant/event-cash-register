@@ -49,15 +49,15 @@ export type NewEventInput = {
   volunteerAccessCode: string
 }
 
-export const villageFeteInput: NewEventInput = {
-  name: 'Fête du village',
+export const villageFairInput: NewEventInput = {
+  name: 'Village fair',
   date: '2027-06-14',
   cashFloat: '150',
   volunteerAccessCode: '4821',
 }
 
 export async function fillNewEventForm(user: UserEvent, input: Partial<NewEventInput> = {}) {
-  const { name, date, cashFloat, volunteerAccessCode } = { ...villageFeteInput, ...input }
+  const { name, date, cashFloat, volunteerAccessCode } = { ...villageFairInput, ...input }
   await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
   if (name !== '') await user.type(nameField(), name)
   if (date !== '') await user.type(dateField(), date)

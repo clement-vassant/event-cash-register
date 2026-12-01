@@ -5,19 +5,19 @@ import {
   eventLoadPending,
   eventNotFound,
   organizerSession,
-  villageFete,
+  villageFair,
 } from '../test/organizerApi'
 import { descriptionListPairs } from '../test/organizerScreens'
 import { renderAppAt } from '../test/renderApp'
 import { server } from '../test/server'
 
-const eventPage = `/admin/events/${villageFete.id}`
+const eventPage = `/admin/events/${villageFair.id}`
 
 describe('Event page', () => {
   beforeEach(() => server.use(...organizerSession({ signedIn: true })))
 
   it('tells the organizer that the event is loading', async () => {
-    server.use(eventLoadPending(villageFete.id))
+    server.use(eventLoadPending(villageFair.id))
 
     renderAppAt(eventPage)
 
@@ -25,24 +25,24 @@ describe('Event page', () => {
   })
 
   describe('for an event in preparation', () => {
-    beforeEach(() => server.use(eventFound(villageFete)))
+    beforeEach(() => server.use(eventFound(villageFair)))
 
     it('is titled with the event name', async () => {
       renderAppAt(eventPage)
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Fête du village' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
     })
 
     it('names the browser tab after the event', async () => {
       renderAppAt(eventPage)
 
-      await waitFor(() => expect(document.title).toBe('Fête du village – Caisse buvette'))
+      await waitFor(() => expect(document.title).toBe('Village fair – Caisse buvette'))
     })
 
     it('puts the focus on the event name to announce the page', async () => {
       renderAppAt(eventPage)
 
-      const title = await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+      const title = await screen.findByRole('heading', { level: 1, name: 'Village fair' })
       await waitFor(() => expect(title).toHaveFocus())
     })
 
@@ -55,7 +55,7 @@ describe('Event page', () => {
     it('shows the event in preparation with its date, cash float and access code', async () => {
       renderAppAt(eventPage)
 
-      await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+      await screen.findByRole('heading', { level: 1, name: 'Village fair' })
       expect(descriptionListPairs()).toEqual([
         ['Date', 'lundi 14 juin 2027'],
         ['Fond de caisse', '150,00 €'],
@@ -72,11 +72,11 @@ describe('Event page', () => {
   })
 
   it('keeps the leading zero of the access code', async () => {
-    server.use(eventFound({ ...villageFete, volunteerAccessCode: '0482' }))
+    server.use(eventFound({ ...villageFair, volunteerAccessCode: '0482' }))
 
     renderAppAt(eventPage)
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
     expect(descriptionListPairs()).toContainEqual(["Code d'accès bénévoles", '0482'])
   })
 
@@ -107,7 +107,7 @@ describe('Event page', () => {
   })
 
   it('shows "Impossible de joindre le serveur. Réessayez." when the event cannot be loaded', async () => {
-    server.use(eventLoadFailsOnce(villageFete.id))
+    server.use(eventLoadFailsOnce(villageFair.id))
 
     renderAppAt(eventPage)
 

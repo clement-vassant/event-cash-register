@@ -5,7 +5,6 @@ import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
-import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
@@ -21,7 +20,7 @@ class EventApiTest : ApiTest() {
         session: MockHttpSession? = null,
     ): ResultActionsDsl =
         mockMvc.post("/api/events") {
-            with(csrf())
+            with(xsrfToken())
             session?.let { this.session = it }
             contentType = MediaType.APPLICATION_JSON
             content = body

@@ -8,7 +8,7 @@ import {
   eventPreparationServerError,
   eventPreparationUnreadable,
   organizerSession,
-  villageFete,
+  villageFair,
   type EventPreparationErrorCode,
 } from '../test/organizerApi'
 import {
@@ -46,19 +46,19 @@ describe('New event page', () => {
   })
 
   it('prepares an event and sends it to the API with the cash float in cents', async () => {
-    server.use(eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user, {
-      name: 'Fête du village',
+      name: 'Village fair',
       date: '2027-06-14',
       cashFloat: '150,50',
       volunteerAccessCode: '4821',
     })
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
     expect(await sentEvent()).toEqual({
-      name: 'Fête du village',
+      name: 'Village fair',
       date: '2027-06-14',
       cashFloatCents: 15050,
       volunteerAccessCode: '4821',
@@ -66,13 +66,13 @@ describe('New event page', () => {
   })
 
   it('opens the page of the event once it is prepared', async () => {
-    server.use(eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Fête du village' })).toBeInTheDocument()
-    expect(currentPath()).toBe(`/admin/events/${villageFete.id}`)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
+    expect(currentPath()).toBe(`/admin/events/${villageFair.id}`)
   })
 
   it.each([
@@ -81,23 +81,23 @@ describe('New event page', () => {
     ['0', 0],
     ['1 500', 150000],
   ])('converts the French amount "%s" to %i cents', async (cashFloat, cashFloatCents) => {
-    server.use(eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user, { cashFloat })
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
     expect(await sentEvent()).toMatchObject({ cashFloatCents })
   })
 
   it('sends the name and the access code as typed, leaving the trimming to the API', async () => {
-    server.use(eventPrepared(villageFete.id), eventFound(villageFete))
+    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
-    await prepareEvent(user, { name: '  Fête du village ', volunteerAccessCode: ' 4821' })
+    await prepareEvent(user, { name: '  Village fair ', volunteerAccessCode: ' 4821' })
 
-    await screen.findByRole('heading', { level: 1, name: 'Fête du village' })
-    expect(await sentEvent()).toMatchObject({ name: '  Fête du village ', volunteerAccessCode: ' 4821' })
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
+    expect(await sentEvent()).toMatchObject({ name: '  Village fair ', volunteerAccessCode: ' 4821' })
   })
 
   it('sends an empty date when the organizer leaves it blank', async () => {
@@ -171,7 +171,7 @@ describe('New event page', () => {
     await prepareEvent(user, { name: '' })
     await screen.findByText("Le nom de l'événement est obligatoire.")
 
-    await user.type(nameField(), 'Fête du village')
+    await user.type(nameField(), 'Village fair')
 
     expect(nameField()).toHaveAccessibleDescription("Le nom de l'événement est obligatoire.")
   })
@@ -183,7 +183,7 @@ describe('New event page', () => {
     await screen.findByText("Le nom de l'événement est obligatoire.")
 
     server.use(eventPreparationRefused(['INVALID_VOLUNTEER_ACCESS_CODE']))
-    await user.type(nameField(), 'Fête du village')
+    await user.type(nameField(), 'Village fair')
     await user.click(prepareButton())
 
     await screen.findByText("Le code d'accès doit contenir 4 à 6 chiffres.")
@@ -270,7 +270,7 @@ describe('New event page', () => {
     await prepareEvent(user)
 
     await screen.findByRole('alert')
-    expect(nameField()).toHaveValue('Fête du village')
+    expect(nameField()).toHaveValue('Village fair')
     expect(dateField()).toHaveValue('2027-06-14')
     expect(cashFloatField()).toHaveValue('150')
     expect(volunteerAccessCodeField()).toHaveValue('4821')

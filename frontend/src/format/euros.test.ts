@@ -52,7 +52,7 @@ describe('parseEurosToCents', () => {
     },
   )
 
-  it.each(['', '   ', 'abc', '12abc', '12,345', '1,2,3', '1e3', '--5'])(
+  it.each(['', '   ', 'abc', '12abc', '12,345', '1,2,3', '1e3', '--5', '1234567890'])(
     'returns null when "%s" is not an amount in euros',
     (text) => {
       expect(parseEurosToCents(text)).toBeNull()

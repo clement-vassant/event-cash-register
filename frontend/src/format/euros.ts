@@ -1,6 +1,7 @@
 // Presentation only: turns what the organizer typed in euros ("150,50") into the cents the API expects.
 // Returns null when the text is not an amount; business rules (such as refusing a negative cash float) stay in the API.
-const AMOUNT = /^(-?)(\d+)(?:[.,](\d{1,2}))?$/
+// At most 9 digits of euros: beyond that a typing slip, not a cash float, and cents would lose precision.
+const AMOUNT = /^(-?)(\d{1,9})(?:[.,](\d{1,2}))?$/
 
 export function parseEurosToCents(text: string): number | null {
   const compact = text
