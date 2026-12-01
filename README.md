@@ -7,6 +7,19 @@ Monorepo :
 - `backend/` : API Kotlin, Spring Boot, architecture hexagonale et DDD (jMolecules, ArchUnit), jOOQ, Flyway, PostgreSQL.
 - `frontend/` : React, TypeScript, Vite, sans logique métier.
 
+## Démarrer
+
+Les outils (Java 21, Node 22) et les commandes du projet passent par [mise](https://mise.jdx.dev) :
+
+```bash
+mise run setup       # installe Java, Node et les dépendances du front
+mise run dev       # PostgreSQL dans Docker, API et front en local
+mise run check     # avant de pousser : mêmes vérifications que la CI
+mise tasks         # toutes les tâches
+```
+
+Le détail est dans [CONTRIBUTING.md](CONTRIBUTING.md). Les commandes sans mise :
+
 ## Backend
 
 ```bash

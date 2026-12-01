@@ -1,0 +1,51 @@
+# Caisse buvette : consignes pour Claude
+
+App web responsive pour les bénévoles d'une buvette d'événement : encaissement en espèces ou par CB (SumUp, montant saisi à la main), consigne gobelets, puis total de caisse et détail des ventes en fin d'événement.
+Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMolecules, ArchUnit) et `frontend/` (React, TypeScript, Vite, Vitest). Outils et tâches dans `mise.toml`.
+
+Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit.
+
+## Règles de travail
+
+- **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande ; c'est Clément qui merge, une fois la CI verte.
+- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (scénarios Given / When / Then, avec le nom du test anglais en face) est validée.
+- **Pas de changement sans test**, écrit avant le code (outside-in).
+- **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
+- **Ne jamais affaiblir un garde-fou** pour passer la CI : pas de test désactivé, pas de `@Suppress` ni de règle ktlint ou ArchUnit désactivée sans commentaire qui explique pourquoi.
+- Commits et titres de PR en anglais, au format [Conventional Commits](https://www.conventionalcommits.org/fr/) (`feat:`, `fix:`, `docs:`, `test:`, `ci:`…). Description de PR selon `.github/pull_request_template.md`, case « Doc » comprise.
+
+## Code attendu
+
+- **Hexagonal strict** : `domain` (aucune dépendance à Spring ni jOOQ) ← `application` (use cases) ← `infrastructure` (web, jOOQ, sécurité). Règles vérifiées par ArchUnit et jMolecules.
+- **DDD tactique** : règles métier dans les agrégats et value objects ; états par types (`sealed interface`) ; value objects avec `create()` (validation, `Either`) et `hydrate()` (relecture) ; annotations jMolecules.
+- **Use cases** nommés `VerbArticleNoun` (ex. `CreateAnEvent`) avec `operator fun invoke`, retour `Either<XxxError, T>` ; erreurs métier en `sealed interface`, pas d'exception pour un refus attendu. Lectures via QueryService → `*View`.
+- **Langage ubiquitaire** : chaque nom de code suit le glossaire (`docs/glossary.md`).
+- **Front sans logique métier** : il affiche ce que l'API calcule (totaux, rendu de monnaie, consigne).
+- Montants en centimes ou `BigDecimal`, jamais en `Double`. Commentaires réservés au *pourquoi*.
+
+## Tests (Outside-In Diamond)
+
+Tests orientés comportement, centrés sur les use cases : surtout des tests de use case avec des adaptateurs en mémoire (**jamais de mock**), puis des tests d'API, des tests de repository sur un vrai PostgreSQL (Testcontainers, ou `TEST_DATABASE_URL` sans Docker), peu de tests unitaires de domaine. Côté front, des tests d'écran Vitest + Testing Library avec l'API simulée par MSW. Les parcours de bout en bout sont des tests Playwright dans `e2e/`.
+
+## Déroulé d'un use case
+
+1. Spec du use case → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, Clément tranche.
+2. Si le use case touche l'interface → **`designer`** : questions, maquettes, choix de Clément, plan.
+3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
+4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
+5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.
+6. **`doc-writer`** met la doc à jour dans la PR ; **`code-reviewer`** relit le diff avant de demander le feu vert.
+
+## Agents spécialisés (`.claude/agents/`)
+
+Les utiliser plutôt que tout faire dans la conversation principale :
+
+| Agent | Quand |
+|---|---|
+| `ddd-modeler` | à chaque use case, dès que sa spec est rédigée et avant de la proposer, ou quand une remarque touche le modèle : revue DDD tactique (skills NTCoding), sans modifier de fichier |
+| `designer` | dès qu'un use case touche l'interface, avant tout code : questions UI et UX une à la fois, 3 ou 4 maquettes dans un canevas Design, puis le plan |
+| `backend-test-writer` | au début de chaque use case, avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'API, de repository |
+| `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
+| `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
+| `doc-writer` | dans chaque PR, après le code et avant le feu vert : README, CONTRIBUTING et `docs/` d'après le diff, case « Doc » de la PR |
+| `code-reviewer` | avant d'ouvrir ou de finaliser une PR : relit le diff contre ces règles |
