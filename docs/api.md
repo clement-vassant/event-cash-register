@@ -31,7 +31,58 @@ La protection CSRF suit le mode « SPA » de Spring Security : le back pose le c
 - 200 :
 
 ```json
-{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION", "menu": []}
+{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
+ "menu": [{"id": "<uuid>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true, "soldOut": false}]}
 ```
 
+- `status` vaut `IN_PREPARATION`, `OPEN` ou `CLOSED`.
+- `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD` ; `soldOut` n'est vrai que buvette ouverte.
 - 404 pour un identifiant inconnu.
+
+## Carte
+
+Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Un refus renvoie `{"errors": [...]}` ; seules les erreurs de saisie viennent à plusieurs, dans l'ordre nom puis prix.
+
+| Code d'erreur | Statut | Cas |
+|---|---|---|
+| `EMPTY_MENU_ITEM_NAME` | 400 | nom vide une fois les espaces retirés |
+| `MENU_ITEM_NAME_TOO_LONG` | 400 | nom de plus de 40 caractères |
+| `INVALID_PRICE` | 400 | prix nul ou négatif |
+| `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | un autre article de la carte porte ce nom, sans tenir compte de la casse |
+| `MENU_NO_LONGER_REVISABLE` | 409 | ajout, modification ou retrait alors que l'événement n'est plus en préparation |
+| `BAR_NOT_OPEN` | 409 | rupture ou remise en vente alors que la buvette n'est pas ouverte |
+| `EVENT_NOT_FOUND` | 404 | événement inconnu |
+| `MENU_ITEM_NOT_FOUND` | 404 | article inconnu sur la carte de cet événement |
+
+Les erreurs de saisie passent avant `MENU_ITEM_NAME_ALREADY_TAKEN`. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne un 400 sans liste `errors`. Sans session organisateur, chaque route répond 401.
+
+### `POST /api/events/{eventId}/menu/items` : ajouter un article
+
+```json
+{"name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}
+```
+
+- 201 `{"id": "<uuid>"}`, avec l'en-tête `Location: /api/events/<eventId>/menu/items/<uuid>`. L'article se place à la fin de la carte.
+- 400, 404 ou 409 selon le tableau ci-dessus.
+
+### `PUT /api/events/{eventId}/menu/items/{itemId}` : modifier un article
+
+Même corps que l'ajout : la modification remplace tout l'article, qui garde son identifiant et sa place.
+
+- 204.
+- 400, 404 ou 409 selon le tableau ci-dessus.
+
+### `DELETE /api/events/{eventId}/menu/items/{itemId}` : retirer un article
+
+- 204.
+- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `MENU_NO_LONGER_REVISABLE`.
+
+### `PUT /api/events/{eventId}/menu/items/{itemId}/sold-out` : marquer un article en rupture
+
+- 204, y compris pour un article déjà en rupture.
+- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `BAR_NOT_OPEN`.
+
+### `DELETE /api/events/{eventId}/menu/items/{itemId}/sold-out` : remettre un article en vente
+
+- 204, y compris pour un article déjà en vente.
+- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `BAR_NOT_OPEN`.
