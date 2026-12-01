@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import {
   eventFound,
   eventLoadFailsOnce,
@@ -61,13 +61,6 @@ describe('Event page', () => {
         ['Fond de caisse', '150,00 €'],
         ["Code d'accès bénévoles", '4821'],
       ])
-    })
-
-    it('shows an empty menu', async () => {
-      renderAppAt(eventPage)
-
-      const menu = await screen.findByRole('region', { name: 'Carte' })
-      expect(within(menu).getByText("Aucun article sur la carte pour l'instant.")).toBeInTheDocument()
     })
   })
 

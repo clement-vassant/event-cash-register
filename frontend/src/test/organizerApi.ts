@@ -71,14 +71,27 @@ export function eventPreparationPending() {
   return http.post('/api/events', () => delay('infinite'))
 }
 
+export type EventStatus = 'IN_PREPARATION' | 'OPEN' | 'CLOSED'
+
+export type Category = 'DRINK' | 'FOOD'
+
+export type MenuItemView = {
+  id: string
+  name: string
+  category: Category
+  priceCents: number
+  servedInCup: boolean
+  soldOut: boolean
+}
+
 export type EventView = {
   id: string
   name: string
   date: string
   cashFloatCents: number
   volunteerAccessCode: string
-  status: 'IN_PREPARATION'
-  menu: []
+  status: EventStatus
+  menu: MenuItemView[]
 }
 
 export const villageFair: EventView = {
@@ -109,4 +122,138 @@ export function eventLoadFailsOnce(id: string) {
 
 export function eventLoadPending(id: string) {
   return http.get(`/api/events/${id}`, () => delay('infinite'))
+}
+
+// --- UC2: the menu, mirroring the back's MenuApiTest -----------------------------------------------
+
+export const LEMONADE_ID = '3c9a1f52-7d4e-4b8a-9f61-2e5d7c8b4a10'
+export const COLA_ID = '8e2b6d14-5a3f-4c7e-b9d2-6f1a3e5c7b20'
+export const CREPE_ID = 'b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30'
+export const COFFEE_ID = 'f1a5c9e3-6b2d-4f8a-a7c1-3d9e5b2f8c40'
+
+export function menuItem(overrides: Partial<MenuItemView> = {}): MenuItemView {
+  return {
+    id: LEMONADE_ID,
+    name: 'Lemonade 25 cl',
+    category: 'DRINK',
+    priceCents: 200,
+    servedInCup: true,
+    soldOut: false,
+    ...overrides,
+  }
+}
+
+export type MenuErrorCode =
+  | 'EMPTY_MENU_ITEM_NAME'
+  | 'MENU_ITEM_NAME_TOO_LONG'
+  | 'INVALID_PRICE'
+  | 'EVENT_NOT_FOUND'
+  | 'MENU_ITEM_NOT_FOUND'
+  | 'MENU_ITEM_NAME_ALREADY_TAKEN'
+  | 'MENU_NO_LONGER_REVISABLE'
+
+type MenuItemBody = { name: string; category: Category; priceCents: number; servedInCup: boolean }
+
+export function menuItemsPath(eventId: string) {
+  return `/api/events/${eventId}/menu/items`
+}
+
+export function menuItemPath(eventId: string, itemId: string) {
+  return `${menuItemsPath(eventId)}/${itemId}`
+}
+
+const ANY_MENU_ITEMS = '/api/events/:eventId/menu/items'
+const ANY_MENU_ITEM = '/api/events/:eventId/menu/items/:itemId'
+
+// Stateful fake of the event and its menu: each write changes what the next GET returns, as the back does.
+// It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.
+// `storesNameAs` stands for the back's normalization of the name (trimmed, inner spaces collapsed).
+export function eventWithMenu(event: EventView, { storesNameAs = (typed: string) => typed } = {}) {
+  let current: EventView = structuredClone(event)
+  let generated = 0
+  const nextId = () => `00000000-0000-4000-8000-${String(++generated).padStart(12, '0')}`
+  const itemNotFound = () => HttpResponse.json({ errors: ['MENU_ITEM_NOT_FOUND'] }, { status: 404 })
+  return [
+    http.get(`/api/events/${event.id}`, () => HttpResponse.json(current)),
+    http.post(menuItemsPath(event.id), async ({ request }) => {
+      const body = (await request.json()) as MenuItemBody
+      const id = nextId()
+      current = {
+        ...current,
+        menu: [...current.menu, { id, ...body, name: storesNameAs(body.name), soldOut: false }],
+      }
+      return HttpResponse.json({ id }, { status: 201, headers: { Location: menuItemPath(event.id, id) } })
+    }),
+    http.put<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, async ({ params, request }) => {
+      const body = (await request.json()) as MenuItemBody
+      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound()
+      current = {
+        ...current,
+        menu: current.menu.map((item) =>
+          item.id === params.itemId ? { ...item, ...body, name: storesNameAs(body.name) } : item,
+        ),
+      }
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.delete<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, ({ params }) => {
+      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound()
+      current = { ...current, menu: current.menu.filter((item) => item.id !== params.itemId) }
+      return new HttpResponse(null, { status: 204 })
+    }),
+  ]
+}
+
+function errorsResponse(status: number, errors: string[]) {
+  return HttpResponse.json({ errors }, { status })
+}
+
+export function menuItemAddRefused(status: 400 | 404 | 409, errors: string[]) {
+  return http.post(ANY_MENU_ITEMS, () => errorsResponse(status, errors), { once: true })
+}
+
+export function menuItemRevisionRefused(itemId: string, status: 400 | 404 | 409, errors: string[]) {
+  return http.put(`/api/events/:eventId/menu/items/${itemId}`, () => errorsResponse(status, errors), { once: true })
+}
+
+export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors: string[]) {
+  return http.delete(`/api/events/:eventId/menu/items/${itemId}`, () => errorsResponse(status, errors), {
+    once: true,
+  })
+}
+
+// Spring Security answers 401 without a body once the organizer session has expired.
+export function menuWriteUnauthorized() {
+  const unauthorized = () => new HttpResponse(null, { status: 401 })
+  return [
+    http.post(ANY_MENU_ITEMS, unauthorized),
+    http.put(ANY_MENU_ITEM, unauthorized),
+    http.delete(ANY_MENU_ITEM, unauthorized),
+  ]
+}
+
+export function menuWriteServerError() {
+  const serverError = () => new HttpResponse(null, { status: 500 })
+  return [
+    http.post(ANY_MENU_ITEMS, serverError),
+    http.put(ANY_MENU_ITEM, serverError),
+    http.delete(ANY_MENU_ITEM, serverError),
+  ]
+}
+
+export function menuWriteNetworkError() {
+  const networkError = () => HttpResponse.error()
+  return [
+    http.post(ANY_MENU_ITEMS, networkError),
+    http.put(ANY_MENU_ITEM, networkError),
+    http.delete(ANY_MENU_ITEM, networkError),
+  ]
+}
+
+export function menuWritePending() {
+  const pending = () => delay('infinite')
+  return [
+    http.post(ANY_MENU_ITEMS, pending),
+    http.put(ANY_MENU_ITEM, pending),
+    http.delete(ANY_MENU_ITEM, pending),
+  ]
 }

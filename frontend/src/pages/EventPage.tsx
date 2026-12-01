@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { organizerApi, type EventView } from '../api/organizerApi'
 import { NEW_EVENT_PATH, useSessionExpired } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
+import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
-const STATUS_LABELS: Record<EventView['status'], string> = { IN_PREPARATION: 'En préparation' }
+const STATUS_LABELS: Record<EventView['status'], string> = {
+  IN_PREPARATION: 'En préparation',
+  OPEN: 'Buvette ouverte',
+  CLOSED: 'Buvette clôturée',
+}
 
 export function EventPage() {
   const { eventId = '' } = useParams()
@@ -35,6 +40,25 @@ export function EventPage() {
     return () => {
       active = false
     }
+  }, [eventId, sessionExpired])
+
+  // Read again after a menu change, without going back through the loading state nor moving the focus.
+  const reload = useCallback(async (): Promise<ReloadOutcome> => {
+    const response = await organizerApi.showAnEvent(eventId)
+    if (response.status === 200) {
+      const event = response.body as EventView
+      setLoaded({ kind: 'found', event })
+      return { kind: 'reloaded', event }
+    }
+    if (response.status === 404) {
+      setLoaded({ kind: 'notFound' })
+      return { kind: 'handled' }
+    }
+    if (response.status === 401) {
+      sessionExpired()
+      return { kind: 'handled' }
+    }
+    return { kind: 'failed' }
   }, [eventId, sessionExpired])
 
   useEffect(() => {
@@ -65,7 +89,7 @@ export function EventPage() {
           <h1 ref={titleRef} tabIndex={-1}>
             {event.name}
           </h1>
-          <p className="badge">{STATUS_LABELS[event.status]}</p>
+          <p className={`badge badge--${event.status.toLowerCase()}`}>{STATUS_LABELS[event.status]}</p>
           <dl className="details">
             <div>
               <dt>Date</dt>
@@ -80,10 +104,7 @@ export function EventPage() {
               <dd>{event.volunteerAccessCode}</dd>
             </div>
           </dl>
-          <section aria-labelledby="menu-title" className="menu">
-            <h2 id="menu-title">Carte</h2>
-            <p>Aucun article sur la carte pour l'instant.</p>
-          </section>
+          <MenuSection event={event} reload={reload} />
         </>
       )
     }
