@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { organizerApi, type EventView } from '../api/organizerApi'
+import { NEW_EVENT_PATH, useSessionExpired } from '../auth/session'
+import { formatIsoDate } from '../format/dates'
+import { formatCents } from '../format/euros'
+import { useDocumentTitle } from '../layout/useDocumentTitle'
+
+type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
+
+const STATUS_LABELS: Record<EventView['status'], string> = { IN_PREPARATION: 'En préparation' }
+
+export function EventPage() {
+  const { eventId = '' } = useParams()
+  const sessionExpired = useSessionExpired()
+  const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
+  const titleRef = useRef<HTMLHeadingElement>(null)
+
+  useDocumentTitle(
+    loaded.kind === 'found' ? loaded.event.name : loaded.kind === 'notFound' ? 'Événement introuvable' : null,
+  )
+
+  useEffect(() => {
+    let active = true
+    organizerApi
+      .showAnEvent(eventId)
+      .then((response) => {
+        if (!active) return
+        if (response.status === 200) setLoaded({ kind: 'found', event: response.body as EventView })
+        else if (response.status === 404) setLoaded({ kind: 'notFound' })
+        else if (response.status === 401) sessionExpired()
+        else setLoaded({ kind: 'failed' })
+      })
+      .catch(() => active && setLoaded({ kind: 'failed' }))
+    return () => {
+      active = false
+    }
+  }, [eventId, sessionExpired])
+
+  useEffect(() => {
+    if (loaded.kind === 'found') titleRef.current?.focus()
+  }, [loaded.kind])
+
+  switch (loaded.kind) {
+    case 'loading':
+      return <p role="status">Chargement de l'événement…</p>
+    case 'failed':
+      return (
+        <p role="alert" className="alert">
+          Impossible de joindre le serveur. Réessayez.
+        </p>
+      )
+    case 'notFound':
+      return (
+        <>
+          <h1>Événement introuvable</h1>
+          <p>Cet événement n'existe pas ou plus. Vérifiez le lien.</p>
+          <Link to={NEW_EVENT_PATH}>Préparer un nouvel événement</Link>
+        </>
+      )
+    case 'found': {
+      const { event } = loaded
+      return (
+        <>
+          <h1 ref={titleRef} tabIndex={-1}>
+            {event.name}
+          </h1>
+          <p className="badge">{STATUS_LABELS[event.status]}</p>
+          <dl className="details">
+            <div>
+              <dt>Date</dt>
+              <dd>{formatIsoDate(event.date)}</dd>
+            </div>
+            <div>
+              <dt>Fond de caisse</dt>
+              <dd>{formatCents(event.cashFloatCents)}</dd>
+            </div>
+            <div className="access-code">
+              <dt>Code d'accès bénévoles</dt>
+              <dd>{event.volunteerAccessCode}</dd>
+            </div>
+          </dl>
+          <section aria-labelledby="menu-title" className="menu">
+            <h2 id="menu-title">Carte</h2>
+            <p>Aucun article sur la carte pour l'instant.</p>
+          </section>
+        </>
+      )
+    }
+  }
+}
