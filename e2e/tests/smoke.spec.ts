@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { apiUrl } from '../support/environment';
+import { captureEvidence } from '../support/evidence';
 
 /**
  * Smoke: the stack is up and wired together. Not a use case, just the safety net
@@ -22,5 +23,6 @@ test.describe('Smoke', () => {
     expect(response?.ok()).toBeTruthy();
     await expect(page.locator('#root')).not.toBeEmpty();
     expect(errors).toEqual([]);
+    await captureEvidence(page, 'the home screen is displayed');
   });
 });

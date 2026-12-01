@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+  pull-requests: write
+
 concurrency:
   group: e2e-${{ github.ref }}
   cancel-in-progress: true
@@ -41,9 +45,31 @@ jobs:
         if: failure()
         run: docker compose logs --no-color
 
+      # QA evidence (videos, screenshots, traces), kept for every run, green or red.
       - uses: actions/upload-artifact@v4
-        if: failure()
+        id: report
+        if: always()
         with:
-          name: playwright-report
+          name: e2e-report
           path: e2e/playwright-report
-          retention-days: 7
+          retention-days: 30
+
+      - name: Link the QA evidence on the pull request
+        if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && steps.report.outputs.artifact-url != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
+          OUTCOME: ${{ job.status }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          marker='<!-- e2e-evidence -->'
+          body="$marker
+          **E2E QA evidence** for ${SHA:0:7}: ${OUTCOME}.
+          Videos, one screenshot per Then, and traces: [download the e2e-report](${REPORT_URL}), unzip it and open \`index.html\`."
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments?per_page=100" --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" -f body="$body" > /dev/null
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" -f body="$body" > /dev/null
+          fi
