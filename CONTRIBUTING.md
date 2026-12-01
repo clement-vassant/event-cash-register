@@ -21,6 +21,8 @@ mise tasks        # liste toutes les tâches
 | `mise run front:test`, `front:lint`, `front:typecheck`, `front:build`, `front:dev` | front seul |
 | `mise run e2e` | tests Playwright dans Docker, sur l'app lancée par `up` |
 
+L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur) : exportez-le avant `mise run dev` ou `mise run back:run`. Les tests du back fixent le leur.
+
 Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existant avec `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME` et `TEST_DATABASE_PASSWORD`.
 
 ## Règles
