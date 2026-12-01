@@ -124,7 +124,6 @@ export function eventLoadPending(id: string) {
   return http.get(`/api/events/${id}`, () => delay('infinite'))
 }
 
-// --- UC2: the menu, mirroring the back's MenuApiTest -----------------------------------------------
 
 export const LEMONADE_ID = '3c9a1f52-7d4e-4b8a-9f61-2e5d7c8b4a10'
 export const COLA_ID = '8e2b6d14-5a3f-4c7e-b9d2-6f1a3e5c7b20'

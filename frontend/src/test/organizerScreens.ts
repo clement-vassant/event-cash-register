@@ -78,7 +78,6 @@ export function descriptionListPairs() {
   return terms.map((term, index) => [term, definitions[index]])
 }
 
-// --- UC2: the menu region of the event page ---------------------------------------------------------
 
 export const MENU_ITEM_FIELDS = {
   name: 'Nom',

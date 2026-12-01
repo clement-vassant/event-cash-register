@@ -66,8 +66,15 @@ class JooqEventRepository(
         }
     }
 
+    // The event row stays locked until the caller's transaction ends: a menu change read by one organizer
+    // cannot be overwritten by another one saving a menu read in the meantime.
     override fun findBy(id: EventId): Event? {
-        val record = dsl.selectFrom(EVENT).where(EVENT.ID.eq(id.value)).fetchOne() ?: return null
+        val record =
+            dsl
+                .selectFrom(EVENT)
+                .where(EVENT.ID.eq(id.value))
+                .forUpdate()
+                .fetchOne() ?: return null
         val items =
             dsl
                 .selectFrom(MENU_ITEM)

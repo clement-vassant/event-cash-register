@@ -15,7 +15,7 @@ import java.util.Locale
 value class MenuItemName private constructor(
     val value: String,
 ) {
-    // Volunteers type fast: "Coca 33 cl" and "coca  33 cl" are the same item, but "Crepe" and "Crêpe" are not.
+    // Volunteers type fast: "Cola 33 cl" and "cola  33 cl" are the same item, but "Crepe" and "Crêpe" are not.
     fun isSameNameAs(other: MenuItemName): Boolean = value.lowercase(Locale.ROOT) == other.value.lowercase(Locale.ROOT)
 
     companion object {

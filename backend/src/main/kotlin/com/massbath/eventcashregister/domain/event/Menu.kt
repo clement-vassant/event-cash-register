@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.domain.event
 
 import arrow.core.Either
+import arrow.core.raise.Raise
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.massbath.eventcashregister.domain.error.MenuError
@@ -45,10 +46,15 @@ data class Menu private constructor(
             Menu(LinkedHashMap(items).apply { remove(id) })
         }
 
-    private fun arrow.core.raise.Raise<MenuError>.ensureNameIsFree(
+    private fun Raise<MenuError>.ensureNameIsFree(
         name: MenuItemName,
         otherThan: MenuItemId?,
     ) = ensure(items.none { (id, item) -> id != otherThan && item.name.isSameNameAs(name) }) { MenuItemNameAlreadyTaken }
+
+    // The order is part of the menu, whereas two maps with the same entries are equal whatever their order.
+    override fun equals(other: Any?): Boolean = other is Menu && items.entries.toList() == other.items.entries.toList()
+
+    override fun hashCode(): Int = items.entries.toList().hashCode()
 
     companion object {
         fun empty(): Menu = Menu(emptyMap())
