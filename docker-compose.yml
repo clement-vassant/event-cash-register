@@ -29,6 +29,8 @@ services:
       DATABASE_URL: jdbc:postgresql://database:5432/event_cash_register
       DATABASE_USERNAME: ecr
       DATABASE_PASSWORD: ecr
+      # Single organizer password (UC1). Local default only, never reuse it elsewhere.
+      ORGANIZER_PASSWORD: ${ORGANIZER_PASSWORD:-organizer}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:
@@ -62,6 +64,7 @@ services:
     environment:
       E2E_BASE_URL: http://frontend
       E2E_API_URL: http://backend:8080
+      E2E_ORGANIZER_PASSWORD: ${ORGANIZER_PASSWORD:-organizer}
       CI: ${CI:-}
     volumes:
       - ./e2e:/e2e

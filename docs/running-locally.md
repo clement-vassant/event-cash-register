@@ -15,6 +15,8 @@ docker compose up --build            # add -d to run in the background, --wait t
 With [mise](https://mise.jdx.dev): `mise run up`, `mise run down`, `mise run reset` (drops the data),
 `mise run db` (database only), `mise run logs` and `mise run e2e`.
 
+The organizer logs in with the password `organizer` (set `ORGANIZER_PASSWORD` to change it).
+
 Ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `DATABASE_PORT`, for example
 `FRONTEND_PORT=3001 docker compose up`.
 

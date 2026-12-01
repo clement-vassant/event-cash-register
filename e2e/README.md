@@ -25,7 +25,8 @@ npx playwright show-report
 ```
 
 `E2E_BASE_URL` (default `http://localhost:3000`) and `E2E_API_URL` (default
-`http://localhost:8080`) point to the stack.
+`http://localhost:8080`) point to the stack; `E2E_ORGANIZER_PASSWORD` (default `organizer`,
+like the compose backend) is the organizer password.
 
 ## QA evidence
 
