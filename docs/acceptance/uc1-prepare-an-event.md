@@ -5,5 +5,5 @@
 | A1.1 | Connecté à l'admin, l'organisateur remplit « Nouvel événement » (Fête du village, 14/06/2027, 150,00 €, code 4821) et valide. Alors il arrive sur la page de l'événement : « En préparation », fond de caisse 150,00 €, carte vide. | `organizer prepares an event from the admin` |
 | A1.2 | Il saisit un fond de caisse de −10,00 €. Alors le formulaire affiche le message d'erreur du fond de caisse et aucun événement n'est créé. | `organizer sees an error for a negative cash float` |
 | A1.3 | Il laisse le nom vide, ou saisit le code « 12 ». Alors chaque champ fautif affiche son message, et les autres valeurs saisies sont conservées. | `organizer sees an error for a missing name or an invalid access code` |
-| A1.4 | Après la création, le code d'accès n'est plus affiché nulle part dans l'admin. | `organizer never sees the access code again after preparing` |
+| A1.4 | Après la création, l'organisateur retrouve le code d'accès sur la page de l'événement (code stocké en clair, décision D2). | `organizer finds the access code on the event page` |
 | A1.5 | Sans être connecté, l'accès à « Nouvel événement » renvoie vers la page de connexion. | `visitor is sent to the login page` |
