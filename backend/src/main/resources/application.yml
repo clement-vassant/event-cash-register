@@ -14,3 +14,5 @@ spring:
 organizer:
   # Single organizer password, set at deployment time; the application refuses to start without it.
   password: ${ORGANIZER_PASSWORD}
+  # Secret (at least 32 bytes) that signs the organizer session tokens (HS256); the application refuses to start without it.
+  token-secret: ${ORGANIZER_TOKEN_SECRET}

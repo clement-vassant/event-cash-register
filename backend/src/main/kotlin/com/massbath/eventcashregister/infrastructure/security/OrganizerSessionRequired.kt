@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.infrastructure.security
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
@@ -25,6 +26,7 @@ class OrganizerSessionRequired(
                 instance = URI.create(request.requestURI)
             }
         response.status = HttpStatus.UNAUTHORIZED.value()
+        response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
         response.contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE
         jsonMapper.writeValue(response.outputStream, problem)
     }

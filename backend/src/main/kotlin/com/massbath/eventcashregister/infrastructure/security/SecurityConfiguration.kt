@@ -1,26 +1,24 @@
 package com.massbath.eventcashregister.infrastructure.security
 
-import org.springframework.boot.context.properties.ConfigurationProperties
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
-import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
+import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwtDecoder
+import org.springframework.security.oauth2.jwt.JwtEncoder
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.security.web.SecurityFilterChain
-import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
-import org.springframework.security.web.csrf.CsrfFilter
-import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
 import tools.jackson.databind.json.JsonMapper
-
-@ConfigurationProperties("organizer")
-data class OrganizerProperties(
-    val password: String,
-) {
-    init {
-        require(password.isNotBlank()) { "ORGANIZER_PASSWORD must not be blank: nobody could log in as the organizer" }
-    }
-}
+import java.time.Clock
+import java.time.Duration
+import javax.crypto.SecretKey
+import javax.crypto.spec.SecretKeySpec
 
 @Configuration
 @EnableConfigurationProperties(OrganizerProperties::class)
@@ -29,8 +27,11 @@ class SecurityConfiguration {
     fun securityFilterChain(
         http: HttpSecurity,
         jsonMapper: JsonMapper,
-    ): SecurityFilterChain =
-        http
+        organizerSessionDecoder: JwtDecoder,
+    ): SecurityFilterChain {
+        // An API answers 401 rather than redirecting to a login page: the front shows its own.
+        val sessionRequired = OrganizerSessionRequired(jsonMapper)
+        return http
             .authorizeHttpRequests {
                 it
                     .requestMatchers(HttpMethod.POST, ORGANIZER_SESSION)
@@ -38,18 +39,42 @@ class SecurityConfiguration {
                     .requestMatchers("/actuator/health", "/error")
                     .permitAll()
                     .anyRequest()
-                    .authenticated()
-            }
-            // An API answers 401 rather than redirecting to a login page: the front shows its own.
-            .exceptionHandling { it.authenticationEntryPoint(OrganizerSessionRequired(jsonMapper)) }
-            // The React front reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header.
-            .csrf { it.spa() }
-            .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)
-            .logout {
+                    .hasAuthority("SCOPE_${OrganizerSessionTokens.ORGANIZER_SCOPE}")
+            }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            // The token travels in the Authorization header, never in a cookie, so a forged cross-site request cannot carry it.
+            .csrf { it.disable() }
+            .oauth2ResourceServer {
                 it
-                    .logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.DELETE, ORGANIZER_SESSION))
-                    .logoutSuccessHandler(HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT))
-            }.build()
+                    .jwt { jwt -> jwt.decoder(organizerSessionDecoder) }
+                    .authenticationEntryPoint(sessionRequired)
+            }.exceptionHandling { it.authenticationEntryPoint(sessionRequired) }
+            .build()
+    }
+
+    @Bean
+    fun organizerSessionTokens(
+        organizer: OrganizerProperties,
+        clock: Clock,
+    ): OrganizerSessionTokens {
+        val encoder: JwtEncoder = NimbusJwtEncoder.withSecretKey(signingKey(organizer)).algorithm(MacAlgorithm.HS256).build()
+        return OrganizerSessionTokens(encoder, clock)
+    }
+
+    @Bean
+    fun organizerSessionDecoder(
+        organizer: OrganizerProperties,
+        clock: Clock,
+    ): JwtDecoder {
+        // No clock skew: the token is issued and checked by this same server.
+        val notExpired = JwtTimestampValidator(Duration.ZERO).apply { setClock(clock) }
+        return NimbusJwtDecoder
+            .withSecretKey(signingKey(organizer))
+            .macAlgorithm(MacAlgorithm.HS256)
+            .build()
+            .apply { setJwtValidator(DelegatingOAuth2TokenValidator(notExpired)) }
+    }
+
+    private fun signingKey(organizer: OrganizerProperties): SecretKey = SecretKeySpec(organizer.tokenSecret.toByteArray(), "HmacSHA256")
 
     companion object {
         const val ORGANIZER_SESSION = "/api/organizer/session"
