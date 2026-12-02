@@ -49,14 +49,10 @@ const sections = journeys.map(({ file, title, test }, index) => {
   const video = result.attachments.find((a) => a.contentType.startsWith('video/') && a.path);
   if (video) {
     // Animated WebP at the video's own 25 fps (identical frames are merged, so it stays light):
-    // GitHub shows it inline and smooth, where it would only offer a video file to download.
+    // GitHub shows it inline and smooth, where it serves a video file (MP4, WebM) as a download.
     ffmpeg(video.path, ['-vf', 'fps=25,scale=640:-2', '-c:v', 'libwebp_anim', '-q:v', '70', '-loop', '0'], `${id}.webp`);
-    // MP4 (H.264) opens in the browser's own player, full size, with pause and seek.
-    ffmpeg(video.path, ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
-      '-crf', '26', '-movflags', '+faststart'], `${id}.mp4`);
     lines.push('', '<details><summary>🎬 Vidéo du parcours</summary>', '',
-      `<img src="${baseUrl}/${id}.webp" width="640">`, '',
-      `[Ouvrir la vidéo en grand (pause, retour en arrière)](${baseUrl}/${id}.mp4)`, '', '</details>', '');
+      `<img src="${baseUrl}/${id}.webp" width="640">`, '', '</details>', '');
   }
   return lines.join('\n');
 });

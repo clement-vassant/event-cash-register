@@ -73,7 +73,7 @@ tests are the thin top of the diamond. So:
   not a `test.step` does not reach the test book.
 - Test book: on every pull request, the CI posts (and updates) a « Cahier de recette e2e »
   comment with each journey of the spec files the PR changes: its steps and its video,
-  played inline (smooth animated WebP) with a link to the full MP4. The files live on the `e2e-evidence` branch,
+  played inline (smooth animated WebP, click it to see it full size). The files live on the `e2e-evidence` branch,
   never deleted, so the comment stays readable after the merge. The full Playwright report
   (traces) stays downloadable as the `e2e-report` artifact for 30 days.
 - Code and test names in English only. TypeScript strict, no `any`.

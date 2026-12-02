@@ -44,7 +44,7 @@ screenshot at each Then or And step (`then`, `and` in `support/evidence.ts`). Op
 `npx playwright show-report` (locally, after a run). On a pull request, the CI posts a
 « Cahier de recette e2e » comment: for each journey of the spec files the PR changes, its
 Given / When / Then steps (`support/evidence.ts`) and its video, played inline (animated
-WebP at 25 fps) with a link to the MP4 that opens in the browser. Those files are kept on the `e2e-evidence` branch, so the comment
+WebP at 25 fps; click it to see it full size). Those files are kept on the `e2e-evidence` branch, so the comment
 stays readable after the merge. The whole report, traces included, is the `e2e-report`
 artifact of the run (30 days, green or red).
 
