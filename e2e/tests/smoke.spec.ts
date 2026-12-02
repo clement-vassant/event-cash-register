@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { apiUrl } from '../support/environment';
-import { captureEvidence } from '../support/evidence';
+import { given, then, when } from '../support/evidence';
 
 /**
  * Smoke: the stack is up and wired together. Not a use case, just the safety net
@@ -16,13 +16,19 @@ test.describe('Smoke', () => {
 
   test('the cash register web app loads', async ({ page }) => {
     const errors: string[] = [];
-    page.on('pageerror', (error) => errors.push(error.message));
 
-    const response = await page.goto('/');
+    await given('the stack is started', async () => {
+      page.on('pageerror', (error) => errors.push(error.message));
+    });
 
-    expect(response?.ok()).toBeTruthy();
-    await expect(page.locator('#root')).not.toBeEmpty();
-    expect(errors).toEqual([]);
-    await captureEvidence(page, 'the home screen is displayed');
+    await when('someone opens the web app', async () => {
+      const response = await page.goto('/');
+      expect(response?.ok()).toBeTruthy();
+    });
+
+    await then(page, 'the home screen is displayed without error', async () => {
+      await expect(page.locator('#root')).not.toBeEmpty();
+      expect(errors).toEqual([]);
+    });
   });
 });
