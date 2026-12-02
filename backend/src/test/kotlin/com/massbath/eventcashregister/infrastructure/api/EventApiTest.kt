@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.json.JsonCompareMode
+import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
@@ -34,6 +35,24 @@ class EventApiTest : ApiTest() {
         volunteerAccessCode: String = "4821",
     ) = """{"name": "$name", "date": "2027-06-14", "cashFloatCents": $cashFloatCents, "volunteerAccessCode": "$volunteerAccessCode"}"""
 
+    private fun MockMvcResultMatchersDsl.refusalProblem(vararg codes: String) {
+        content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+        content {
+            json(
+                """
+                {
+                  "title": "Event preparation refused",
+                  "status": 400,
+                  "detail": "The event cannot be prepared until every listed error is fixed.",
+                  "instance": "/api/events",
+                  "errors": [${codes.joinToString { "\"$it\"" }}]
+                }
+                """,
+                JsonCompareMode.STRICT,
+            )
+        }
+    }
+
     @Nested
     inner class PrepareAnEventEndpoint {
         @Test
@@ -51,7 +70,7 @@ class EventApiTest : ApiTest() {
         fun `should refuse an event without a name with its error code`() {
             prepareAnEvent(villageFairWith(name = "   "), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                content { json("""{"errors": ["EMPTY_EVENT_NAME"]}""", JsonCompareMode.STRICT) }
+                refusalProblem("EMPTY_EVENT_NAME")
             }
         }
 
@@ -59,7 +78,7 @@ class EventApiTest : ApiTest() {
         fun `should refuse an event name longer than 80 characters with its error code`() {
             prepareAnEvent(villageFairWith(name = "A".repeat(81)), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                content { json("""{"errors": ["EVENT_NAME_TOO_LONG"]}""", JsonCompareMode.STRICT) }
+                refusalProblem("EVENT_NAME_TOO_LONG")
             }
         }
 
@@ -67,7 +86,7 @@ class EventApiTest : ApiTest() {
         fun `should refuse a negative cash float with its error code`() {
             prepareAnEvent(villageFairWith(cashFloatCents = -1_000), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                content { json("""{"errors": ["NEGATIVE_CASH_FLOAT"]}""", JsonCompareMode.STRICT) }
+                refusalProblem("NEGATIVE_CASH_FLOAT")
             }
         }
 
@@ -75,7 +94,7 @@ class EventApiTest : ApiTest() {
         fun `should refuse an invalid volunteer access code with its error code`() {
             prepareAnEvent(villageFairWith(volunteerAccessCode = "ab12"), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                content { json("""{"errors": ["INVALID_VOLUNTEER_ACCESS_CODE"]}""", JsonCompareMode.STRICT) }
+                refusalProblem("INVALID_VOLUNTEER_ACCESS_CODE")
             }
         }
 
@@ -85,12 +104,7 @@ class EventApiTest : ApiTest() {
 
             prepareAnEvent(body, logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                content {
-                    json(
-                        """{"errors": ["EMPTY_EVENT_NAME", "NEGATIVE_CASH_FLOAT", "INVALID_VOLUNTEER_ACCESS_CODE"]}""",
-                        JsonCompareMode.STRICT,
-                    )
-                }
+                refusalProblem("EMPTY_EVENT_NAME", "NEGATIVE_CASH_FLOAT", "INVALID_VOLUNTEER_ACCESS_CODE")
             }
         }
 
@@ -99,12 +113,20 @@ class EventApiTest : ApiTest() {
             val body =
                 """{"name": "Village fair", "date": "14/06/2027", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}"""
 
-            prepareAnEvent(body, logInAsOrganizer()).andExpect { status { isBadRequest() } }
+            prepareAnEvent(body, logInAsOrganizer()).andExpect {
+                status { isBadRequest() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                jsonPath("$.status") { value(400) }
+            }
         }
 
         @Test
         fun `should refuse to prepare an event without an organizer session`() {
-            prepareAnEvent(villageFair).andExpect { status { isUnauthorized() } }
+            prepareAnEvent(villageFair).andExpect {
+                status { isUnauthorized() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                jsonPath("$.title") { value("Organizer session required") }
+            }
         }
     }
 
@@ -142,7 +164,23 @@ class EventApiTest : ApiTest() {
         fun `should find no event for an unknown id`() {
             mockMvc
                 .get("/api/events/00000000-0000-0000-0000-000000000000") { session = logInAsOrganizer() }
-                .andExpect { status { isNotFound() } }
+                .andExpect {
+                    status { isNotFound() }
+                    content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                    content {
+                        json(
+                            """
+                            {
+                              "title": "Event not found",
+                              "status": 404,
+                              "detail": "No event has the id 00000000-0000-0000-0000-000000000000.",
+                              "instance": "/api/events/00000000-0000-0000-0000-000000000000"
+                            }
+                            """,
+                            JsonCompareMode.STRICT,
+                        )
+                    }
+                }
         }
 
         @Test

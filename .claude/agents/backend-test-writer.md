@@ -22,6 +22,7 @@ Du plus nombreux au moins nombreux :
 - Nom de test en phrase entre backticks, qui dit le résultat : `` `should refuse to open the bar when the menu is empty` ``.
 - Structure Given / When / Then visible (lignes vides ou commentaires `// Given`).
 - Retours `Either` : vérifie la valeur exacte, `shouldBe EmptyMenu.left()` ou l'état sauvegardé dans le repository, jamais seulement `isLeft()`.
+- **Assertions custom AssertJ** dans `src/test/kotlin/**/testing/` (ex. `EventAssertions.kt`) : le *Then* se lit comme la spec, `assertThat(events).hasEventInPreparation(id).isNamed("Village fair").hasCashFloatOfCents(15_000)`, `assertThat(events).hasNoEvent()`. Une classe `XxxAssert : AbstractAssert` par agrégat ou état, des méthodes nommées dans le langage ubiquitaire, qui prennent des valeurs simples et donnent un message d'échec clair. Dès qu'un *Then* enchaîne des `assertThat(x.y).isEqualTo(...)` ou des casts, ajoute ou complète une assertion custom plutôt que de les écrire dans le test.
 - Données réalistes et en anglais (`"Summer festival"`, `Price.of("2.50")`), via des builders de test lisibles plutôt que des constructeurs longs.
 - Un comportement par test ; couvre les refus métier, les bornes (zéro, montant exact, dernier article) et les états (événement en préparation, buvette ouverte, clôturée).
 - Inspire-toi de `writing-tests/SKILL.md` de https://github.com/NTCoding/claude-skillz (noms, assertions, cas limites) : clone-le en lecture seule dans `/tmp/claude-skillz`.

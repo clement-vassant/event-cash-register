@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
@@ -10,6 +9,7 @@ import com.massbath.eventcashregister.domain.error.EventPreparationError
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.NegativeCashFloat
 import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -32,10 +32,6 @@ data class PreparedEventResponse(
     val id: UUID,
 )
 
-data class ErrorsResponse(
-    val errors: List<String>,
-)
-
 @RestController
 @RequestMapping("/api/events")
 class EventController(
@@ -48,7 +44,7 @@ class EventController(
     ): ResponseEntity<Any> =
         prepareAnEvent(PrepareAnEventRequest(body.name, body.date, body.cashFloatCents, body.volunteerAccessCode))
             .fold(
-                ifLeft = { errors -> ResponseEntity.badRequest().body(ErrorsResponse(errors.map { it.code() })) },
+                ifLeft = { errors -> ResponseEntity.of(preparationRefused(errors.map { it.code() })).build() },
                 ifRight = { id ->
                     ResponseEntity.created(URI.create("/api/events/${id.value}")).body(PreparedEventResponse(id.value))
                 },
@@ -57,11 +53,23 @@ class EventController(
     @GetMapping("/{id}")
     fun show(
         @PathVariable id: UUID,
-    ): ResponseEntity<EventView> =
+    ): ResponseEntity<Any> =
         showAnEvent(id).fold(
-            ifLeft = { ResponseEntity.status(HttpStatus.NOT_FOUND).build() },
+            ifLeft = { ResponseEntity.of(eventNotFound(id)).build() },
             ifRight = { ResponseEntity.ok(it) },
         )
+
+    // The codes let the front show each refusal next to its field.
+    private fun preparationRefused(codes: List<String>): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The event cannot be prepared until every listed error is fixed.").apply {
+            title = "Event preparation refused"
+            setProperty("errors", codes)
+        }
+
+    private fun eventNotFound(id: UUID): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No event has the id $id.").apply {
+            title = "Event not found"
+        }
 
     private fun EventPreparationError.code(): String =
         when (this) {

@@ -30,7 +30,11 @@ class OrganizerSessionApiTest : ApiTest() {
 
     @Test
     fun `should refuse a wrong password`() {
-        logIn("winter-festival-2027").andExpect { status { isUnauthorized() } }
+        logIn("winter-festival-2027").andExpect {
+            status { isUnauthorized() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+            jsonPath("$.title") { value("Wrong organizer password") }
+        }
     }
 
     @Test

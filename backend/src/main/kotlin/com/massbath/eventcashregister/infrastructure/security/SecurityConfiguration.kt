@@ -8,10 +8,10 @@ import org.springframework.http.HttpMethod
 import org.springframework.http.HttpStatus
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.web.SecurityFilterChain
-import org.springframework.security.web.authentication.HttpStatusEntryPoint
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler
 import org.springframework.security.web.csrf.CsrfFilter
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher
+import tools.jackson.databind.json.JsonMapper
 
 @ConfigurationProperties("organizer")
 data class OrganizerProperties(
@@ -26,7 +26,10 @@ data class OrganizerProperties(
 @EnableConfigurationProperties(OrganizerProperties::class)
 class SecurityConfiguration {
     @Bean
-    fun securityFilterChain(http: HttpSecurity): SecurityFilterChain =
+    fun securityFilterChain(
+        http: HttpSecurity,
+        jsonMapper: JsonMapper,
+    ): SecurityFilterChain =
         http
             .authorizeHttpRequests {
                 it
@@ -38,7 +41,7 @@ class SecurityConfiguration {
                     .authenticated()
             }
             // An API answers 401 rather than redirecting to a login page: the front shows its own.
-            .exceptionHandling { it.authenticationEntryPoint(HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)) }
+            .exceptionHandling { it.authenticationEntryPoint(OrganizerSessionRequired(jsonMapper)) }
             // The React front reads the XSRF-TOKEN cookie and sends it back in the X-XSRF-TOKEN header.
             .csrf { it.spa() }
             .addFilterAfter(CsrfCookieFilter(), CsrfFilter::class.java)

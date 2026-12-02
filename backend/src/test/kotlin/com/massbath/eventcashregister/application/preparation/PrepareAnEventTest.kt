@@ -6,13 +6,8 @@ import com.massbath.eventcashregister.domain.error.EmptyEventName
 import com.massbath.eventcashregister.domain.error.EventNameTooLong
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.NegativeCashFloat
-import com.massbath.eventcashregister.domain.event.CashFloat
-import com.massbath.eventcashregister.domain.event.EventDate
-import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.EventInPreparation
-import com.massbath.eventcashregister.domain.event.EventName
-import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
 import org.assertj.core.api.Assertions.assertThat
@@ -26,12 +21,6 @@ class PrepareAnEventTest {
     private val events = InMemoryEventRepository()
     private val prepareAnEvent = PrepareAnEvent(events)
 
-    private fun preparedEvent(id: EventId): EventInPreparation {
-        val event = events.findBy(id)
-        assertThat(event).isInstanceOf(EventInPreparation::class.java)
-        return event as EventInPreparation
-    }
-
     @Test
     fun `should prepare an event with an empty menu`() {
         // Given no event
@@ -40,12 +29,13 @@ class PrepareAnEventTest {
         val id = prepareAnEvent(villageFair()).shouldBeRight()
 
         // Then
-        val event = preparedEvent(id)
-        assertThat(event.name).isEqualTo(EventName.hydrate("Village fair"))
-        assertThat(event.date).isEqualTo(EventDate(LocalDate.of(2027, 6, 14)))
-        assertThat(event.cashFloat).isEqualTo(CashFloat.hydrate(Money.ofCents(15_000)))
-        assertThat(event.accessCode.value).isEqualTo("4821")
-        assertThat(event.menu.isEmpty()).isTrue()
+        assertThat(events)
+            .hasEventInPreparation(id)
+            .isNamed("Village fair")
+            .isOn(LocalDate.of(2027, 6, 14))
+            .hasCashFloatOfCents(15_000)
+            .hasVolunteerAccessCode("4821")
+            .hasAnEmptyMenu()
     }
 
     @Test
@@ -54,7 +44,7 @@ class PrepareAnEventTest {
         val secondId = prepareAnEvent(villageFair().copy(name = "Summer festival")).shouldBeRight()
 
         assertThat(firstId).isNotEqualTo(secondId)
-        assertThat(events.all()).hasSize(2)
+        assertThat(events).hasEvents(2)
     }
 
     @Test
@@ -64,7 +54,7 @@ class PrepareAnEventTest {
         val result = prepareAnEvent(request)
 
         result shouldBeLeft nonEmptyListOf(EmptyEventName, NegativeCashFloat, InvalidVolunteerAccessCode)
-        assertThat(events.all()).isEmpty()
+        assertThat(events).hasNoEvent()
     }
 
     @Nested
@@ -73,7 +63,7 @@ class PrepareAnEventTest {
         fun `should accept an empty cash float`() {
             val id = prepareAnEvent(villageFair().copy(cashFloatCents = 0)).shouldBeRight()
 
-            assertThat(preparedEvent(id).cashFloat).isEqualTo(CashFloat.hydrate(Money.ofCents(0)))
+            assertThat(events).hasEventInPreparation(id).hasCashFloatOfCents(0)
         }
 
         @ParameterizedTest
@@ -82,7 +72,7 @@ class PrepareAnEventTest {
             val result = prepareAnEvent(villageFair().copy(cashFloatCents = cashFloatCents))
 
             result shouldBeLeft nonEmptyListOf(NegativeCashFloat)
-            assertThat(events.all()).isEmpty()
+            assertThat(events).hasNoEvent()
         }
     }
 
@@ -94,7 +84,7 @@ class PrepareAnEventTest {
             val result = prepareAnEvent(villageFair().copy(name = name))
 
             result shouldBeLeft nonEmptyListOf(EmptyEventName)
-            assertThat(events.all()).isEmpty()
+            assertThat(events).hasNoEvent()
         }
 
         @Test
@@ -102,7 +92,7 @@ class PrepareAnEventTest {
             val result = prepareAnEvent(villageFair().copy(name = "A".repeat(81)))
 
             result shouldBeLeft nonEmptyListOf(EventNameTooLong)
-            assertThat(events.all()).isEmpty()
+            assertThat(events).hasNoEvent()
         }
 
         @Test
@@ -111,7 +101,7 @@ class PrepareAnEventTest {
 
             val id = prepareAnEvent(villageFair().copy(name = name)).shouldBeRight()
 
-            assertThat(preparedEvent(id).name).isEqualTo(EventName.hydrate(name))
+            assertThat(events).hasEventInPreparation(id).isNamed(name)
         }
 
         @Test
@@ -120,14 +110,14 @@ class PrepareAnEventTest {
 
             val id = prepareAnEvent(villageFair().copy(name = eightyBeerMugs)).shouldBeRight()
 
-            assertThat(preparedEvent(id).name).isEqualTo(EventName.hydrate(eightyBeerMugs))
+            assertThat(events).hasEventInPreparation(id).isNamed(eightyBeerMugs)
         }
 
         @Test
         fun `should save the event name without its surrounding spaces`() {
             val id = prepareAnEvent(villageFair().copy(name = "  Village fair  ")).shouldBeRight()
 
-            assertThat(preparedEvent(id).name).isEqualTo(EventName.hydrate("Village fair"))
+            assertThat(events).hasEventInPreparation(id).isNamed("Village fair")
         }
     }
 
@@ -139,7 +129,7 @@ class PrepareAnEventTest {
             val result = prepareAnEvent(villageFair().copy(volunteerAccessCode = volunteerAccessCode))
 
             result shouldBeLeft nonEmptyListOf(InvalidVolunteerAccessCode)
-            assertThat(events.all()).isEmpty()
+            assertThat(events).hasNoEvent()
         }
 
         @ParameterizedTest
@@ -147,14 +137,14 @@ class PrepareAnEventTest {
         fun `should accept a volunteer access code of 4 to 6 digits`(volunteerAccessCode: String) {
             val id = prepareAnEvent(villageFair().copy(volunteerAccessCode = volunteerAccessCode)).shouldBeRight()
 
-            assertThat(preparedEvent(id).accessCode.value).isEqualTo(volunteerAccessCode)
+            assertThat(events).hasEventInPreparation(id).hasVolunteerAccessCode(volunteerAccessCode)
         }
 
         @Test
         fun `should keep the leading zero of a volunteer access code`() {
             val id = prepareAnEvent(villageFair().copy(volunteerAccessCode = "0482")).shouldBeRight()
 
-            assertThat(preparedEvent(id).accessCode.value).isEqualTo("0482")
+            assertThat(events).hasEventInPreparation(id).hasVolunteerAccessCode("0482")
         }
     }
 
@@ -166,7 +156,7 @@ class PrepareAnEventTest {
 
             val id = prepareAnEvent(villageFair().copy(date = lastSummer)).shouldBeRight()
 
-            assertThat(preparedEvent(id).date).isEqualTo(EventDate(lastSummer))
+            assertThat(events).hasEventInPreparation(id).isOn(lastSummer)
         }
     }
 }

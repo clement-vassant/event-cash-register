@@ -2,6 +2,8 @@ package com.massbath.eventcashregister.infrastructure.security
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken
 import org.springframework.security.core.authority.SimpleGrantedAuthority
@@ -36,8 +38,8 @@ class OrganizerSessionController(
         @RequestBody body: LogInBody,
         request: HttpServletRequest,
         response: HttpServletResponse,
-    ): ResponseEntity<Unit> {
-        if (!isOrganizerPassword(body.password)) return ResponseEntity.status(401).build()
+    ): ResponseEntity<Any> {
+        if (!isOrganizerPassword(body.password)) return ResponseEntity.of(wrongPassword()).build()
 
         // A fresh session id on login prevents session fixation.
         request.getSession(false)?.let { request.changeSessionId() }
@@ -55,6 +57,11 @@ class OrganizerSessionController(
 
     @GetMapping
     fun session(): ResponseEntity<Unit> = ResponseEntity.noContent().build()
+
+    private fun wrongPassword(): ProblemDetail =
+        ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "The organizer password does not match.").apply {
+            title = "Wrong organizer password"
+        }
 
     // Constant-time comparison, so that response times do not leak how much of the password matched.
     private fun isOrganizerPassword(candidate: String): Boolean =

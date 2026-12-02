@@ -7,6 +7,10 @@ spring:
     password: ${DATABASE_PASSWORD:ecr}
   jooq:
     sql-dialect: postgres
+  mvc:
+    # Errors Spring raises itself (such as an unreadable body) follow RFC 9457, like the application's own.
+    problemdetails:
+      enabled: true
 organizer:
   # Single organizer password, set at deployment time; the application refuses to start without it.
   password: ${ORGANIZER_PASSWORD}

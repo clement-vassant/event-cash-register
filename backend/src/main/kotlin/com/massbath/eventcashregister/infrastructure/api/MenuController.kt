@@ -40,6 +40,10 @@ data class MenuItemBody(
     val servedInCup: Boolean,
 )
 
+data class ErrorsResponse(
+    val errors: List<String>,
+)
+
 data class AddedMenuItemResponse(
     val id: UUID,
 )

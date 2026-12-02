@@ -12,7 +12,6 @@ import com.massbath.eventcashregister.domain.event.EventRepository
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
-// Use cases stay free of Spring: they are declared as beans here rather than annotated.
 @Configuration
 class UseCaseConfiguration {
     @Bean
