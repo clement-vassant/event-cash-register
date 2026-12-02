@@ -8,7 +8,7 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMo
 ## Règles de travail
 
 - **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande ; c'est Clément qui merge, une fois la CI verte.
-- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (scénarios Given / When / Then, avec le nom du test anglais en face) est validée.
+- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier et comportements attendus Given / When / Then, dans `docs/use-cases.md`, sans nom de test) est validée.
 - **Pas de changement sans test**, écrit avant le code (outside-in).
 - **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
 - **Ne jamais affaiblir un garde-fou** pour passer la CI : pas de test désactivé, pas de `@Suppress` ni de règle ktlint ou ArchUnit désactivée sans commentaire qui explique pourquoi.
