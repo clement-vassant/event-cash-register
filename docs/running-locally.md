@@ -16,6 +16,9 @@ With [mise](https://mise.jdx.dev): `mise run up`, `mise run down`, `mise run res
 `mise run db` (database only), `mise run logs` and `mise run e2e`. `mise tasks` lists them all.
 
 The organizer logs in with the password `organizer` (set `ORGANIZER_PASSWORD` to change it).
+The organizer session tokens are signed with `ORGANIZER_TOKEN_SECRET` (at least 32 bytes); Docker
+Compose sets a fake local value. Outside local runs, set a random secret, for example
+`openssl rand -base64 48`: changing it logs every organizer out.
 
 Ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `DATABASE_PORT`, for example
 `FRONTEND_PORT=3001 docker compose up`.
@@ -33,8 +36,10 @@ Run only the database in Docker, and the apps from your IDE or terminal:
 
 ```sh
 docker compose up -d database
-cd backend && ./gradlew bootRun      # uses localhost:5432 by default
-cd frontend && npm run dev           # http://localhost:5173, /api proxied to :8080
+cd backend && ORGANIZER_PASSWORD=organizer \
+  ORGANIZER_TOKEN_SECRET=local-only-fake-organizer-token-secret \
+  ./gradlew bootRun                  # uses localhost:5432 by default (or: mise run back:run)
+cd frontend && npm run dev           # http://localhost:5173, /api proxied to :8080 (API_PROXY_TARGET to change it)
 ```
 
 The backend tests can also use this database instead of Testcontainers: set

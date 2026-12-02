@@ -4,7 +4,9 @@ L'API répond sous `/api`. Les corps sont en JSON, les montants en centimes.
 
 ## Session organisateur
 
-L'organisateur se connecte avec le mot de passe unique `ORGANIZER_PASSWORD`. La session tient dans le cookie `JSESSIONID`. Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » quand l'organisateur n'est pas connecté.
+L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se connecte avec le mot de passe unique `ORGANIZER_PASSWORD` et reçoit un jeton de session (JWT signé en HS256 avec `ORGANIZER_TOKEN_SECRET`, sujet `organizer`, scope `ORGANIZER`), valable 12 heures. Il l'envoie ensuite sur chaque requête dans l'en-tête `Authorization: Bearer <jeton>`.
+
+Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, a été modifié ou n'a pas été signé avec ce secret. Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403.
 
 Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`. Exemple :
 
@@ -12,13 +14,13 @@ Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/pr
 {"title": "Event not found", "status": 404, "detail": "No event has the id 00000000-0000-0000-0000-000000000000.", "instance": "/api/events/00000000-0000-0000-0000-000000000000"}
 ```
 
-La protection CSRF suit le mode « SPA » de Spring Security : le back pose le cookie `XSRF-TOKEN`, le front renvoie sa valeur dans l'en-tête `X-XSRF-TOKEN` sur chaque `POST`, `PUT` ou `DELETE` (`fetch` avec `credentials: 'same-origin'`). Le jeton change à la connexion : le front le relit à chaque requête.
+Pas de protection CSRF : le jeton voyage dans un en-tête que le front pose lui-même, jamais dans un cookie, donc une requête forgée depuis un autre site ne peut pas le porter.
 
 | Requête | Réponse |
 |---|---|
-| `POST /api/organizer/session` `{"password": "..."}` | 204 connecté ; 401 « Wrong organizer password » si le mot de passe est faux ou vide |
-| `GET /api/organizer/session` | 204 si l'organisateur est connecté, 401 sinon |
-| `DELETE /api/organizer/session` | 204, déconnexion |
+| `POST /api/organizer/session` `{"password": "..."}` | 200 `{"token": "<jwt>", "expiresAt": "2027-06-14T20:00:00Z"}` (expiration à la seconde, celle du jeton) ; 401 « Wrong organizer password » si le mot de passe est faux ou vide |
+
+Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déjà émis reste valable jusqu'à son expiration.
 
 ## Événements
 

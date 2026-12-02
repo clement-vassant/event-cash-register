@@ -6,7 +6,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 
 | Terme métier | Dans le code | Définition |
 |---|---|---|
-| Organisateur | session organisateur (`/api/organizer/session`, rôle `ROLE_ORGANIZER`) | La personne qui prépare l'événement ; elle se connecte avec le mot de passe unique fixé au déploiement |
+| Organisateur | jeton de session organisateur (`/api/organizer/session`, JWT de scope `ORGANIZER`) | La personne qui prépare l'événement ; elle se connecte avec le mot de passe unique fixé au déploiement |
 | Bénévole | | La personne qui encaisse pendant l'événement, sur son téléphone |
 | Événement | `Event` | Une soirée ou une journée de buvette, avec son fond de caisse et son code d'accès bénévoles |
 | Événement en préparation | `EventInPreparation`, statut `IN_PREPARATION` (« En préparation » à l'écran) | L'état dans lequel naît un événement, avant l'ouverture de la buvette |

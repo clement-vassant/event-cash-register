@@ -24,5 +24,5 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | name of 80 characters accepted, 81 refused, counted in characters, trimmed | `PrepareAnEventTest` |
 | PrepareAnEvent (UC1) | every invalid access code (3 or 7 digits, letters), 4 to 6 digits accepted, leading zero kept | `PrepareAnEventTest`, `VolunteerAccessCodeTest` |
 | PrepareAnEvent (UC1) | each prepared event gets its own id, past date accepted | `PrepareAnEventTest` |
-| PrepareAnEvent (UC1) | API answers (201, 400 with every error, 401 without session) | `EventApiTest`, `OrganizerSessionApiTest` |
-| PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), wrong password, expired session, unknown event | frontend screen tests (Vitest) |
+| PrepareAnEvent (UC1) | API answers (201, 400 with every error, 401 without, with an expired, tampered or forged session token) | `EventApiTest`, `OrganizerSessionApiTest` |
+| PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), wrong password, expired session (401 forgets the token, back to the page after login), logout, unknown event | frontend screen tests (Vitest) |
