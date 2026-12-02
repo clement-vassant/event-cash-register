@@ -4,20 +4,33 @@ import {
   eventPreparationUnauthorized,
   eventUnauthorizedOnce,
   organizerSession,
+  storedSessionToken,
+  storeSessionToken,
   villageFair,
 } from '../test/organizerApi'
 import { prepareEvent, signIn } from '../test/organizerScreens'
-import { currentPath, renderAppAt } from '../test/renderApp'
-import { server } from '../test/server'
+import { currentAddress, currentPath, renderAppAt } from '../test/renderApp'
+import { requestsTo, server } from '../test/server'
+
+const eventPage = `/admin/events/${villageFair.id}`
 
 describe('Admin pages', () => {
-  it('redirects an unauthenticated organizer to the login page', async () => {
+  it('redirects an organizer without a session token to the login page', async () => {
     server.use(...organizerSession({ signedIn: false }))
 
     renderAppAt('/admin/events/new')
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })).toBeInTheDocument()
     expect(currentPath()).toBe('/admin/login')
+  })
+
+  it('does not call the API before the organizer has a session token', async () => {
+    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+
+    renderAppAt(eventPage)
+
+    await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })
+    expect(requestsTo('GET', eventPage)).toHaveLength(0)
   })
 
   it('does not talk about an expired session to an organizer who was not signed in', async () => {
@@ -29,14 +42,34 @@ describe('Admin pages', () => {
     expect(screen.queryByText('Votre session a expiré, reconnectez-vous')).not.toBeInTheDocument()
   })
 
+  it('redirects to the login page, and forgets it, when the stored session token has expired', async () => {
+    server.use(...organizerSession({ signedIn: false }))
+    storeSessionToken('expired-token', '2020-01-01T00:00:00Z')
+
+    renderAppAt('/admin/events/new')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })).toBeInTheDocument()
+    expect(storedSessionToken()).toBeUndefined()
+  })
+
   it('returns to the requested page after logging in', async () => {
     server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
-    const { user } = renderAppAt(`/admin/events/${villageFair.id}`)
+    const { user } = renderAppAt(eventPage)
 
     await signIn(user)
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
-    expect(currentPath()).toBe(`/admin/events/${villageFair.id}`)
+    expect(currentPath()).toBe(eventPage)
+  })
+
+  it('returns to the requested page with its query string after logging in', async () => {
+    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    const { user } = renderAppAt(`${eventPage}?from=menu`)
+
+    await signIn(user)
+
+    await screen.findByRole('heading', { level: 1, name: 'Village fair' })
+    expect(currentAddress()).toBe(`${eventPage}?from=menu`)
   })
 
   it.each(['https://phishing.example/admin/', '//phishing.example/admin/', '/caisse/42'])(
@@ -52,23 +85,40 @@ describe('Admin pages', () => {
     },
   )
 
-  it('tells the organizer the session expired when the API answers 401', async () => {
-    server.use(...organizerSession({ signedIn: true }), eventPreparationUnauthorized())
-    const { user } = renderAppAt('/admin/events/new')
+  describe('when the API answers 401 while the organizer uses the admin', () => {
+    it('tells the organizer the session expired on the login page', async () => {
+      server.use(...organizerSession({ signedIn: true }), eventPreparationUnauthorized())
+      const { user } = renderAppAt('/admin/events/new')
 
-    await prepareEvent(user)
+      await prepareEvent(user)
 
-    expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toHaveAttribute('role', 'status')
-    expect(currentPath()).toBe('/admin/login')
-  })
+      expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toHaveAttribute('role', 'status')
+      expect(currentPath()).toBe('/admin/login')
+    })
 
-  it('returns to the event page after logging in again when the session expired while loading it', async () => {
-    server.use(...organizerSession({ signedIn: true }), eventUnauthorizedOnce(villageFair.id), eventFound(villageFair))
-    const { user } = renderAppAt(`/admin/events/${villageFair.id}`)
-    await screen.findByText('Votre session a expiré, reconnectez-vous')
+    it('forgets the session token', async () => {
+      server.use(...organizerSession({ signedIn: true }), eventPreparationUnauthorized())
+      const { user } = renderAppAt('/admin/events/new')
 
-    await signIn(user)
+      await prepareEvent(user)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
+      await screen.findByText('Votre session a expiré, reconnectez-vous')
+      expect(storedSessionToken()).toBeUndefined()
+    })
+
+    it('redirects to login and comes back to the event page after login', async () => {
+      server.use(
+        ...organizerSession({ signedIn: true }),
+        eventUnauthorizedOnce(villageFair.id),
+        eventFound(villageFair),
+      )
+      const { user } = renderAppAt(`${eventPage}?from=menu`)
+      await screen.findByText('Votre session a expiré, reconnectez-vous')
+
+      await signIn(user)
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
+      expect(currentAddress()).toBe(`${eventPage}?from=menu`)
+    })
   })
 })

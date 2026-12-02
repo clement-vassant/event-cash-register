@@ -1,16 +1,13 @@
 import { Outlet, useNavigate } from 'react-router-dom'
-import { organizerApi } from '../api/organizerApi'
-import { LOGIN_PATH } from '../auth/session'
+import { clearSession, LOGIN_PATH } from '../auth/session'
 
 export function AdminLayout() {
   const navigate = useNavigate()
 
-  async function logOut() {
-    try {
-      await organizerApi.logOut()
-    } finally {
-      navigate(LOGIN_PATH, { replace: true })
-    }
+  // The token is stateless: logging out only forgets it in this tab.
+  function logOut() {
+    clearSession()
+    navigate(LOGIN_PATH, { replace: true })
   }
 
   return (

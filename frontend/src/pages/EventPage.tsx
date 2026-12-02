@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { organizerApi, type EventView } from '../api/organizerApi'
-import { NEW_EVENT_PATH, useSessionExpired } from '../auth/session'
+import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
@@ -12,7 +12,6 @@ const STATUS_LABELS: Record<EventView['status'], string> = { IN_PREPARATION: 'En
 
 export function EventPage() {
   const { eventId = '' } = useParams()
-  const sessionExpired = useSessionExpired()
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
   const titleRef = useRef<HTMLHeadingElement>(null)
 
@@ -28,14 +27,14 @@ export function EventPage() {
         if (!active) return
         if (response.status === 200) setLoaded({ kind: 'found', event: response.body as EventView })
         else if (response.status === 404) setLoaded({ kind: 'notFound' })
-        else if (response.status === 401) sessionExpired()
-        else setLoaded({ kind: 'failed' })
+        // On 401, the API layer has already sent the organizer to the login page.
+        else if (response.status !== 401) setLoaded({ kind: 'failed' })
       })
       .catch(() => active && setLoaded({ kind: 'failed' }))
     return () => {
       active = false
     }
-  }, [eventId, sessionExpired])
+  }, [eventId])
 
   useEffect(() => {
     if (loaded.kind === 'found') titleRef.current?.focus()

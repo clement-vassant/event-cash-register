@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { organizerApi } from '../api/organizerApi'
-import { safeReturnPath, type LoginState } from '../auth/session'
+import { safeReturnPath, storeSession, type LoginState, type OrganizerSession } from '../auth/session'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
@@ -23,7 +23,8 @@ export function LoginPage() {
     setServerError(false)
     try {
       const response = await organizerApi.logIn(password)
-      if (response.status === 204) {
+      if (response.status === 200) {
+        storeSession(response.body as OrganizerSession)
         navigate(safeReturnPath(state.from), { replace: true })
         return
       }
