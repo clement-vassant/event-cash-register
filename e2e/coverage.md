@@ -39,5 +39,5 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | ComposeTheMenu (UC2) | API answers (201 with `Location`, 400 / 404 / 409 with their codes, 401 without session) | `MenuApiTest` |
 | ComposeTheMenu (UC2) | case-insensitive uniqueness of names in the database | `MenuItemNameIndexTest` |
 | ComposeTheMenu (UC2) | price that is not an amount (« Montant invalide »), cancelling a revision or a removal, focus handling, pending buttons, server unreachable, menu changed meanwhile, item gone | frontend screen tests (`MenuSection.test.tsx`) |
-| OrganizerLogin (UC1) | token past its expiry in the tab (forgotten before any call, no « session expirée » notice), unreadable stored entry, server unreachable on login, return path that is not an admin page (other site, `//…`, the till) | `RequireOrganizer.test.tsx`, `LoginPage.test.tsx`, `http.test.tsx` |
+| OrganizerLogin (UC1) | token refused by the back (forgotten, « session expirée » notice), unreadable stored entry, login answer without a token, server unreachable on login, return path that is not an admin page (other site, `//…`, the till) | `RequireOrganizer.test.tsx`, `LoginPage.test.tsx`, `http.test.tsx` |
 | OrganizerLogin (UC1) | token expired, forged with another secret, without the organizer scope, malformed; empty password | `OrganizerSessionApiTest` |
