@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.application.preparation
 
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.addLemonade
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -11,6 +12,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
@@ -79,5 +81,20 @@ class RemoveAMenuItemTest {
 
         result shouldBeLeft EventNotFound
         assertThat(events).hasNoEvent()
+    }
+
+    @Test
+    fun `should refuse a removal when another organizer changed the menu meanwhile`() {
+        // Given another organizer adds a crêpe between the read and the save of this removal
+        val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
+        val changedMeanwhile =
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addMenuItem(crepeId, crepe).getOrNull()!! }
+
+        // When
+        val result = RemoveAMenuItem(changedMeanwhile)(event.id.value, lemonadeId.value)
+
+        // Then the change of the other organizer is kept, and the lemonade stays on the menu
+        result shouldBeLeft EventChangedMeanwhile
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
     }
 }

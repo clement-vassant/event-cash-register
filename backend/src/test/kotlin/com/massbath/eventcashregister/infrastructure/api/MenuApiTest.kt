@@ -1,5 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.massbath.eventcashregister.domain.event.EventInPreparation
+import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
+import com.massbath.eventcashregister.domain.event.MenuItemId
 import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -134,6 +137,19 @@ class MenuApiTest : ApiTest() {
     private fun ResultActionsDsl.andExpectUnknownMenuItem() =
         andExpectProblem(404, "Menu item not found", "The menu has no item with the id $UNKNOWN_ID.", "MENU_ITEM_NOT_FOUND")
 
+    private fun ResultActionsDsl.andExpectEventChangedMeanwhile() =
+        andExpectProblem(
+            409,
+            "Event changed meanwhile",
+            "Another change of the event was saved after it was read: read it again, then retry.",
+            "EVENT_CHANGED_MEANWHILE",
+        )
+
+    private fun givenAnotherOrganizerAddsACrepeMeanwhile() =
+        anotherOrganizer.changeTheEventAfterTheNextRead { read ->
+            (read as EventInPreparation).addMenuItem(MenuItemId.generate(), crepe).getOrNull()!!
+        }
+
     @Nested
     inner class AddAMenuItemEndpoint {
         @Test
@@ -231,6 +247,15 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
+        fun `should refuse to add an item when another organizer changed the menu meanwhile`() {
+            val organizer = logInAsOrganizer()
+            val eventId = givenAnEventInPreparation(organizer)
+            givenAnotherOrganizerAddsACrepeMeanwhile()
+
+            addAMenuItem(eventId, item(), organizer).andExpectEventChangedMeanwhile()
+        }
+
+        @Test
         fun `should refuse to add an item to an unknown event`() {
             addAMenuItem(UNKNOWN_ID, item(), logInAsOrganizer()).andExpectUnknownEvent()
         }
@@ -291,6 +316,16 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
+        fun `should refuse a revision when another organizer changed the menu meanwhile`() {
+            val organizer = logInAsOrganizer()
+            val eventId = givenAnEventInPreparation(organizer)
+            val itemId = givenAnItem(eventId, organizer)
+            givenAnotherOrganizerAddsACrepeMeanwhile()
+
+            reviseAMenuItem(eventId, itemId, item(priceCents = 250), organizer).andExpectEventChangedMeanwhile()
+        }
+
+        @Test
         fun `should refuse to revise an unknown item with its error code`() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
@@ -323,6 +358,23 @@ class MenuApiTest : ApiTest() {
 
             // Then
             menuOf(eventId, organizer).andExpect { jsonPath("$.menu.length()") { value(0) } }
+        }
+
+        @Test
+        fun `should refuse a removal when another organizer changed the menu meanwhile`() {
+            // Given
+            val organizer = logInAsOrganizer()
+            val eventId = givenAnEventInPreparation(organizer)
+            val itemId = givenAnItem(eventId, organizer)
+            givenAnotherOrganizerAddsACrepeMeanwhile()
+
+            // When / Then
+            removeAMenuItem(eventId, itemId, organizer).andExpectEventChangedMeanwhile()
+            menuOf(eventId, organizer).andExpect {
+                jsonPath("$.menu.length()") { value(2) }
+                jsonPath("$.menu[0].id") { value(itemId) }
+                jsonPath("$.menu[1].name") { value("Crêpe") }
+            }
         }
 
         @Test

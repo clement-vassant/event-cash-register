@@ -1,0 +1,31 @@
+package com.massbath.eventcashregister.infrastructure.persistence
+
+import com.massbath.eventcashregister.domain.event.Event
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.EventRepository
+
+/**
+ * A repository where another organizer can be set to save a change of the event right after the next read,
+ * so that the change being made from that read is refused. Until then it only passes through to [events].
+ */
+class AnotherOrganizerEventRepository(
+    private val events: EventRepository,
+) : EventRepository by events {
+    private var changeAfterNextRead: ((Event) -> Event)? = null
+
+    fun changeTheEventAfterTheNextRead(change: (Event) -> Event) {
+        changeAfterNextRead = change
+    }
+
+    fun stayIdle() {
+        changeAfterNextRead = null
+    }
+
+    override fun findBy(id: EventId): Event? =
+        events.findBy(id)?.also { read ->
+            changeAfterNextRead?.let { change ->
+                changeAfterNextRead = null
+                events.save(change(read)).onLeft { error("The change of the other organizer could not be saved: $it") }
+            }
+        }
+}

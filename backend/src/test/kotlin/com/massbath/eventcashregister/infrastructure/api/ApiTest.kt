@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.massbath.eventcashregister.infrastructure.persistence.AnotherOrganizerEventRepository
+import com.massbath.eventcashregister.infrastructure.persistence.JooqEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
 import com.massbath.eventcashregister.infrastructure.persistence.PostgresTest
 import com.massbath.eventcashregister.testing.TestClock
@@ -22,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper
  * the event page is read by a jOOQ query service, so an in-memory repository could not serve it.
  */
 @AutoConfigureMockMvc
-@Import(ApiTest.FixedClock::class)
+@Import(ApiTest.FixedClock::class, ApiTest.AnotherOrganizer::class)
 abstract class ApiTest : PostgresTest() {
     @TestConfiguration
     class FixedClock {
@@ -31,15 +33,28 @@ abstract class ApiTest : PostgresTest() {
         fun testClock() = TestClock()
     }
 
+    @TestConfiguration
+    class AnotherOrganizer {
+        @Bean
+        @Primary
+        fun anotherOrganizer(events: JooqEventRepository) = AnotherOrganizerEventRepository(events)
+    }
+
     @Autowired
     protected lateinit var mockMvc: MockMvc
 
     @Autowired
     protected lateinit var clock: TestClock
 
-    // The application context, and so the clock, is shared by every API test.
+    @Autowired
+    protected lateinit var anotherOrganizer: AnotherOrganizerEventRepository
+
+    // The application context, and so the clock and the other organizer, is shared by every API test.
     @BeforeEach
     fun resetClock() = clock.reset()
+
+    @BeforeEach
+    fun idleAnotherOrganizer() = anotherOrganizer.stayIdle()
 
     protected fun bearer(token: String) =
         RequestPostProcessor { request ->

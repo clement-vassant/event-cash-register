@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.application.preparation
 import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.reviseIntoLemonade
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
@@ -20,6 +21,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
@@ -132,6 +134,16 @@ class ReviseAMenuItemTest {
         assertThat(events).hasEventUnchanged(event)
     }
 
+    @Test
+    fun `should refuse a revision to a name that differs only by spaces from another item`() {
+        val event = givenAnEventInPreparation(menuOf(colaId to cola, lemonadeId to lemonade))
+
+        val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = " Cola  33 cl "))
+
+        result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+        assertThat(events).hasEventUnchanged(event)
+    }
+
     @Nested
     inner class InputRules {
         @ParameterizedTest
@@ -197,5 +209,25 @@ class ReviseAMenuItemTest {
             result shouldBeLeft nonEmptyListOf(EventNotFound)
             assertThat(events).hasNoEvent()
         }
+    }
+
+    @Test
+    fun `should refuse a revision when another organizer changed the menu meanwhile`() {
+        // Given another organizer adds a crêpe between the read and the save of this revision
+        val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
+        val changedMeanwhile =
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addMenuItem(crepeId, crepe).getOrNull()!! }
+
+        // When
+        val result = ReviseAMenuItem(changedMeanwhile)(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300))
+
+        // Then the change of the other organizer is kept, and this revision is refused
+        result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
+        assertThat(events)
+            .hasEventInPreparation(event.id)
+            .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
+            .hasMenuItem(lemonadeId)
+            .named("Lemonade 25 cl")
+            .pricedAtCents(200)
     }
 }
