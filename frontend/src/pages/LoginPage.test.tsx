@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { organizerSession, ORGANIZER_PASSWORD, signInPending } from '../test/organizerApi'
+import { organizerSession, ORGANIZER_PASSWORD, signInPending, storedSessionToken } from '../test/organizerApi'
 import { passwordField, signIn } from '../test/organizerScreens'
 import { renderAppAt } from '../test/renderApp'
 import { lastRequestTo, server } from '../test/server'
@@ -72,6 +72,16 @@ describe('Login page', () => {
     await signIn(user)
 
     expect(await screen.findByRole('button', { name: 'Connexion…' })).toBeDisabled()
+  })
+
+  it('shows "Impossible de joindre le serveur. Réessayez." and stays signed out when the answer carries no token', async () => {
+    server.use(http.post('/api/organizer/session', () => HttpResponse.json({})))
+    const { user } = renderAppAt('/admin/login')
+
+    await signIn(user)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de joindre le serveur. Réessayez.')
+    expect(storedSessionToken()).toBeUndefined()
   })
 
   it.each([

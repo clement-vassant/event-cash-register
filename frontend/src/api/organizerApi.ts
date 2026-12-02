@@ -40,9 +40,8 @@ export type PrepareAnEventBody = {
 }
 
 export const organizerApi = {
-  checkSession: () => request('GET', '/api/organizer/session'),
-  logIn: (password: string) => request('POST', '/api/organizer/session', { password }),
-  logOut: () => request('DELETE', '/api/organizer/session'),
+  // A wrong password also answers 401: the login page shows it, it is no expired session.
+  logIn: (password: string) => request('POST', '/api/organizer/session', { password }, { authenticated: false }),
   prepareAnEvent: (event: PrepareAnEventBody) => request('POST', '/api/events', event),
   showAnEvent: (id: string) => request('GET', `/api/events/${encodeURIComponent(id)}`),
   addAMenuItem: (eventId: string, item: MenuItemBody) => request('POST', menuItemsPath(eventId), item),

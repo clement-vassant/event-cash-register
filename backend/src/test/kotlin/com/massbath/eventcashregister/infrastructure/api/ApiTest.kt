@@ -2,44 +2,62 @@ package com.massbath.eventcashregister.infrastructure.api
 
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
 import com.massbath.eventcashregister.infrastructure.persistence.PostgresTest
-import jakarta.servlet.http.Cookie
+import com.massbath.eventcashregister.testing.TestClock
+import org.junit.jupiter.api.BeforeEach
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.boot.test.context.TestConfiguration
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
+import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.request.RequestPostProcessor
-
-private const val TEST_XSRF_TOKEN = "4b8f2c1e-xsrf-token-for-api-tests"
+import tools.jackson.databind.json.JsonMapper
 
 /**
  * API tests run the whole Spring application against the real PostgreSQL of [PostgresTest]:
  * the event page is read by a jOOQ query service, so an in-memory repository could not serve it.
  */
 @AutoConfigureMockMvc
+@Import(ApiTest.FixedClock::class)
 abstract class ApiTest : PostgresTest() {
+    @TestConfiguration
+    class FixedClock {
+        @Bean
+        @Primary
+        fun testClock() = TestClock()
+    }
+
     @Autowired
     protected lateinit var mockMvc: MockMvc
 
-    // The real double-submit check of csrf { spa() }: the same token in the XSRF-TOKEN cookie and the X-XSRF-TOKEN header.
-    // (spring-security-test's csrf() would swap the token repository of the shared context for a session-based one.)
-    protected fun xsrfToken() =
+    @Autowired
+    protected lateinit var clock: TestClock
+
+    // The application context, and so the clock, is shared by every API test.
+    @BeforeEach
+    fun resetClock() = clock.reset()
+
+    protected fun bearer(token: String) =
         RequestPostProcessor { request ->
-            request.setCookies(*request.cookies.orEmpty(), Cookie("XSRF-TOKEN", TEST_XSRF_TOKEN))
-            request.addHeader("X-XSRF-TOKEN", TEST_XSRF_TOKEN)
+            request.addHeader(HttpHeaders.AUTHORIZATION, "Bearer $token")
             request
         }
 
-    protected fun logInAsOrganizer(): MockHttpSession {
-        val result =
+    /** Returns the organizer's session token. */
+    protected fun logInAsOrganizer(): String {
+        val response =
             mockMvc
                 .post("/api/organizer/session") {
-                    with(xsrfToken())
                     contentType = MediaType.APPLICATION_JSON
                     content = """{"password": "$ORGANIZER_PASSWORD"}"""
-                }.andExpect { status { isNoContent() } }
+                }.andExpect { status { isOk() } }
                 .andReturn()
-        return result.request.getSession(false) as MockHttpSession
+                .response
+                .contentAsString
+        return JsonMapper().readTree(response).get("token").asString()
     }
 }

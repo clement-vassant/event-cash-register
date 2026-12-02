@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { organizerApi } from '../api/organizerApi'
-import { useSessionExpired } from '../auth/session'
 import { parseEurosToCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 
@@ -40,7 +39,6 @@ function refusalsOf(body: unknown): FieldErrors | null {
 export function NewEventPage() {
   useDocumentTitle('Nouvel événement')
   const navigate = useNavigate()
-  const sessionExpired = useSessionExpired()
   const [values, setValues] = useState<Record<Field, string>>({
     name: '',
     date: '',
@@ -84,10 +82,8 @@ export function NewEventPage() {
         navigate(`/admin/events/${(response.body as { id: string }).id}`)
         return
       }
-      if (response.status === 401) {
-        sessionExpired()
-        return
-      }
+      // The API layer has already sent the organizer to the login page.
+      if (response.status === 401) return
       if (response.status === 400) {
         const refusals = refusalsOf(response.body)
         if (refusals !== null) showErrors(refusals)

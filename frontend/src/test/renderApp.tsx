@@ -4,18 +4,22 @@ import { MemoryRouter, useLocation } from 'react-router-dom'
 import { App } from '../App'
 
 let currentPathname = ''
+let currentSearch = ''
 
 function CurrentPathSpy() {
-  currentPathname = useLocation().pathname
+  const location = useLocation()
+  currentPathname = location.pathname
+  currentSearch = location.search
   return null
 }
 
 // main.tsx owns the BrowserRouter; tests mount the same routes in a MemoryRouter at the address the organizer opens.
 // `state` mirrors the navigation state set by the sign-in redirection ({ from, sessionExpired }), for paths the UI cannot produce.
-export function renderAppAt(path: string, state?: unknown) {
+export function renderAppAt(address: string, state?: unknown) {
   const user = userEvent.setup()
+  const [pathname, search = ''] = address.split('?')
   render(
-    <MemoryRouter initialEntries={[{ pathname: path, state }]}>
+    <MemoryRouter initialEntries={[{ pathname, search: search === '' ? '' : `?${search}`, state }]}>
       <App />
       <CurrentPathSpy />
     </MemoryRouter>,
@@ -25,4 +29,8 @@ export function renderAppAt(path: string, state?: unknown) {
 
 export function currentPath() {
   return currentPathname
+}
+
+export function currentAddress() {
+  return currentPathname + currentSearch
 }

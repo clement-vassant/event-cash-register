@@ -6,6 +6,7 @@ import org.springframework.test.context.DynamicPropertySource
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 const val ORGANIZER_PASSWORD = "summer-festival-2027"
+const val ORGANIZER_TOKEN_SECRET = "fake-organizer-token-secret-for-tests-only"
 
 @SpringBootTest
 abstract class PostgresTest {
@@ -20,6 +21,7 @@ abstract class PostgresTest {
         @DynamicPropertySource
         fun databaseProperties(registry: DynamicPropertyRegistry) {
             registry.add("organizer.password") { ORGANIZER_PASSWORD }
+            registry.add("organizer.token-secret") { ORGANIZER_TOKEN_SECRET }
             if (externalDatabaseUrl != null) {
                 registry.add("spring.datasource.url") { externalDatabaseUrl }
                 registry.add("spring.datasource.username") { System.getenv("TEST_DATABASE_USERNAME") }

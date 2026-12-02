@@ -4,8 +4,18 @@ import { expect, type Locator, type Page } from '@playwright/test';
 export class EventScreen {
   constructor(private readonly page: Page) {}
 
-  async open(eventId: string): Promise<void> {
-    await this.page.goto(`/admin/events/${eventId}`);
+  /** `query`, like `?from=menu`, is kept as is: the app has to bring the organizer back to this exact address. */
+  async open(eventId: string, query = ''): Promise<void> {
+    await this.page.goto(`/admin/events/${eventId}${query}`);
+  }
+
+  async reload(): Promise<void> {
+    await this.page.reload();
+  }
+
+  async expectDisplayedAt(eventId: string, query: string, name: string): Promise<void> {
+    await expect(this.page).toHaveURL(new RegExp(`/admin/events/${eventId}${escapeRegExp(query)}$`));
+    await expect(this.page.getByRole('heading', { level: 1, name })).toBeVisible();
   }
 
   async reload(): Promise<void> {
@@ -38,4 +48,8 @@ export class EventScreen {
       .filter({ hasText: new RegExp(`^${term}$`) })
       .locator('xpath=following-sibling::dd[1]');
   }
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

@@ -1,6 +1,8 @@
-import { delay, http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw'
 
 // Fakes of the organizer API, mirroring the back's API contract tests.
+// eventPreparationUnauthorized, eventUnauthorizedOnce and menuWriteUnauthorized stand for a token the back no
+// longer accepts (expired).
 
 export const ORGANIZER_PASSWORD = 'village-fair-2027'
 
@@ -15,12 +17,30 @@ function problem(status: number, title: string, detail: string, instance: string
 const sessionRequired = (instance: string) =>
   problem(401, 'Organizer session required', 'Log in as the organizer to use this resource.', instance)
 
+export const SESSION_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.fake-organizer-session.signature'
+const SESSION_EXPIRES_AT = '2999-01-01T00:00:00Z'
+
+// The front keeps the session token of the tab in sessionStorage; a signed-in organizer has one there.
+export function storeSessionToken(token: string = SESSION_TOKEN) {
+  sessionStorage.setItem('organizerSession', JSON.stringify({ token }))
+}
+
+export function storedSessionToken(): string | undefined {
+  const stored = sessionStorage.getItem('organizerSession')
+  return stored === null ? undefined : (JSON.parse(stored) as { token: string }).token
+}
+
+// Like the back: an organizer route answers 401 unless the request carries the session token.
+function withSessionToken(resolver: HttpResponseResolver): HttpResponseResolver {
+  return (info) =>
+    info.request.headers.get('Authorization') === `Bearer ${SESSION_TOKEN}`
+      ? resolver(info)
+      : sessionRequired(new URL(info.request.url).pathname)
+}
+
 export function organizerSession({ signedIn }: { signedIn: boolean }) {
-  let isSignedIn = signedIn
+  if (signedIn) storeSessionToken()
   return [
-    http.get('/api/organizer/session', () =>
-      isSignedIn ? new HttpResponse(null, { status: 204 }) : sessionRequired('/api/organizer/session'),
-    ),
     http.post('/api/organizer/session', async ({ request }) => {
       const { password } = (await request.json()) as { password: string }
       if (password !== ORGANIZER_PASSWORD) {
@@ -31,12 +51,7 @@ export function organizerSession({ signedIn }: { signedIn: boolean }) {
           '/api/organizer/session',
         )
       }
-      isSignedIn = true
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.delete('/api/organizer/session', () => {
-      isSignedIn = false
-      return new HttpResponse(null, { status: 204 })
+      return HttpResponse.json({ token: SESSION_TOKEN, expiresAt: SESSION_EXPIRES_AT })
     }),
   ]
 }
@@ -52,15 +67,16 @@ export type EventPreparationErrorCode =
   | 'INVALID_VOLUNTEER_ACCESS_CODE'
 
 export function eventPrepared(id: string) {
-  return http.post('/api/events', () =>
-    HttpResponse.json({ id }, { status: 201, headers: { Location: `/api/events/${id}` } }),
+  return http.post(
+    '/api/events',
+    withSessionToken(() => HttpResponse.json({ id }, { status: 201, headers: { Location: `/api/events/${id}` } })),
   )
 }
 
 export function eventPreparationRefused(errors: string[]) {
   return http.post(
     '/api/events',
-    () =>
+    withSessionToken(() =>
       problem(
         400,
         'Event preparation refused',
@@ -70,13 +86,17 @@ export function eventPreparationRefused(errors: string[]) {
           errors,
         },
       ),
+    ),
     { once: true },
   )
 }
 
 // What Spring answers when the date (or the JSON) cannot be read: its own problem detail, without the errors list.
 export function eventPreparationUnreadable() {
-  return http.post('/api/events', () => problem(400, 'Bad Request', 'Failed to read request', '/api/events'))
+  return http.post(
+    '/api/events',
+    withSessionToken(() => problem(400, 'Bad Request', 'Failed to read request', '/api/events')),
+  )
 }
 
 export function eventPreparationUnauthorized() {
@@ -128,12 +148,16 @@ export const villageFair: EventView = {
 }
 
 export function eventFound(event: EventView) {
-  return http.get(`/api/events/${event.id}`, () => HttpResponse.json(event))
+  return http.get(
+    `/api/events/${event.id}`,
+    withSessionToken(() => HttpResponse.json(event)),
+  )
 }
 
 export function eventNotFound(id: string) {
-  return http.get(`/api/events/${id}`, () =>
-    problem(404, 'Event not found', `No event has the id ${id}.`, `/api/events/${id}`),
+  return http.get(
+    `/api/events/${id}`,
+    withSessionToken(() => problem(404, 'Event not found', `No event has the id ${id}.`, `/api/events/${id}`)),
   )
 }
 

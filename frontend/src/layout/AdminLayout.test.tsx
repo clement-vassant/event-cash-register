@@ -1,7 +1,7 @@
-import { screen, within } from '@testing-library/react'
-import { organizerSession } from '../test/organizerApi'
+import { cleanup, screen, within } from '@testing-library/react'
+import { organizerSession, storedSessionToken } from '../test/organizerApi'
 import { currentPath, renderAppAt } from '../test/renderApp'
-import { requestsTo, server } from '../test/server'
+import { server } from '../test/server'
 
 describe('Admin layout', () => {
   beforeEach(() => server.use(...organizerSession({ signedIn: true })))
@@ -21,13 +21,24 @@ describe('Admin layout', () => {
     ])
   })
 
-  it('logs the organizer out', async () => {
+  it('logs the organizer out by forgetting the session token', async () => {
     const { user } = renderAppAt('/admin/events/new')
 
     await user.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
 
     await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })
-    expect(requestsTo('DELETE', '/api/organizer/session')).toHaveLength(1)
+    expect(storedSessionToken()).toBeUndefined()
+  })
+
+  it('asks for the password again on an admin page after logging out', async () => {
+    const { user } = renderAppAt('/admin/events/new')
+    await user.click(await screen.findByRole('button', { name: 'Se déconnecter' }))
+    await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })
+    cleanup()
+
+    renderAppAt('/admin/events/new')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })).toBeInTheDocument()
   })
 
   it('shows the login page, without the session expiry message, after logging out', async () => {

@@ -4,7 +4,6 @@ import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.ResultActionsDsl
@@ -18,11 +17,10 @@ class EventApiTest : ApiTest() {
 
     private fun prepareAnEvent(
         body: String,
-        session: MockHttpSession? = null,
+        token: String? = null,
     ): ResultActionsDsl =
         mockMvc.post("/api/events") {
-            with(xsrfToken())
-            session?.let { this.session = it }
+            token?.let { with(bearer(it)) }
             contentType = MediaType.APPLICATION_JSON
             content = body
         }
@@ -139,7 +137,7 @@ class EventApiTest : ApiTest() {
             val id = idOf(prepareAnEvent(villageFair, organizer).andReturn().response.contentAsString)
 
             // When / Then
-            mockMvc.get("/api/events/$id") { session = organizer }.andExpect {
+            mockMvc.get("/api/events/$id") { with(bearer(organizer)) }.andExpect {
                 status { isOk() }
                 content {
                     json(
@@ -163,7 +161,7 @@ class EventApiTest : ApiTest() {
         @Test
         fun `should find no event for an unknown id`() {
             mockMvc
-                .get("/api/events/00000000-0000-0000-0000-000000000000") { session = logInAsOrganizer() }
+                .get("/api/events/00000000-0000-0000-0000-000000000000") { with(bearer(logInAsOrganizer())) }
                 .andExpect {
                     status { isNotFound() }
                     content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
