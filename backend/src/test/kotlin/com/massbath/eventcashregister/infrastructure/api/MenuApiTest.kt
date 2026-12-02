@@ -4,7 +4,6 @@ import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
-import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
@@ -28,12 +27,11 @@ class MenuApiTest : ApiTest() {
 
     private fun idOf(response: String): String = JsonMapper().readTree(response).get("id").asString()
 
-    private fun givenAnEventInPreparation(organizer: MockHttpSession): String =
+    private fun givenAnEventInPreparation(organizer: String): String =
         idOf(
             mockMvc
                 .post("/api/events") {
-                    with(xsrfToken())
-                    session = organizer
+                    with(bearer(organizer))
                     contentType = MediaType.APPLICATION_JSON
                     content = villageFair
                 }.andExpect { status { isCreated() } }
@@ -45,18 +43,17 @@ class MenuApiTest : ApiTest() {
     private fun addAMenuItem(
         eventId: String,
         body: String,
-        session: MockHttpSession? = null,
+        organizer: String? = null,
     ): ResultActionsDsl =
         mockMvc.post("/api/events/$eventId/menu/items") {
-            with(xsrfToken())
-            session?.let { this.session = it }
+            organizer?.let { with(bearer(it)) }
             contentType = MediaType.APPLICATION_JSON
             content = body
         }
 
     private fun givenAnItem(
         eventId: String,
-        organizer: MockHttpSession,
+        organizer: String,
         body: String = item(),
     ): String =
         idOf(
@@ -71,11 +68,10 @@ class MenuApiTest : ApiTest() {
         eventId: String,
         itemId: String,
         body: String,
-        session: MockHttpSession? = null,
+        organizer: String? = null,
     ): ResultActionsDsl =
         mockMvc.put("/api/events/$eventId/menu/items/$itemId") {
-            with(xsrfToken())
-            session?.let { this.session = it }
+            organizer?.let { with(bearer(it)) }
             contentType = MediaType.APPLICATION_JSON
             content = body
         }
@@ -83,17 +79,16 @@ class MenuApiTest : ApiTest() {
     private fun removeAMenuItem(
         eventId: String,
         itemId: String,
-        session: MockHttpSession? = null,
+        organizer: String? = null,
     ): ResultActionsDsl =
         mockMvc.delete("/api/events/$eventId/menu/items/$itemId") {
-            with(xsrfToken())
-            session?.let { this.session = it }
+            organizer?.let { with(bearer(it)) }
         }
 
     private fun menuOf(
         eventId: String,
-        organizer: MockHttpSession,
-    ): ResultActionsDsl = mockMvc.get("/api/events/$eventId") { session = organizer }
+        organizer: String,
+    ): ResultActionsDsl = mockMvc.get("/api/events/$eventId") { with(bearer(organizer)) }
 
     private fun ResultActionsDsl.andExpectProblem(
         statusCode: Int,

@@ -21,6 +21,7 @@ import {
   menuWriteServerError,
   menuWriteUnauthorized,
   organizerSession,
+  storedSessionToken,
   villageFair,
   type EventView,
 } from '../test/organizerApi'
@@ -855,6 +856,7 @@ describe('Menu of the event page', () => {
 
       expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toHaveAttribute('role', 'status')
       expect(currentPath()).toBe('/admin/login')
+      expect(storedSessionToken()).toBeUndefined()
     })
 
     it('keeps the menu displayed and asks to reload the page when it cannot be read again', async () => {

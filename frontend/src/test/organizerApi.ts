@@ -1,4 +1,4 @@
-import { delay, http, HttpResponse, type HttpResponseResolver } from 'msw'
+import { delay, http, HttpResponse, type HttpResponseResolver, type PathParams } from 'msw'
 
 // Fakes of the organizer API, mirroring the back's API contract tests.
 // eventPreparationUnauthorized, eventUnauthorizedOnce and menuWriteUnauthorized stand for a token the back no
@@ -31,7 +31,9 @@ export function storedSessionToken(): string | undefined {
 }
 
 // Like the back: an organizer route answers 401 unless the request carries the session token.
-function withSessionToken(resolver: HttpResponseResolver): HttpResponseResolver {
+function withSessionToken<Params extends PathParams>(
+  resolver: HttpResponseResolver<Params>,
+): HttpResponseResolver<Params> {
   return (info) =>
     info.request.headers.get('Authorization') === `Bearer ${SESSION_TOKEN}`
       ? resolver(info)
@@ -220,32 +222,44 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
   const nextId = () => `00000000-0000-4000-8000-${String(++generated).padStart(12, '0')}`
   const itemNotFound = (request: Request) => menuRefusal(404, ['MENU_ITEM_NOT_FOUND'], request)
   return [
-    http.get(`/api/events/${event.id}`, () => HttpResponse.json(current)),
-    http.post(menuItemsPath(event.id), async ({ request }) => {
-      const body = (await request.json()) as MenuItemBody
-      const id = nextId()
-      current = {
-        ...current,
-        menu: [...current.menu, { id, ...body, name: storesNameAs(body.name) }],
-      }
-      return HttpResponse.json({ id }, { status: 201, headers: { Location: menuItemPath(event.id, id) } })
-    }),
-    http.put<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, async ({ params, request }) => {
-      const body = (await request.json()) as MenuItemBody
-      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
-      current = {
-        ...current,
-        menu: current.menu.map((item) =>
-          item.id === params.itemId ? { ...item, ...body, name: storesNameAs(body.name) } : item,
-        ),
-      }
-      return new HttpResponse(null, { status: 204 })
-    }),
-    http.delete<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, ({ params, request }) => {
-      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
-      current = { ...current, menu: current.menu.filter((item) => item.id !== params.itemId) }
-      return new HttpResponse(null, { status: 204 })
-    }),
+    http.get(
+      `/api/events/${event.id}`,
+      withSessionToken(() => HttpResponse.json(current)),
+    ),
+    http.post(
+      menuItemsPath(event.id),
+      withSessionToken(async ({ request }) => {
+        const body = (await request.json()) as MenuItemBody
+        const id = nextId()
+        current = {
+          ...current,
+          menu: [...current.menu, { id, ...body, name: storesNameAs(body.name) }],
+        }
+        return HttpResponse.json({ id }, { status: 201, headers: { Location: menuItemPath(event.id, id) } })
+      }),
+    ),
+    http.put(
+      `${menuItemsPath(event.id)}/:itemId`,
+      withSessionToken<{ itemId: string }>(async ({ params, request }) => {
+        const body = (await request.json()) as MenuItemBody
+        if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
+        current = {
+          ...current,
+          menu: current.menu.map((item) =>
+            item.id === params.itemId ? { ...item, ...body, name: storesNameAs(body.name) } : item,
+          ),
+        }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.delete(
+      `${menuItemsPath(event.id)}/:itemId`,
+      withSessionToken<{ itemId: string }>(({ params, request }) => {
+        if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
+        current = { ...current, menu: current.menu.filter((item) => item.id !== params.itemId) }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
   ]
 }
 
@@ -270,19 +284,25 @@ function menuRefusal(status: number, errors: string[], request: Request) {
 }
 
 export function menuItemAddRefused(status: 400 | 404 | 409, errors: string[]) {
-  return http.post(ANY_MENU_ITEMS, ({ request }) => menuRefusal(status, errors, request), { once: true })
+  return http.post(
+    ANY_MENU_ITEMS,
+    withSessionToken(({ request }) => menuRefusal(status, errors, request)),
+    { once: true },
+  )
 }
 
 export function menuItemRevisionRefused(itemId: string, status: 400 | 404 | 409, errors: string[]) {
-  return http.put(`/api/events/:eventId/menu/items/${itemId}`, ({ request }) => menuRefusal(status, errors, request), {
-    once: true,
-  })
+  return http.put(
+    `/api/events/:eventId/menu/items/${itemId}`,
+    withSessionToken(({ request }) => menuRefusal(status, errors, request)),
+    { once: true },
+  )
 }
 
 export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors: string[]) {
   return http.delete(
     `/api/events/:eventId/menu/items/${itemId}`,
-    ({ request }) => menuRefusal(status, errors, request),
+    withSessionToken(({ request }) => menuRefusal(status, errors, request)),
     { once: true },
   )
 }
