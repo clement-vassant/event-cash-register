@@ -6,11 +6,11 @@ import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
-import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator
+import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.security.web.SecurityFilterChain
@@ -31,6 +31,7 @@ class SecurityConfiguration {
     ): SecurityFilterChain {
         // An API answers 401 rather than redirecting to a login page: the front shows its own.
         val sessionRequired = OrganizerSessionRequired(jsonMapper)
+        val accessRequired = OrganizerAccessRequired(jsonMapper)
         return http
             .authorizeHttpRequests {
                 it
@@ -47,7 +48,8 @@ class SecurityConfiguration {
                 it
                     .jwt { jwt -> jwt.decoder(organizerSessionDecoder) }
                     .authenticationEntryPoint(sessionRequired)
-            }.exceptionHandling { it.authenticationEntryPoint(sessionRequired) }
+                    .accessDeniedHandler(accessRequired)
+            }.exceptionHandling { it.authenticationEntryPoint(sessionRequired).accessDeniedHandler(accessRequired) }
             .build()
     }
 
@@ -65,13 +67,17 @@ class SecurityConfiguration {
         organizer: OrganizerProperties,
         clock: Clock,
     ): JwtDecoder {
-        // No clock skew: the token is issued and checked by this same server.
-        val notExpired = JwtTimestampValidator(Duration.ZERO).apply { setClock(clock) }
+        // No clock skew: the token is issued and checked by this same server. A token without expiry would never end.
+        val notExpired =
+            JwtTimestampValidator(Duration.ZERO).apply {
+                setClock(clock)
+                setAllowEmptyExpiryClaim(false)
+            }
         return NimbusJwtDecoder
             .withSecretKey(signingKey(organizer))
             .macAlgorithm(MacAlgorithm.HS256)
             .build()
-            .apply { setJwtValidator(DelegatingOAuth2TokenValidator(notExpired)) }
+            .apply { setJwtValidator(JwtValidators.createDefaultWithValidators(notExpired)) }
     }
 
     private fun signingKey(organizer: OrganizerProperties): SecretKey = SecretKeySpec(organizer.tokenSecret.toByteArray(), "HmacSHA256")

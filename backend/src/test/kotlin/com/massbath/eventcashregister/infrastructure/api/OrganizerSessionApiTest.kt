@@ -41,6 +41,7 @@ class OrganizerSessionApiTest : ApiTest() {
     private fun tokenSignedWith(
         secret: String,
         scope: String = "ORGANIZER",
+        lifetime: Duration? = Duration.ofHours(12),
     ): String {
         val encoder = NimbusJwtEncoder.withSecretKey(SecretKeySpec(secret.toByteArray(), "HmacSHA256")).build()
         val now = clock.instant()
@@ -49,8 +50,8 @@ class OrganizerSessionApiTest : ApiTest() {
                 .builder()
                 .subject("organizer")
                 .issuedAt(now)
-                .expiresAt(now.plus(Duration.ofHours(12)))
                 .claim("scope", scope)
+                .apply { lifetime?.let { expiresAt(now.plus(it)) } }
                 .build()
         return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue
     }
@@ -148,7 +149,19 @@ class OrganizerSessionApiTest : ApiTest() {
     fun `should refuse a token without the organizer scope`() {
         val volunteerToken = tokenSignedWith(ORGANIZER_TOKEN_SECRET, scope = "VOLUNTEER")
 
-        openAnOrganizerRouteWith(volunteerToken).andExpect { status { isForbidden() } }
+        openAnOrganizerRouteWith(volunteerToken).andExpect {
+            status { isForbidden() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+            jsonPath("$.title") { value("Organizer access required") }
+            jsonPath("$.instance") { value(unknownEvent) }
+        }
+    }
+
+    @Test
+    fun `should refuse a session token without expiry`() {
+        val everlasting = tokenSignedWith(ORGANIZER_TOKEN_SECRET, lifetime = null)
+
+        openAnOrganizerRouteWith(everlasting).isRefusedForWantOfASession()
     }
 
     @Test
