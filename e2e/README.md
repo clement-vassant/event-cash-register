@@ -59,10 +59,10 @@ e2e/
 
 ## Conventions
 
-- A spec is named after the use case (`test.describe('PrepareAnEvent')`), tests after the
-  journeys of the use case: the "Journeys" table of its section in `docs/use-cases.md` is the
-  source of truth (criterion id, Given / When / Then, exact e2e test name), and what is left to
-  lower-level tests is listed there too.
+- A spec is named after the use case (`test.describe('PrepareAnEvent')`), tests after what the
+  user gets. The "Expected behaviours" of the use case in `docs/use-cases.md` say what to cover:
+  each behaviour a user sees through the UI has its e2e journey, the others are left to
+  lower-level tests. The doc does not name tests.
 - Tests talk to actors, actors to screens, screens to Playwright locators (by role and label).
 - `@volunteer` tests run on a phone viewport, the others on a desktop viewport.
 - No database reset: each test creates its own uniquely named data.

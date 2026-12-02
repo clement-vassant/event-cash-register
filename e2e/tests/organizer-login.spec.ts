@@ -16,7 +16,7 @@ test.describe('OrganizerLogin', () => {
     volunteerAccessCode: '4821',
   };
 
-  test('A1.6 organizer logs in with the right password and reaches the admin', async ({ page }) => {
+  test('organizer logs in with the right password and reaches the admin', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given the organizer is on the login page
@@ -28,7 +28,7 @@ test.describe('OrganizerLogin', () => {
     await captureEvidence(page, 'then the organizer reaches the admin');
   });
 
-  test('A1.7 organizer stays on the login page with a wrong password', async ({ page }) => {
+  test('organizer stays on the login page with a wrong password', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given the organizer is on the login page
@@ -42,7 +42,7 @@ test.describe('OrganizerLogin', () => {
     await captureEvidence(page, 'then the wrong password is refused and the organizer stays on the login page');
   });
 
-  test('A1.8 organizer opening an admin page without a session comes back to it after login', async ({ page }) => {
+  test('organizer opening an admin page without a session comes back to it after login', async ({ page }) => {
     const organizer = new Organizer(page);
     const name = uniqueName('Fête du village');
 
@@ -65,7 +65,7 @@ test.describe('OrganizerLogin', () => {
     await captureEvidence(page, 'then the organizer is back on the event page they asked for');
   });
 
-  test('A1.9 organizer whose session is refused while reading an event logs in again and comes back to it', async ({
+  test('organizer whose session is refused while reading an event logs in again and comes back to it', async ({
     page,
   }) => {
     const organizer = new Organizer(page);
@@ -94,7 +94,7 @@ test.describe('OrganizerLogin', () => {
     await captureEvidence(page, 'then the organizer is back on the event page after logging in again');
   });
 
-  test('A1.10 organizer whose session is refused while preparing an event logs in again and comes back to the form', async ({
+  test('organizer whose session is refused while preparing an event logs in again and comes back to the form', async ({
     page,
   }) => {
     const organizer = new Organizer(page);
@@ -124,7 +124,7 @@ test.describe('OrganizerLogin', () => {
     await captureEvidence(page, 'then the organizer is back on the new event form');
   });
 
-  test('A1.11 organizer who logged out is asked for the password again on an admin page', async ({ page }) => {
+  test('organizer who logged out is asked for the password again on an admin page', async ({ page }) => {
     const organizer = new Organizer(page);
     const name = uniqueName('Fête du village');
 
