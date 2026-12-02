@@ -13,6 +13,12 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | A1.3 | `prepare-an-event.spec.ts` | `A1.3 organizer sees an error for a missing name or an invalid access code` | passing |
 | PrepareAnEvent (UC1) | A1.4 | `prepare-an-event.spec.ts` | `A1.4 organizer finds the access code on the event page` | passing |
 | PrepareAnEvent (UC1) | A1.5 | `prepare-an-event.spec.ts` | `A1.5 visitor is sent to the login page` | passing |
+| OrganizerLogin (UC1, « Qui ») | — (no acceptance file yet) | `organizer-login.spec.ts` | `organizer logs in with the right password and reaches the admin` | passing |
+| OrganizerLogin (UC1, « Qui ») | — | `organizer-login.spec.ts` | `organizer stays on the login page with a wrong password` | passing |
+| OrganizerLogin (UC1, « Qui ») | — | `organizer-login.spec.ts` | `organizer opening an admin page without a session comes back to it after login` | passing |
+| OrganizerLogin (UC1, « Qui ») | — | `organizer-login.spec.ts` | `organizer whose session is refused while reading an event logs in again and comes back to it` | passing |
+| OrganizerLogin (UC1, « Qui ») | — | `organizer-login.spec.ts` | `organizer whose session is refused while preparing an event logs in again and comes back to the form` | passing |
+| OrganizerLogin (UC1, « Qui ») | — | `organizer-login.spec.ts` | `organizer who logged out is asked for the password again on an admin page` | passing |
 | ComposeTheMenu (UC2) | A2.1 – A2.3 | — | — | use case not implemented yet |
 | ComposeTheMenu (UC2) | A2.4 | — | — | pending: needs UC4 (open the stand) |
 
@@ -25,4 +31,6 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | every invalid access code (3 or 7 digits, letters), 4 to 6 digits accepted, leading zero kept | `PrepareAnEventTest`, `VolunteerAccessCodeTest` |
 | PrepareAnEvent (UC1) | each prepared event gets its own id, past date accepted | `PrepareAnEventTest` |
 | PrepareAnEvent (UC1) | API answers (201, 400 with every error, 401 without, with an expired, tampered or forged session token) | `EventApiTest`, `OrganizerSessionApiTest` |
-| PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), wrong password, expired session (401 forgets the token, back to the page after login), logout, unknown event | frontend screen tests (Vitest) |
+| PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), unknown event | frontend screen tests (Vitest) |
+| OrganizerLogin (UC1) | token past its expiry in the tab (forgotten before any call, no « session expirée » notice), unreadable stored entry, server unreachable on login, return path that is not an admin page (other site, `//…`, the till) | `RequireOrganizer.test.tsx`, `LoginPage.test.tsx`, `http.test.tsx` |
+| OrganizerLogin (UC1) | token expired, forged with another secret, without the organizer scope, malformed; empty password | `OrganizerSessionApiTest` |

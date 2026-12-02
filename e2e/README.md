@@ -52,6 +52,7 @@ e2e/
   support/actors/        Organizer, Volunteer: actions in the ubiquitous language
   support/screens/       one class per screen, the only place that knows locators
   support/api/           HTTP helpers to arrange data quickly
+  support/browser/       browser state a test cannot wait for (a session token the back refuses)
   support/data.ts        unique test data
   support/evidence.ts    named screenshots for the report
   coverage.md            use case → scenarios → e2e tests

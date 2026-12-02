@@ -24,11 +24,17 @@ export class OrganizerApi {
     return this.page.context().request;
   }
 
-  async logIn(): Promise<void> {
+  /** Opens a session for the API calls only: the page stays logged out. */
+  async openSession(): Promise<OrganizerSession> {
     const response = await this.request.post('/api/organizer/session', { data: { password: organizerPassword } });
     expect(response.status(), 'organizer login through the API').toBe(200);
     const session = (await response.json()) as OrganizerSession;
     this.session = session;
+    return session;
+  }
+
+  async logIn(): Promise<void> {
+    const session = await this.openSession();
     // sessionStorage belongs to the origin of the open page: any page of the app gives access to it.
     await this.page.goto('/admin/login');
     await this.page.evaluate((stored) => sessionStorage.setItem('organizerSession', stored), JSON.stringify(session));
