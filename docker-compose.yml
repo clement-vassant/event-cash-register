@@ -31,6 +31,8 @@ services:
       DATABASE_PASSWORD: ecr
       # Single organizer password (UC1). Local default only, never reuse it elsewhere.
       ORGANIZER_PASSWORD: ${ORGANIZER_PASSWORD:-organizer}
+      # Signs the organizer session tokens (32 bytes at least). Fake local default, never reuse it elsewhere.
+      ORGANIZER_TOKEN_SECRET: ${ORGANIZER_TOKEN_SECRET:-local-only-fake-organizer-token-secret}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     depends_on:

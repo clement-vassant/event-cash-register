@@ -16,7 +16,7 @@ export class Organizer {
     this.loginScreen = new LoginScreen(page);
     this.newEventScreen = new NewEventScreen(page);
     this.eventScreen = new EventScreen(page);
-    this.api = new OrganizerApi(page.context());
+    this.api = new OrganizerApi(page);
   }
 
   // --- Given ---------------------------------------------------------------
