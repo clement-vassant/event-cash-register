@@ -17,7 +17,6 @@ type FocusTarget = { selector: string } | null
 
 type Props = {
   event: EventView
-  // The menu shown is always the one the API returns: after each change, the event is read again.
   reload: () => Promise<ReloadOutcome>
 }
 

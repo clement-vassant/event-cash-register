@@ -3,7 +3,6 @@ import type { ApiResponse } from '../api/http'
 export type MenuItemField = 'name' | 'price'
 export type MenuItemFieldErrors = Partial<Record<MenuItemField, string>>
 
-// The API decides; the front only says, in French, which field each refusal is about.
 const FIELD_REFUSALS: Record<string, { field: MenuItemField; message: string }> = {
   EMPTY_MENU_ITEM_NAME: { field: 'name', message: "Le nom de l'article est obligatoire." },
   MENU_ITEM_NAME_TOO_LONG: { field: 'name', message: 'Le nom ne doit pas dépasser 40 caractères.' },

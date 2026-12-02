@@ -28,7 +28,6 @@ import org.springframework.stereotype.Component
 
 internal const val IN_PREPARATION = "IN_PREPARATION"
 
-// The event is saved whole, menu included: there is no repository for a menu item on its own.
 @Component
 class JooqEventRepository(
     private val dsl: DSLContext,

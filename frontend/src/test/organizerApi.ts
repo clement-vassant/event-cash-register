@@ -1,6 +1,6 @@
 import { delay, http, HttpResponse } from 'msw'
 
-// Fakes of the organizer API, mirroring the back's API contract tests for UC1.
+// Fakes of the organizer API, mirroring the back's API contract tests.
 
 export const ORGANIZER_PASSWORD = 'village-fair-2027'
 
