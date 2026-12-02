@@ -32,5 +32,5 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | each prepared event gets its own id, past date accepted | `PrepareAnEventTest` |
 | PrepareAnEvent (UC1) | API answers (201, 400 with every error, 401 without, with an expired, tampered or forged session token) | `EventApiTest`, `OrganizerSessionApiTest` |
 | PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), unknown event | frontend screen tests (Vitest) |
-| OrganizerLogin (UC1) | token past its expiry in the tab (forgotten before any call, no « session expirée » notice), unreadable stored entry, server unreachable on login, return path that is not an admin page (other site, `//…`, the till) | `RequireOrganizer.test.tsx`, `LoginPage.test.tsx`, `http.test.tsx` |
+| OrganizerLogin (UC1) | token refused by the back (forgotten, « session expirée » notice), unreadable stored entry, login answer without a token, server unreachable on login, return path that is not an admin page (other site, `//…`, the till) | `RequireOrganizer.test.tsx`, `LoginPage.test.tsx`, `http.test.tsx` |
 | OrganizerLogin (UC1) | token expired, forged with another secret, without the organizer scope, malformed; empty password | `OrganizerSessionApiTest` |
