@@ -1,7 +1,6 @@
-import { test } from '@playwright/test';
 import { Organizer } from '../support/actors/Organizer';
 import { uniqueName } from '../support/data';
-import { and, given, then, when } from '../support/evidence';
+import { and, given, test, then, when } from '../support/evidence';
 
 /**
  * UC2, compose the menu. Expected behaviours: docs/use-cases.md (UC2).
