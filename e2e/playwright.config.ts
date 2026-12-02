@@ -10,7 +10,12 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: [['list'], ['html', { open: process.env.CI ? 'never' : 'on-failure' }]],
+  reporter: [
+    ['list'],
+    ['html', { open: process.env.CI ? 'never' : 'on-failure' }],
+    // Read by the CI to post the test book (steps, screenshots, videos) on the pull request.
+    ['json', { outputFile: 'e2e-results.json' }],
+  ],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:3000',
     // QA evidence: every test keeps a video, a final screenshot and a trace, shown in the HTML report.

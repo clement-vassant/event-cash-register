@@ -39,10 +39,14 @@ like the compose backend) is the organizer password.
 
 ## QA evidence
 
-Every test records a video, a final screenshot and a trace, plus named screenshots of the
-key business outcomes (`captureEvidence`). Open them in the HTML report:
-`npx playwright show-report` (locally, after a run), or download the `e2e-report` artifact
-from the GitHub Actions run (kept 30 days, green or red).
+Every test records a video, a final screenshot and a trace, plus a
+screenshot at each Then or And step (`then`, `and` in `support/evidence.ts`). Open them in the HTML report:
+`npx playwright show-report` (locally, after a run). On a pull request, the CI posts a
+« Cahier de recette e2e » comment: for each journey of the spec files the PR changes, its
+Given / When / Then steps (`support/evidence.ts`) and its video, played inline (animated
+WebP at 25 fps; click it to see it full size). Those files are kept on the `e2e-evidence` branch, so the comment
+stays readable after the merge. The whole report, traces included, is the `e2e-report`
+artifact of the run (30 days, green or red).
 
 ## Layout
 
@@ -54,7 +58,7 @@ e2e/
   support/api/           HTTP helpers to arrange data quickly
   support/browser/       browser state a test cannot wait for (a session token the back refuses)
   support/data.ts        unique test data
-  support/evidence.ts    named screenshots for the report
+  support/evidence.ts    given / when / then steps, screenshot at each Then
 ```
 
 ## Conventions

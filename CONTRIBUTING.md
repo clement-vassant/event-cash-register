@@ -25,6 +25,18 @@ L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisat
 
 Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 
+## Tests
+
+- Back : surtout des tests de use case avec des adaptateurs en mémoire (jamais de mock), des tests d'intégration (`*IntegrationTest`, de la requête HTTP au vrai PostgreSQL), des tests de repository sur PostgreSQL (Testcontainers, `TestcontainersConfiguration`) et `ArchitectureTest` pour les règles d'architecture. Les vérifications s'écrivent avec les assertions métier de `testing/EventAssertions.kt`.
+- Front : des tests d'écran Vitest et Testing Library, l'API simulée par MSW (`frontend/src/test`).
+- Bout en bout : les parcours Playwright de `e2e/`, décrits dans [e2e/README.md](e2e/README.md).
+
+Les comportements à couvrir sont ceux de la spec vivante, [docs/use-cases.md](docs/use-cases.md).
+
+## CI
+
+Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:build` si le back a changé, `mise run front:check` si le front a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
+
 ## Règles
 
 - Une branche et une pull request par demande, jamais de push sur `main` ; Clément merge une fois la CI verte.

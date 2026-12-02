@@ -9,12 +9,12 @@ Monorepo :
 
 ## Ce que l'app sait faire
 
-- L'organisateur se connecte avec un mot de passe unique (`/admin/login`).
+- L'organisateur se connecte avec un mot de passe unique, se déconnecte, et se reconnecte quand sa session (12 heures) a expiré, sans perdre la page où il était.
 - Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
-- Il retrouve l'événement sur sa page, code d'accès compris.
+- Il retrouve l'événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix, servi en gobelet ou non).
 
-Le détail est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
+Le guide de chaque tâche, écran par écran et rôle par rôle, est dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
 
 ## Démarrer
 

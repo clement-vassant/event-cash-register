@@ -66,11 +66,16 @@ tests are the thin top of the diamond. So:
   otherwise through the public HTTP API with a helper in `e2e/support/api/` so setup stays
   fast. Act and assert through the UI only.
 - QA evidence: the config records a video, a final screenshot and a trace for every test.
-  In each test, call `captureEvidence(page, '<the Then, in business language>')` right
-  after **each Then** (`'then the event appears in the list'`): one screenshot per Then is
-  required. The video of the whole test is the journey's evidence. The CI publishes all of
-  it as the `e2e-report` artifact and links it in a comment on the pull request, so the
-  use case's PR carries its QA evidence.
+  Write each journey with the steps of `e2e/support/evidence.ts`: `given('<situation>', …)`,
+  `when('<action>', …)`, then `then(page, '<outcome>', …)` and `and(page, '<outcome>', …)`,
+  in business language, taken from the use case's expected behaviours. Each Then and And
+  keeps a screenshot of what the person sees. No bare `// Given` comments: a step that is
+  not a `test.step` does not reach the test book.
+- Test book: on every pull request, the CI posts (and updates) a « Cahier de recette e2e »
+  comment with each journey of the spec files the PR changes: its steps and its video,
+  played inline (smooth animated WebP, click it to see it full size). The files live on the `e2e-evidence` branch,
+  never deleted, so the comment stays readable after the merge. The full Playwright report
+  (traces) stays downloadable as the `e2e-report` artifact for 30 days.
 - Code and test names in English only. TypeScript strict, no `any`.
 
 ## Running
@@ -108,5 +113,5 @@ End with a short report:
 - new expected behaviours proposed to Clément,
 - result of the full suite run (passed / failed counts, and the failures),
 - where to see the evidence: `e2e/playwright-report/index.html` locally
-  (`npx playwright show-report`), or the `e2e-report` artifact of the CI run,
+  (`npx playwright show-report`), or the « Cahier de recette e2e » comment of the pull request,
 - anything the frontend or backend should change to be testable.
