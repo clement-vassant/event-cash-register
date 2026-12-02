@@ -1,0 +1,134 @@
+# Outils et tâches du projet : `mise install` installe Java et Node aux bonnes versions,
+# `mise tasks` liste les tâches, `mise run <tâche>` les lance (en local comme en CI).
+[tools]
+# Le back compile en Java 21 (toolchain Gradle) ; le front et les e2e tournent sous Node 22, comme la CI.
+java = "temurin-21"
+node = "22"
+
+[task_config]
+shell = "bash -c"
+
+# --- Installation ---------------------------------------------------------
+
+[tasks."front:install"]
+description = "Installe les dépendances du front (npm ci), seulement si package-lock.json a changé"
+dir = "{{config_root}}/frontend"
+run = "npm ci"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks.setup]
+description = "Prépare le poste : outils mise et dépendances du front"
+run = "mise install"
+depends_post = ["front:install"]
+
+# --- Back (Kotlin, Spring Boot) -------------------------------------------
+
+[tasks."back:test"]
+description = "Tests du back (PostgreSQL via Testcontainers, ou TEST_DATABASE_URL sans Docker)"
+dir = "{{config_root}}/backend"
+run = "./gradlew test"
+
+[tasks."back:lint"]
+description = "Style du back (ktlint)"
+dir = "{{config_root}}/backend"
+run = "./gradlew ktlintCheck"
+
+[tasks."back:format"]
+description = "Corrige la mise en forme du back (ktlint)"
+dir = "{{config_root}}/backend"
+run = "./gradlew ktlintFormat"
+
+[tasks."back:build"]
+description = "Jar exécutable du back (backend/build/libs)"
+dir = "{{config_root}}/backend"
+run = "./gradlew bootJar"
+
+[tasks."back:run"]
+description = "Lance l'API sur http://localhost:8080 (base : mise run db)"
+dir = "{{config_root}}/backend"
+run = "./gradlew bootRun"
+
+# --- Front (React, Vite) --------------------------------------------------
+
+[tasks."front:test"]
+description = "Tests du front (Vitest)"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm test"
+
+[tasks."front:lint"]
+description = "Style du front (ESLint)"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run lint"
+
+[tasks."front:typecheck"]
+description = "Vérification des types du front (TypeScript)"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run typecheck"
+
+[tasks."front:build"]
+description = "Build de production du front (frontend/dist)"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run build"
+
+[tasks."front:dev"]
+description = "Serveur Vite sur http://localhost:5173, /api relayé vers l'API locale"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run dev"
+
+# --- Développement en local -----------------------------------------------
+
+[tasks.db]
+description = "Démarre seulement PostgreSQL (Docker, port 5432)"
+run = "docker compose up -d --wait database"
+
+[tasks.dev]
+description = "Développement : base dans Docker, API et front Vite en local avec rechargement"
+depends = ["db"]
+run = "mise run back:run ::: front:dev"
+
+# --- Application complète dans Docker -------------------------------------
+
+[tasks.up]
+description = "Lance toute l'app dans Docker : front http://localhost:3000, API http://localhost:8080"
+run = "docker compose up -d --build --wait"
+
+[tasks.down]
+description = "Arrête l'app Docker (les données restent)"
+run = "docker compose down"
+
+[tasks.reset]
+description = "Arrête l'app Docker et efface la base"
+run = "docker compose down -v"
+
+[tasks.logs]
+description = "Suit les journaux des conteneurs"
+run = "docker compose logs -f"
+
+[tasks.e2e]
+description = "Tests e2e Playwright dans Docker, sur l'app lancée par `up`"
+depends = ["up"]
+run = "docker compose --profile e2e run --rm e2e"
+
+# --- Avant de pousser -----------------------------------------------------
+
+# Un seul appel Gradle et un seul enchaînement npm, appelés tels quels par la CI : back et front tournent en parallèle.
+[tasks."back:check"]
+description = "Style et tests du back"
+dir = "{{config_root}}/backend"
+run = "./gradlew ktlintCheck test"
+
+[tasks."front:check"]
+description = "Style, types, tests et build du front"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run lint && npm run typecheck && npm test && npm run build"
+
+[tasks.check]
+description = "Avant de pousser : back:check et front:check"
+depends = ["back:check", "front:check"]
