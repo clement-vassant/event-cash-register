@@ -17,7 +17,7 @@ import tools.jackson.databind.json.JsonMapper
 
 private const val UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 
-class MenuApiTest : ApiTest() {
+class MenuIntegrationTest : IntegrationTest() {
     private val villageFair =
         """{"name": "Village fair", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}"""
 

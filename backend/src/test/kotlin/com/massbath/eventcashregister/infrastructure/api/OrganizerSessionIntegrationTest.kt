@@ -18,7 +18,7 @@ import java.time.Instant
 import java.util.Base64
 import javax.crypto.spec.SecretKeySpec
 
-class OrganizerSessionApiTest : ApiTest() {
+class OrganizerSessionIntegrationTest : IntegrationTest() {
     private val unknownEvent = "/api/events/00000000-0000-0000-0000-000000000000"
 
     private fun logIn(password: String) =
