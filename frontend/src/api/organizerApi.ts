@@ -7,7 +7,6 @@ export type EventView = {
   cashFloatCents: number
   volunteerAccessCode: string
   status: 'IN_PREPARATION'
-  menu: unknown[]
 }
 
 export type PrepareAnEventBody = {

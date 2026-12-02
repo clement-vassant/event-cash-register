@@ -8,9 +8,8 @@ Préparation et Encaissement sont deux contextes métier qui partagent l'agréga
 
 ## Domaine (`domain`)
 
-- Agrégat `Event` (`@AggregateRoot`), une `sealed interface` par état. Seul l'état `EventInPreparation` existe : il naît par la fabrique `EventInPreparation.prepare()`, avec une carte vide.
+- Agrégat `Event` (`@AggregateRoot`), une `sealed interface` par état. Seul l'état `EventInPreparation` existe : il naît par la fabrique `EventInPreparation.prepare()`. La carte (`Menu`) arrivera avec sa composition (UC2).
 - Objets valeur : `EventId`, `EventName`, `EventDate`, `CashFloat`, `Money`, `VolunteerAccessCode`. Ceux qui ont une règle se créent par `create()`, qui renvoie un `Either`, et se relisent par `hydrate()`. Une règle ArchUnit réserve `hydrate()` au domaine et à `infrastructure.persistence`.
-- `Menu` : collection, vide jusqu'à la composition de la carte.
 - Erreurs métier : `EventPreparationError` et `EventLookupError` (`domain.error`).
 
 ## Application (`application`)

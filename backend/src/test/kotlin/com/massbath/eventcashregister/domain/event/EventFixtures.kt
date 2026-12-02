@@ -18,6 +18,5 @@ object EventFixtures {
             date = EventDate(date),
             cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents)),
             accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode),
-            menu = Menu.empty(),
         )
 }

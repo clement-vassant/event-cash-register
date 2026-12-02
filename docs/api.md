@@ -31,7 +31,7 @@ La protection CSRF suit le mode « SPA » de Spring Security : le back pose le c
 - 200 :
 
 ```json
-{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION", "menu": []}
+{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION"}
 ```
 
 - 404 pour un identifiant inconnu.

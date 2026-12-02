@@ -7,7 +7,6 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
@@ -61,7 +60,6 @@ class JooqEventRepository(
                     date = EventDate(date!!),
                     cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!)),
                     accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!),
-                    menu = Menu.empty(),
                 )
             else -> error("Unknown event status $status for event $id")
         }

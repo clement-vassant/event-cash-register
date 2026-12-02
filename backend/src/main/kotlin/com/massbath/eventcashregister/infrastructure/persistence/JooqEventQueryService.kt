@@ -25,7 +25,6 @@ class JooqEventQueryService(
                     cashFloatCents = it.cashFloatCents!!,
                     volunteerAccessCode = it.volunteerAccessCode!!,
                     status = EventStatus.valueOf(it.status!!),
-                    menu = emptyList(),
                 )
             }
 }

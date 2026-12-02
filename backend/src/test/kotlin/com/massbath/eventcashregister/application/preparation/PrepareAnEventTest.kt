@@ -33,7 +33,7 @@ class PrepareAnEventTest {
     }
 
     @Test
-    fun `should prepare an event with an empty menu`() {
+    fun `should prepare an event in preparation`() {
         // Given no event
 
         // When
@@ -45,7 +45,6 @@ class PrepareAnEventTest {
         assertThat(event.date).isEqualTo(EventDate(LocalDate.of(2027, 6, 14)))
         assertThat(event.cashFloat).isEqualTo(CashFloat.hydrate(Money.ofCents(15_000)))
         assertThat(event.accessCode.value).isEqualTo("4821")
-        assertThat(event.menu.isEmpty()).isTrue()
     }
 
     @Test

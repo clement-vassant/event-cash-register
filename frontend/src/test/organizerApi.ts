@@ -78,7 +78,6 @@ export type EventView = {
   cashFloatCents: number
   volunteerAccessCode: string
   status: 'IN_PREPARATION'
-  menu: []
 }
 
 export const villageFair: EventView = {
@@ -88,7 +87,6 @@ export const villageFair: EventView = {
   cashFloatCents: 15000,
   volunteerAccessCode: '4821',
   status: 'IN_PREPARATION',
-  menu: [],
 }
 
 export function eventFound(event: EventView) {

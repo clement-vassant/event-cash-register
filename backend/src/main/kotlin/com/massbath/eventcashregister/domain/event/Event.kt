@@ -23,7 +23,6 @@ data class EventInPreparation private constructor(
     val date: EventDate,
     val cashFloat: CashFloat,
     val accessCode: VolunteerAccessCode,
-    val menu: Menu,
 ) : Event {
     companion object {
         // Every refusal is reported at once, so that the organizer can fix the whole form in one go.
@@ -39,7 +38,7 @@ data class EventInPreparation private constructor(
                     { CashFloat.create(cashFloat).bind() },
                     { VolunteerAccessCode.create(accessCode).bind() },
                 ) { validName, validCashFloat, validAccessCode ->
-                    EventInPreparation(EventId.generate(), validName, date, validCashFloat, validAccessCode, Menu.empty())
+                    EventInPreparation(EventId.generate(), validName, date, validCashFloat, validAccessCode)
                 }
             }
 
@@ -49,7 +48,6 @@ data class EventInPreparation private constructor(
             date: EventDate,
             cashFloat: CashFloat,
             accessCode: VolunteerAccessCode,
-            menu: Menu,
-        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu)
+        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode)
     }
 }

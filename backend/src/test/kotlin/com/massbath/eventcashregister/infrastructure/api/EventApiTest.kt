@@ -111,7 +111,7 @@ class EventApiTest : ApiTest() {
     @Nested
     inner class ShowAnEventEndpoint {
         @Test
-        fun `should show a prepared event in preparation with its volunteer access code and an empty menu`() {
+        fun `should show a prepared event in preparation with its volunteer access code`() {
             // Given
             val organizer = logInAsOrganizer()
             val id = idOf(prepareAnEvent(villageFair, organizer).andReturn().response.contentAsString)
@@ -128,8 +128,7 @@ class EventApiTest : ApiTest() {
                           "date": "2027-06-14",
                           "cashFloatCents": 15000,
                           "volunteerAccessCode": "4821",
-                          "status": "IN_PREPARATION",
-                          "menu": []
+                          "status": "IN_PREPARATION"
                         }
                         """,
                         JsonCompareMode.STRICT,

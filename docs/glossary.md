@@ -17,7 +17,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Fond de caisse | `CashFloat` | Espèces présentes dans la caisse à l'ouverture, 0 € ou plus |
 | Montant | `Money` | Un montant en centimes, jamais en flottant ; il peut être négatif, chaque notion bâtie dessus fixe ses bornes |
 | Code d'accès bénévoles | `VolunteerAccessCode` | 4 à 6 chiffres choisis par l'organisateur, que les bénévoles tapent pour ouvrir l'écran de vente ; gardé en clair (zéro initial compris) et retrouvé sur la page de l'événement, jamais écrit dans les journaux |
-| Carte | `Menu` | Les articles proposés à la vente pour un événement ; vide tant qu'on ne peut pas la composer |
+| Carte | `Menu` (UC2) | Les articles proposés à la vente pour un événement |
 
 Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`.
 
