@@ -5,11 +5,11 @@ import { type Page, test } from '@playwright/test';
  * pull request show each step, and each Then (or And) keeps a screenshot of what the person
  * sees at that moment. Videos and traces are recorded for every test by the config.
  */
-export function given(situation: string, body: () => Promise<void>): Promise<void> {
+export function given<T>(situation: string, body: () => Promise<T>): Promise<T> {
   return test.step(`Given ${situation}`, body);
 }
 
-export function when(action: string, body: () => Promise<void>): Promise<void> {
+export function when<T>(action: string, body: () => Promise<T>): Promise<T> {
   return test.step(`When ${action}`, body);
 }
 
