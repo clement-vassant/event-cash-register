@@ -49,12 +49,10 @@ export function EventPage() {
       setLoaded({ kind: 'notFound' })
       return { kind: 'handled' }
     }
-    if (response.status === 401) {
-      sessionExpired()
-      return { kind: 'handled' }
-    }
+    // On 401, the API layer has already sent the organizer to the login page.
+    if (response.status === 401) return { kind: 'handled' }
     return { kind: 'failed' }
-  }, [eventId, sessionExpired])
+  }, [eventId])
 
   useEffect(() => {
     if (loaded.kind === 'found') titleRef.current?.focus()

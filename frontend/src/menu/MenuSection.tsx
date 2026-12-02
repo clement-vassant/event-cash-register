@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ApiResponse } from '../api/http'
 import { organizerApi, type EventView, type MenuItemBody } from '../api/organizerApi'
-import { useSessionExpired } from '../auth/session'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 import { MenuItemRow, type RowMode } from './MenuItemRow'
 import { refusalOf } from './menuRefusals'
@@ -21,7 +20,6 @@ type Props = {
 }
 
 export function MenuSection({ event, reload }: Props) {
-  const sessionExpired = useSessionExpired()
   const [openRow, setOpenRow] = useState<OpenRow>(null)
   const [announcement, setAnnouncement] = useState('')
   const [regionAlert, setRegionAlert] = useState<string | null>(null)
@@ -64,7 +62,7 @@ export function MenuSection({ event, reload }: Props) {
       case 'serverUnreachable':
         return refusal
       case 'sessionExpired':
-        sessionExpired()
+        // The API layer has already sent the organizer to the login page.
         return { kind: 'handledElsewhere' }
       case 'changedMeanwhile':
         setOpenRow(null)
