@@ -24,6 +24,15 @@ npx playwright test                               # or: npm run test:headed
 npx playwright show-report
 ```
 
+With [mise](https://mise.jdx.dev), from anywhere in the repo:
+
+| Task | What it does |
+|---|---|
+| `mise run e2e` | starts the stack, runs the whole suite in the Playwright container |
+| `mise run e2e:local` | same with your local Node (`-- tests/smoke.spec.ts` to run one spec) |
+| `mise run e2e:ui` | Playwright UI mode: run, replay and watch each test step by step |
+| `mise run e2e:report` | opens the report of the last run (videos, screenshots, traces) |
+
 `E2E_BASE_URL` (default `http://localhost:3000`) and `E2E_API_URL` (default
 `http://localhost:8080`) point to the stack; `E2E_ORGANIZER_PASSWORD` (default `organizer`,
 like the compose backend) is the organizer password.

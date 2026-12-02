@@ -115,6 +115,31 @@ description = "Tests e2e Playwright dans Docker, sur l'app lancée par `up`"
 depends = ["up"]
 run = "docker compose --profile e2e run --rm e2e"
 
+[tasks."e2e:install"]
+description = "Installe la suite e2e en local (npm ci et Chromium de Playwright), seulement si package-lock.json a changé"
+dir = "{{config_root}}/e2e"
+run = "npm ci && npx playwright install chromium"
+sources = ["package-lock.json"]
+outputs = ["node_modules/.package-lock.json"]
+
+[tasks."e2e:local"]
+description = "Tests e2e avec le Node local (sans conteneur Playwright), sur l'app lancée par `up`. Arguments passés à Playwright : mise run e2e:local -- tests/smoke.spec.ts"
+dir = "{{config_root}}/e2e"
+depends = ["up", "e2e:install"]
+run = "npx playwright test"
+
+[tasks."e2e:ui"]
+description = "Mode UI de Playwright : lance, rejoue et regarde chaque test pas à pas (vidéo, captures, trace)"
+dir = "{{config_root}}/e2e"
+depends = ["up", "e2e:install"]
+run = "npx playwright test --ui"
+
+[tasks."e2e:report"]
+description = "Ouvre le rapport du dernier passage e2e : vidéos, capture à chaque « Alors », traces"
+dir = "{{config_root}}/e2e"
+depends = ["e2e:install"]
+run = "npx playwright show-report"
+
 # --- Avant de pousser -----------------------------------------------------
 
 # Un seul appel Gradle et un seul enchaînement npm, appelés tels quels par la CI : back et front tournent en parallèle.
