@@ -4,7 +4,7 @@ import { uniqueName } from '../support/data';
 import { captureEvidence } from '../support/evidence';
 
 /**
- * UC2, compose the menu. Acceptance criteria: docs/acceptance/uc2-compose-the-menu.md.
+ * UC2, compose the menu. Expected behaviours: docs/use-cases.md (UC2).
  * Every rule permutation (name length, case-insensitive duplicates, every invalid price...) is proven by
  * AddAMenuItemTest, ReviseAMenuItemTest and RemoveAMenuItemTest: here, one journey per criterion, through the real stack.
  */
@@ -21,7 +21,7 @@ test.describe('ComposeTheMenu', () => {
     });
   }
 
-  test('A2.1 organizer adds an item to the menu', async ({ page }) => {
+  test('organizer adds an item to the menu', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given an event in preparation, with an empty menu, open on its page
@@ -38,7 +38,7 @@ test.describe('ComposeTheMenu', () => {
     await captureEvidence(page, 'then the lemonade appears in Boissons at 2,00 € with the cup tag');
   });
 
-  test('A2.2 organizer sees why an item is refused', async ({ page }) => {
+  test('organizer sees why an item is refused', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given an event in preparation whose menu holds « Limonade 25 cl », open on its page
@@ -75,7 +75,7 @@ test.describe('ComposeTheMenu', () => {
     await captureEvidence(page, 'then after reloading the menu still holds only the lemonade');
   });
 
-  test('A2.3 organizer revises an item (Café crème, Crêpe sucre/beurre) and removes an item', async ({ page }) => {
+  test('organizer revises an item (Café crème, Crêpe sucre/beurre) and removes an item', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given an event in preparation whose menu holds « Cafe creme » and « Limonade 25 cl », open on its page

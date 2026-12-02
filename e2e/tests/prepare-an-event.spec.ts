@@ -5,7 +5,7 @@ import { uniqueName } from '../support/data';
 import { captureEvidence } from '../support/evidence';
 
 /**
- * UC1, prepare an event. Acceptance criteria: docs/acceptance/uc1-prepare-an-event.md.
+ * UC1, prepare an event. Journeys: docs/use-cases.md (UC1, Journeys).
  * Every rule permutation (name length, code format, zero cash float...) is proven by PrepareAnEventTest:
  * here, one journey per criterion, through the real stack.
  */

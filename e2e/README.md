@@ -55,13 +55,14 @@ e2e/
   support/browser/       browser state a test cannot wait for (a session token the back refuses)
   support/data.ts        unique test data
   support/evidence.ts    named screenshots for the report
-  coverage.md            use case → scenarios → e2e tests
 ```
 
 ## Conventions
 
 - A spec is named after the use case (`test.describe('PrepareAnEvent')`), tests after the
-  English scenario names of the specification.
+  journeys of the use case: the "Journeys" table of its section in `docs/use-cases.md` is the
+  source of truth (criterion id, Given / When / Then, exact e2e test name), and what is left to
+  lower-level tests is listed there too.
 - Tests talk to actors, actors to screens, screens to Playwright locators (by role and label).
 - `@volunteer` tests run on a phone viewport, the others on a desktop viewport.
 - No database reset: each test creates its own uniquely named data.

@@ -18,7 +18,7 @@ Du plus nombreux au moins nombreux :
 
 ## Conventions
 
-- Tout en anglais : noms de classes, de tests, de variables, données. Les scénarios de la spec (en français) gardent en face le nom du test anglais : reprends exactement ce nom.
+- Tout en anglais : noms de classes, de tests, de variables, données. La spec du use case vit dans `docs/use-cases.md` (en anglais) : chaque ligne de sa table *Business rules* porte le nom du test de use case qui la prouve ; reprends exactement ce nom, et ajoute la ligne si une règle que tu testes n'y figure pas.
 - Nom de test en phrase entre backticks, qui dit le résultat : `` `should refuse to open the bar when the menu is empty` ``.
 - Structure Given / When / Then visible (lignes vides ou commentaires `// Given`).
 - Retours `Either` : vérifie la valeur exacte, `shouldBe EmptyMenu.left()` ou l'état sauvegardé dans le repository, jamais seulement `isLeft()`.
