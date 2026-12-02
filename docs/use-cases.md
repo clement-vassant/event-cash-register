@@ -1,29 +1,53 @@
-# Use cases livrés
+# Use cases
 
-Chaque use case est livré quand ses tests passent. Les noms de tests cités sont ceux du code.
+The living spec of each shipped use case, written in the ubiquitous language of the code (class, use case and error names, glossary terms in [glossary.md](glossary.md)). French appears only for on-screen labels, quoted (« Nouvel événement »).
 
-## UC1. Préparer un événement
+A use case is shipped when its tests pass. Every test name cited here is the exact name in the code: business rules point to the use case test that proves them, journeys to the end-to-end test (Playwright, `e2e/tests/`) that proves them through the real stack.
 
-**Ce qu'il permet.** L'organisateur crée l'événement avant le jour J : nom, date, fond de caisse et code d'accès que les bénévoles taperont sur leur téléphone. L'événement naît en préparation, avec une carte vide. L'organisateur arrive ensuite sur la page de l'événement, où il retrouve ces informations, code d'accès compris.
+## UC1. Prepare an event (`PrepareAnEvent`)
 
-**Qui.** L'organisateur, connecté avec le mot de passe unique `ORGANIZER_PASSWORD`. Sans jeton de session valable (12 heures), l'API répond 401 ; le front oublie le jeton, renvoie vers la page de connexion, puis ramène à la page demandée.
+**What it does.** The organizer prepares an `Event` before the big day: its `EventName`, `EventDate`, `CashFloat` and the `VolunteerAccessCode` volunteers will type on their phones. The event is born as an `EventInPreparation` (status `IN_PREPARATION`, « En préparation » on screen), with an empty menu. The organizer then lands on the event page, read through `ShowAnEvent` (`EventView`), which shows all of this, volunteer access code included. The volunteer access code need not be unique across events: the till link carries the `EventId`.
 
-**Règles et refus métier.** Toutes les erreurs sont renvoyées à la fois, pour que le formulaire les affiche sous chaque champ.
+**Who.** The organizer, with a valid organizer session token (a JWT with the `ORGANIZER` scope, valid 12 hours, obtained with the single password `ORGANIZER_PASSWORD`). Without one, the API answers 401; the front forgets the token, sends the organizer to the login page (« Votre session a expiré, reconnectez-vous » if a token was refused), then back to the requested page.
 
-| Champ | Règle | Refus |
+**Business rules.** Every refusal is reported at once (`EventPreparationError`, accumulated in `EventInPreparation.prepare()`), so the form shows each one under its field. Use case tests: `PrepareAnEventTest`.
+
+| Rule | Refusal (error type) | Test |
 |---|---|---|
-| Nom | non vide une fois les espaces retirés, 80 caractères au plus | `EmptyEventName`, `EventNameTooLong` |
-| Date | date valide ; une date passée est acceptée | aucun refus métier : une date mal formée est un 400 de lecture de la requête |
-| Fond de caisse | 0 € ou plus, en centimes | `NegativeCashFloat` |
-| Code d'accès bénévoles | 4 à 6 chiffres, zéro initial conservé | `InvalidVolunteerAccessCode` |
+| A prepared event is an `EventInPreparation` with its name, date, cash float and volunteer access code | — | `should prepare an event in preparation` |
+| Each prepared event gets its own `EventId` | — | `should give each prepared event its own id` |
+| Every invalid field is reported at once, and no event is saved | all of the below | `should report every invalid field at once` |
+| The event name is not blank once trimmed | `EmptyEventName` | `should refuse an event without a name` |
+| The event name is saved without its surrounding spaces | — | `should save the event name without its surrounding spaces` |
+| The event name is 80 characters at most, counted in characters (not UTF-16 units) | `EventNameTooLong` | `should refuse an event name longer than 80 characters`, `should accept an event name of exactly 80 characters`, `should count the event name length in characters rather than in UTF-16 units` |
+| The cash float is 0 or more, in cents | `NegativeCashFloat` | `should refuse a negative cash float`, `should accept an empty cash float` |
+| The volunteer access code is 4 to 6 digits | `InvalidVolunteerAccessCode` | `should refuse an invalid volunteer access code`, `should accept a volunteer access code of 4 to 6 digits` |
+| The volunteer access code keeps its leading zero | — | `should keep the leading zero of a volunteer access code` |
+| A past event date is accepted (a malformed date is a 400 when reading the request, not a business refusal) | — | `should accept a past event date` |
+| The volunteer access code never shows in its text form (logs) | — | `should not reveal the volunteer access code in its text form` (`VolunteerAccessCodeTest`) |
+| Showing an unknown event (`ShowAnEvent`) is refused | `EventNotFound` (`EventLookupError`) | `should find no event for an unknown id` (`EventApiTest`) |
 
-Le code d'accès n'est pas unique d'un événement à l'autre : le lien de caisse porte l'identifiant de l'événement. Relire un événement inconnu renvoie `EventNotFound` (404). Le contrat d'API est dans [api.md](api.md).
+**Journeys (end-to-end acceptance criteria).** `e2e/tests/prepare-an-event.spec.ts`, `test.describe('PrepareAnEvent')`.
 
-**Tests qui le prouvent.**
+| # | Given / When / Then | e2e test |
+|---|---|---|
+| A1.1 | Given the organizer is logged in to the admin, when they fill in « Nouvel événement » (name, 14/06/2027, « 150,00 », code 4821) and confirm, then they land on the event page: « En préparation », « lundi 14 juin 2027 », « 150,00 € » and an empty « Carte » (« Aucun article sur la carte pour l'instant. »). | `A1.1 organizer prepares an event from the admin` |
+| A1.2 | Given the organizer is logged in, when they prepare an event with a cash float of « -10,00 », then the form shows « Le fond de caisse ne peut pas être négatif. » and no event is created. | `A1.2 organizer sees an error for a negative cash float` |
+| A1.3 | Given the organizer is logged in, when they leave the name empty and type the access code « 12 », then both fields show their message at the same time (« Le nom de l'événement est obligatoire. », « Le code d'accès doit contenir 4 à 6 chiffres. »), the other fields show none, and every value typed is kept. | `A1.3 organizer sees an error for a missing name or an invalid access code` |
+| A1.4 | Given the organizer has prepared an event with the code 4821, when they open the event page, then they find « Code d'accès bénévoles » 4821 there, in clear. | `A1.4 organizer finds the access code on the event page` |
+| A1.5 | Given a visitor who is not logged in, when they open « Nouvel événement », then they are sent to the login page. | `A1.5 visitor is sent to the login page` |
 
-- Use case `PrepareAnEventTest` : `should prepare an event in preparation`, `should give each prepared event its own id`, `should report every invalid field at once`, `should accept an empty cash float`, `should refuse a negative cash float`, `should refuse an event without a name`, `should refuse an event name longer than 80 characters`, `should accept an event name of exactly 80 characters`, `should count the event name length in characters rather than in UTF-16 units`, `should save the event name without its surrounding spaces`, `should refuse an invalid volunteer access code`, `should accept a volunteer access code of 4 to 6 digits`, `should keep the leading zero of a volunteer access code`, `should accept a past event date`.
-- Domaine `VolunteerAccessCodeTest` : `should not reveal the volunteer access code in its text form`.
-- API `EventApiTest` : `should prepare an event and return its id`, un test par code d'erreur, `should return every error code at once`, `should refuse a malformed event date`, `should refuse to prepare an event without an organizer session`, `should show a prepared event in preparation with its volunteer access code`, `should find no event for an unknown id`, `should refuse to show an event without an organizer session`.
-- API `OrganizerSessionApiTest` : `should give the organizer a session token expiring in 12 hours for the right password`, `should give the expiry to the second, as the token itself carries it`, `should accept the session token on an organizer route`, `should refuse a wrong password`, `should refuse an empty password`, `should refuse an organizer route without a session token`, `should still accept the session token just before it expires`, `should refuse an expired session token`, `should refuse a tampered session token`, `should refuse a token signed with another secret`, `should refuse a token without the organizer scope`, `should refuse a malformed session token`.
-- Repository `EventRepositoryContract` (PostgreSQL et mémoire) : `should save and reload an event in preparation`, `should reload an event with an empty cash float and a past date`, `should reload the volunteer access code with its leading zero`, `should reload an event name of 80 characters outside the ASCII range`, `should find no event for an unknown id`.
-- Écrans (Vitest) : `LoginPage.test.tsx`, `NewEventPage.test.tsx`, `EventPage.test.tsx`, `RequireOrganizer.test.tsx`, `AdminLayout.test.tsx`, `http.test.tsx` (jeton de session), `euros.test.ts` (saisie du fond de caisse).
+### Organizer login
+
+Not a use case class of its own: the organizer session token guards UC1. `e2e/tests/organizer-login.spec.ts`, `test.describe('OrganizerLogin')`.
+
+| # | Given / When / Then | e2e test |
+|---|---|---|
+| A1.6 | Given the organizer is on the login page, when they type the organizer password, then they reach the admin on « Nouvel événement », with « Se déconnecter ». | `organizer logs in with the right password and reaches the admin` |
+| A1.7 | Given the organizer is on the login page, when they type a wrong password, then they are told « Mot de passe incorrect », the field is emptied and they stay on the login page. | `organizer stays on the login page with a wrong password` |
+| A1.8 | Given a tab that holds no session, when the organizer opens an event page (with a query string), then they are asked for the password without being told the session expired; once logged in, they are back on that exact page, query string included. | `organizer opening an admin page without a session comes back to it after login` |
+| A1.9 | Given the organizer is on an event page and their session token is no longer accepted, when they reload it, then they are sent to the login page with « Votre session a expiré, reconnectez-vous »; once logged in again, they are back on the event page. | `organizer whose session is refused while reading an event logs in again and comes back to it` |
+| A1.10 | Given the organizer's session token is no longer accepted, when they prepare an event, then they are sent to the login page with « Votre session a expiré, reconnectez-vous »; once logged in again, they are back on « Nouvel événement ». | `organizer whose session is refused while preparing an event logs in again and comes back to the form` |
+| A1.11 | Given the organizer is logged in, when they click « Se déconnecter », then they are on the login page, and opening an event page asks for the password again. | `organizer who logged out is asked for the password again on an admin page` |
+
+**Other guarantees.** The HTTP contract ([api.md](api.md)): `EventApiTest` (201, 400 with every error code, malformed date, 401 without a session, 404) and `OrganizerSessionApiTest` (password, 12-hour expiry, expired, tampered, foreign-signed, scope-less, expiry-less or malformed token). Persistence: `EventRepositoryContract`, run by `JooqEventRepositoryTest` (PostgreSQL) and `InMemoryEventRepositoryTest`. Screens (Vitest): `LoginPage.test.tsx`, `NewEventPage.test.tsx` (refusals under each field, amount typed that is not one: « Montant invalide »), `EventPage.test.tsx`, `RequireOrganizer.test.tsx`, `AdminLayout.test.tsx`, `http.test.tsx` (session token), `euros.test.ts` (cash float typed in euros).

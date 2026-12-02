@@ -29,7 +29,7 @@ Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existan
 
 - Une branche et une pull request par demande, jamais de push sur `main` ; Clément merge une fois la CI verte.
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
-- Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français.
+- Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français, sauf `docs/use-cases.md`, la spec vivante de chaque use case, écrite en anglais dans le langage ubiquitaire du code (les libellés d'écran y restent en français, entre guillemets).
 
 ## Agents Claude
 
