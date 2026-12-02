@@ -10,7 +10,7 @@ Tu tiens la documentation de la caisse buvette à jour, PR par PR : la doc arriv
 
 - `README.md` : ce qu'est l'app, comment la lancer (`mise run …`), ce qu'elle sait faire aujourd'hui.
 - `CONTRIBUTING.md` : règles de travail, commandes, CI, tests, agents.
-- `docs/` : `docs/use-cases.md` (la spec vivante de chaque use case livré, **en anglais**, dans le langage ubiquitaire du code : *What it does*, *Who*, table *Business rules* `Rule | Refusal (error type) | Test` pointant vers le test de use case, table *Journeys* `# | Given / When / Then | e2e test` tenue avec l'agent `qa`, ligne *Other guarantees* qui cite par fichier les tests d'API, de repository et d'écran ; les libellés d'écran y restent en français, entre guillemets), `docs/glossary.md` (glossaire du langage ubiquitaire, terme français ↔ nom Kotlin), `docs/architecture.md` (contextes, agrégats, ports et adaptateurs). Crée un fichier s'il manque.
+- `docs/` : `docs/use-cases.md` (la spec vivante de chaque use case livré, **en anglais**, dans le langage ubiquitaire du code : *What it does*, *Who*, table *Business rules* `Rule | Refusal`, puis *Expected behaviours* en courts scénarios Given / When / Then en termes métier, sans lien vers les tests (ni colonne Test, ni nom de test, ni identifiant) ; les libellés d'écran y restent en français, entre guillemets), `docs/glossary.md` (glossaire du langage ubiquitaire, terme français ↔ nom Kotlin), `docs/architecture.md` (contextes, agrégats, ports et adaptateurs). Crée un fichier s'il manque.
 - Hors périmètre : le code, `CLAUDE.md` et `.claude/agents/` (Clément les tient), `docs/running-locally.md` et `e2e/README.md` (tenus avec l'agent `qa`, mais corrige-les si une commande y devient fausse).
 
 ## Étapes

@@ -5,12 +5,12 @@ import { uniqueName } from '../support/data';
 import { captureEvidence } from '../support/evidence';
 
 /**
- * UC1, prepare an event. Journeys: docs/use-cases.md (UC1, Journeys).
+ * UC1, prepare an event: the expected behaviours of docs/use-cases.md (UC1) that a user sees.
  * Every rule permutation (name length, code format, zero cash float...) is proven by PrepareAnEventTest:
- * here, one journey per criterion, through the real stack.
+ * here, one journey per behaviour, through the real stack.
  */
 test.describe('PrepareAnEvent', () => {
-  test('A1.1 organizer prepares an event from the admin', async ({ page }) => {
+  test('organizer prepares an event from the admin', async ({ page }) => {
     const organizer = new Organizer(page);
     const name = uniqueName('Fête du village');
 
@@ -31,7 +31,7 @@ test.describe('PrepareAnEvent', () => {
     await captureEvidence(page, 'then the event page shows the event in preparation, its cash float and an empty menu');
   });
 
-  test('A1.2 organizer sees an error for a negative cash float', async ({ page }) => {
+  test('organizer sees an error for a negative cash float', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given the organizer is logged in
@@ -51,7 +51,7 @@ test.describe('PrepareAnEvent', () => {
     await captureEvidence(page, 'then the form shows the cash float error and no event is created');
   });
 
-  test('A1.3 organizer sees an error for a missing name or an invalid access code', async ({ page }) => {
+  test('organizer sees an error for a missing name or an invalid access code', async ({ page }) => {
     const organizer = new Organizer(page);
 
     // Given the organizer is logged in
@@ -75,7 +75,7 @@ test.describe('PrepareAnEvent', () => {
     await captureEvidence(page, 'then the other values typed are kept');
   });
 
-  test('A1.4 organizer finds the access code on the event page', async ({ page }) => {
+  test('organizer finds the access code on the event page', async ({ page }) => {
     const organizer = new Organizer(page);
     const name = uniqueName('Fête du village');
 
@@ -102,7 +102,7 @@ test.describe('PrepareAnEvent', () => {
     await captureEvidence(page, 'then the event page shows the volunteer access code');
   });
 
-  test('A1.5 visitor is sent to the login page', async ({ page }) => {
+  test('visitor is sent to the login page', async ({ page }) => {
     const visitor = new Visitor(page);
 
     // Given a visitor who is not logged in
