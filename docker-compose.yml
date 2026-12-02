@@ -1,0 +1,79 @@
+# Runs the whole application locally: PostgreSQL, the Kotlin backend and the React frontend.
+#
+#   docker compose up --build        -> http://localhost:3000 (frontend), http://localhost:8080 (backend)
+#   docker compose --profile e2e run --rm e2e   -> runs the end-to-end suite against the running stack
+#
+# See docs/running-locally.md.
+name: event-cash-register
+
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: event_cash_register
+      POSTGRES_USER: ecr
+      POSTGRES_PASSWORD: ecr
+    ports:
+      - "${DATABASE_PORT:-5432}:5432"
+    volumes:
+      - database-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecr -d event_cash_register"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/event_cash_register
+      DATABASE_USERNAME: ecr
+      DATABASE_PASSWORD: ecr
+      # Single organizer password (UC1). Local default only, never reuse it elsewhere.
+      ORGANIZER_PASSWORD: ${ORGANIZER_PASSWORD:-organizer}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    depends_on:
+      database:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:8080/actuator/health || exit 1"]
+      interval: 3s
+      timeout: 3s
+      start_period: 20s
+      retries: 40
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ > /dev/null || exit 1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # End-to-end suite, only started on demand (profile "e2e").
+  e2e:
+    profiles: ["e2e"]
+    image: mcr.microsoft.com/playwright:v1.65.1-noble
+    working_dir: /e2e
+    environment:
+      E2E_BASE_URL: http://frontend
+      E2E_API_URL: http://backend:8080
+      E2E_ORGANIZER_PASSWORD: ${ORGANIZER_PASSWORD:-organizer}
+      CI: ${CI:-}
+    volumes:
+      - ./e2e:/e2e
+      - e2e-node-modules:/e2e/node_modules
+    command: ["sh", "-c", "npm ci && npx playwright test"]
+    depends_on:
+      frontend:
+        condition: service_healthy
+
+volumes:
+  database-data:
+  e2e-node-modules:
