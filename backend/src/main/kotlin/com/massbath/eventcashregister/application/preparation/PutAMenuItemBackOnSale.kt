@@ -22,6 +22,6 @@ class PutAMenuItemBackOnSale(
     ): Either<MenuError, Unit> =
         either {
             val event = ensureNotNull(events.findBy(EventId(eventId))) { EventNotFound }
-            events.save(event.putItemBackOnSale(MenuItemId(itemId)).bind())
+            events.save(event.putItemBackOnSale(MenuItemId(itemId)).bind()).bind()
         }
 }

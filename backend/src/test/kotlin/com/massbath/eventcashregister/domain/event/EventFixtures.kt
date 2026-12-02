@@ -12,6 +12,7 @@ object EventFixtures {
         cashFloatCents: Long = 15_000,
         volunteerAccessCode: String = "4821",
         menu: Menu = Menu.empty(),
+        version: Long = 0,
     ): EventInPreparation =
         EventInPreparation.hydrate(
             id = id,
@@ -20,6 +21,7 @@ object EventFixtures {
             cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents)),
             accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode),
             menu = menu,
+            version = version,
         )
 
     // No use case opens the bar before UC4: an open event can only be rebuilt as if reloaded.
@@ -27,6 +29,7 @@ object EventFixtures {
         id: EventId = EventId(UUID.randomUUID()),
         menu: Menu,
         soldOut: Set<MenuItemId> = emptySet(),
+        version: Long = 0,
     ): OpenEvent =
         OpenEvent.hydrate(
             id = id,
@@ -36,12 +39,14 @@ object EventFixtures {
             accessCode = VolunteerAccessCode.hydrate("4821"),
             menu = menu,
             soldOut = soldOut,
+            version = version,
         )
 
     // No use case closes the bar before UC10: a closed event can only be rebuilt as if reloaded.
     fun villageFairClosed(
         id: EventId = EventId(UUID.randomUUID()),
         menu: Menu,
+        version: Long = 0,
     ): ClosedEvent =
         ClosedEvent.hydrate(
             id = id,
@@ -50,5 +55,6 @@ object EventFixtures {
             cashFloat = CashFloat.hydrate(Money.ofCents(15_000)),
             accessCode = VolunteerAccessCode.hydrate("4821"),
             menu = menu,
+            version = version,
         )
 }

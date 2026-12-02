@@ -13,6 +13,9 @@ sealed interface Event {
     @get:Identity
     val id: EventId
     val menu: Menu
+
+    // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
+    val version: Long
 }
 
 @AggregateRoot
@@ -24,18 +27,20 @@ data class EventInPreparation private constructor(
     val cashFloat: CashFloat,
     val accessCode: VolunteerAccessCode,
     override val menu: Menu,
+    override val version: Long,
 ) : Event {
     fun addMenuItem(
         id: MenuItemId,
         item: MenuItem,
-    ): Either<MenuError, EventInPreparation> = menu.add(id, item).map { copy(menu = it) }
+    ): Either<MenuError, EventInPreparation> = menu.add(id, item).map { copy(menu = it, version = version + 1) }
 
     fun reviseMenuItem(
         id: MenuItemId,
         item: MenuItem,
-    ): Either<MenuError, EventInPreparation> = menu.revise(id, item).map { copy(menu = it) }
+    ): Either<MenuError, EventInPreparation> = menu.revise(id, item).map { copy(menu = it, version = version + 1) }
 
-    fun removeMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> = menu.remove(id).map { copy(menu = it) }
+    fun removeMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
+        menu.remove(id).map { copy(menu = it, version = version + 1) }
 
     companion object {
         fun prepare(
@@ -43,7 +48,7 @@ data class EventInPreparation private constructor(
             date: EventDate,
             cashFloat: CashFloat,
             accessCode: VolunteerAccessCode,
-        ): EventInPreparation = EventInPreparation(EventId.generate(), name, date, cashFloat, accessCode, Menu.empty())
+        ): EventInPreparation = EventInPreparation(EventId.generate(), name, date, cashFloat, accessCode, Menu.empty(), version = 0)
 
         fun hydrate(
             id: EventId,
@@ -52,7 +57,8 @@ data class EventInPreparation private constructor(
             cashFloat: CashFloat,
             accessCode: VolunteerAccessCode,
             menu: Menu,
-        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu)
+            version: Long,
+        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu, version)
     }
 }
 
@@ -67,18 +73,19 @@ data class OpenEvent private constructor(
     val accessCode: VolunteerAccessCode,
     override val menu: Menu,
     val soldOut: Set<MenuItemId>,
+    override val version: Long,
 ) : Event {
     // Both are idempotent: two volunteers tapping the same item at once must not see an error.
     fun markItemSoldOut(id: MenuItemId): Either<MenuError, OpenEvent> =
         either {
             ensure(id in menu) { MenuItemNotFound }
-            copy(soldOut = soldOut + id)
+            copy(soldOut = soldOut + id, version = version + 1)
         }
 
     fun putItemBackOnSale(id: MenuItemId): Either<MenuError, OpenEvent> =
         either {
             ensure(id in menu) { MenuItemNotFound }
-            copy(soldOut = soldOut - id)
+            copy(soldOut = soldOut - id, version = version + 1)
         }
 
     companion object {
@@ -90,7 +97,8 @@ data class OpenEvent private constructor(
             accessCode: VolunteerAccessCode,
             menu: Menu,
             soldOut: Set<MenuItemId>,
-        ): OpenEvent = OpenEvent(id, name, date, cashFloat, accessCode, menu, soldOut)
+            version: Long,
+        ): OpenEvent = OpenEvent(id, name, date, cashFloat, accessCode, menu, soldOut, version)
     }
 }
 
@@ -104,6 +112,7 @@ data class ClosedEvent private constructor(
     val cashFloat: CashFloat,
     val accessCode: VolunteerAccessCode,
     override val menu: Menu,
+    override val version: Long,
 ) : Event {
     companion object {
         fun hydrate(
@@ -113,6 +122,7 @@ data class ClosedEvent private constructor(
             cashFloat: CashFloat,
             accessCode: VolunteerAccessCode,
             menu: Menu,
-        ): ClosedEvent = ClosedEvent(id, name, date, cashFloat, accessCode, menu)
+            version: Long,
+        ): ClosedEvent = ClosedEvent(id, name, date, cashFloat, accessCode, menu, version)
     }
 }

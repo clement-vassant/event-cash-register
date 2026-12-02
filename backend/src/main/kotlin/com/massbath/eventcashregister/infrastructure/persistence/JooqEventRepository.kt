@@ -1,5 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import arrow.core.Either
+import arrow.core.left
+import arrow.core.right
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.ClosedEvent
@@ -33,17 +37,10 @@ internal const val CLOSED = "CLOSED"
 class JooqEventRepository(
     private val dsl: DSLContext,
 ) : EventRepository {
-    override fun save(event: Event) {
-        dsl.transaction { configuration ->
+    override fun save(event: Event): Either<EventChangedMeanwhile, Unit> =
+        dsl.transactionResult { configuration ->
             val tx = configuration.dsl()
-            val record = event.toRecord()
-            tx
-                .insertInto(EVENT)
-                .set(record)
-                .onConflict(EVENT.ID)
-                .doUpdate()
-                .set(record)
-                .execute()
+            if (!tx.saveEventRow(event)) return@transactionResult EventChangedMeanwhile.left()
             // Removed items go first: a new item may take the name of a removed one, and the name is unique.
             tx
                 .deleteFrom(MENU_ITEM)
@@ -63,11 +60,25 @@ class JooqEventRepository(
                     .set(item)
                     .execute()
             }
+            Unit.right()
         }
+
+    // The row is written only if it is still the version this event was changed from; a new event must not exist yet.
+    private fun DSLContext.saveEventRow(event: Event): Boolean {
+        val record = event.toRecord()
+        val written =
+            if (event.version == 0L) {
+                insertInto(EVENT).set(record).onConflictDoNothing().execute()
+            } else {
+                update(EVENT)
+                    .set(record)
+                    .where(EVENT.ID.eq(event.id.value))
+                    .and(EVENT.VERSION.eq(event.version - 1))
+                    .execute()
+            }
+        return written == 1
     }
 
-    // The event row stays locked until the caller's transaction ends: a menu change read by one organizer
-    // cannot be overwritten by another one saving a menu read in the meantime.
     override fun findBy(id: EventId): Event? {
         val record =
             dsl
@@ -86,9 +97,18 @@ class JooqEventRepository(
 
     private fun Event.toRecord(): EventRecord =
         when (this) {
-            is EventInPreparation -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, IN_PREPARATION)
-            is OpenEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, OPEN)
-            is ClosedEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, CLOSED)
+            is EventInPreparation ->
+                EventRecord(
+                    id.value,
+                    name.value,
+                    date.value,
+                    cashFloat.amount.cents,
+                    accessCode.value,
+                    IN_PREPARATION,
+                    version,
+                )
+            is OpenEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, OPEN, version)
+            is ClosedEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, CLOSED, version)
         }
 
     private fun Event.menuItemRecords(): List<MenuItemRecord> {
@@ -113,14 +133,15 @@ class JooqEventRepository(
         val date = EventDate(date!!)
         val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
         val accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!)
+        val version = version!!
         val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
         return when (status) {
-            IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu)
+            IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu, version)
             OPEN -> {
                 val soldOut = items.filter { it.soldOut!! }.map { MenuItemId(it.id!!) }.toSet()
-                OpenEvent.hydrate(id, name, date, cashFloat, accessCode, menu, soldOut)
+                OpenEvent.hydrate(id, name, date, cashFloat, accessCode, menu, soldOut, version)
             }
-            CLOSED -> ClosedEvent.hydrate(id, name, date, cashFloat, accessCode, menu)
+            CLOSED -> ClosedEvent.hydrate(id, name, date, cashFloat, accessCode, menu, version)
             else -> error("Unknown event status $status for event $id")
         }
     }

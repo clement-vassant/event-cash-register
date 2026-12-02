@@ -32,7 +32,8 @@ class AddAMenuItem(
             val event = ensureNotNull(events.findBy(EventId(request.eventId))) { nonEmptyListOf(EventNotFound) }
             val item = menuItemOf(request.name, request.category, request.priceCents, request.servedInCup)
             val id = MenuItemId.generate()
-            events.save(event.addMenuItem(id, item).mapLeft(::nonEmptyListOf).bind())
+            val changed = event.addMenuItem(id, item).mapLeft(::nonEmptyListOf).bind()
+            events.save(changed).mapLeft(::nonEmptyListOf).bind()
             id
         }
 }

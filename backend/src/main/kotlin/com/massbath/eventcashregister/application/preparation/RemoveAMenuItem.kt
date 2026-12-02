@@ -22,6 +22,6 @@ class RemoveAMenuItem(
     ): Either<MenuError, Unit> =
         either {
             val event = ensureNotNull(events.findBy(EventId(eventId))) { EventNotFound }
-            events.save(event.removeMenuItem(MenuItemId(itemId)).bind())
+            events.save(event.removeMenuItem(MenuItemId(itemId)).bind()).bind()
         }
 }

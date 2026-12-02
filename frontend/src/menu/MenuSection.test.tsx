@@ -55,6 +55,7 @@ const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const NO_LONGER_REVISABLE = "La carte n'est plus modifiable : la buvette n'est plus en préparation."
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
+const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 
 const lemonade = menuItem({
   id: LEMONADE_ID,
@@ -868,6 +869,30 @@ describe('Menu of the event page', () => {
         expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(ITEM_GONE)
         await waitFor(() => expect(menuItems()).toHaveLength(1))
         expect(menuItems()[0]).toHaveTextContent('Coffee')
+        expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
+      },
+    )
+
+    it.each(writes.map(([name, write]) => [name, write] as const))(
+      'shows the menu as another organizer left it when %s after their change',
+      async (name, write) => {
+        server.use(...eventWithMenu(villageFairWith([lemonade])))
+        const { user } = renderAppAt(eventPage)
+        await findMenuRegion()
+        const refusal =
+          name === 'adding an item'
+            ? menuItemAddRefused(409, ['EVENT_CHANGED_MEANWHILE'])
+            : name === 'revising an item'
+              ? menuItemRevisionRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE'])
+              : menuItemRemovalRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE'])
+        server.use(refusal, eventFound(villageFairWith([lemonade, crepe])))
+
+        await write(user)
+
+        expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(CHANGED_MEANWHILE)
+        await waitFor(() => expect(menuItems()).toHaveLength(2))
+        expect(menuItems()[1]).toHaveTextContent('Crêpe')
         expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
         expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
       },

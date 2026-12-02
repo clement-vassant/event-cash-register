@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
@@ -16,6 +17,9 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.addMenuItem
+import com.massbath.eventcashregister.testing.shouldBeLeft
+import com.massbath.eventcashregister.testing.shouldBeRight
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -117,10 +121,13 @@ interface EventRepositoryContract {
         val coffeeId = MenuItemId.generate()
         val lemonadeId = MenuItemId.generate()
         val crepeId = MenuItemId.generate()
-        events.save(villageFairInPreparation(menu = menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe)))
+        val event = villageFairInPreparation(menu = menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe))
+        events.save(event)
         val revised =
             villageFairInPreparation(
+                id = event.id,
                 menu = menuOf(coffeeId to coffee, lemonadeId to menuItem("Lemonade 33 cl", Category.DRINK, 300, false), crepeId to crepe),
+                version = 1,
             )
 
         // When
@@ -139,7 +146,7 @@ interface EventRepositoryContract {
         val crepeId = MenuItemId.generate()
         val event = villageFairInPreparation(menu = menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe))
         events.save(event)
-        val withoutLemonade = villageFairInPreparation(id = event.id, menu = menuOf(coffeeId to coffee, crepeId to crepe))
+        val withoutLemonade = villageFairInPreparation(id = event.id, menu = menuOf(coffeeId to coffee, crepeId to crepe), version = 1)
 
         // When
         events.save(withoutLemonade)
@@ -153,7 +160,7 @@ interface EventRepositoryContract {
     fun `should forget every item when the last one is removed`() {
         val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade))
         events.save(event)
-        val withEmptyMenu = villageFairInPreparation(id = event.id)
+        val withEmptyMenu = villageFairInPreparation(id = event.id, version = 1)
 
         events.save(withEmptyMenu)
 
@@ -170,7 +177,7 @@ interface EventRepositoryContract {
         events.save(event)
 
         // When
-        events.save(villageFairInPreparation(id = event.id, menu = menuOf(lemonadeId to lemonade, crepeId to crepe)))
+        events.save(villageFairInPreparation(id = event.id, menu = menuOf(lemonadeId to lemonade, crepeId to crepe), version = 1))
 
         // Then
         assertThat(menuOrderOf(event.id)).containsExactly(lemonadeId, crepeId)
@@ -181,7 +188,7 @@ interface EventRepositoryContract {
         // Given
         val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade))
         events.save(event)
-        val withNewLemonade = villageFairInPreparation(id = event.id, menu = menuOf(MenuItemId.generate() to lemonade))
+        val withNewLemonade = villageFairInPreparation(id = event.id, menu = menuOf(MenuItemId.generate() to lemonade), version = 1)
 
         // When
         events.save(withNewLemonade)
@@ -222,7 +229,7 @@ interface EventRepositoryContract {
         val crepeId = MenuItemId.generate()
         val event = villageFairOpen(menu = menuOf(crepeId to crepe), soldOut = setOf(crepeId))
         events.save(event)
-        val backOnSale = villageFairOpen(id = event.id, menu = menuOf(crepeId to crepe), soldOut = emptySet())
+        val backOnSale = villageFairOpen(id = event.id, menu = menuOf(crepeId to crepe), soldOut = emptySet(), version = 1)
 
         events.save(backOnSale)
 
@@ -234,7 +241,7 @@ interface EventRepositoryContract {
         val coffeeId = MenuItemId.generate()
         val inPreparation = villageFairInPreparation(menu = menuOf(coffeeId to coffee))
         events.save(inPreparation)
-        val open = villageFairOpen(id = inPreparation.id, menu = menuOf(coffeeId to coffee))
+        val open = villageFairOpen(id = inPreparation.id, menu = menuOf(coffeeId to coffee), version = 1)
 
         events.save(open)
 
@@ -251,5 +258,35 @@ interface EventRepositoryContract {
 
         assertThat(events.findBy(event.id)).isEqualTo(event)
         assertThat(menuOrderOf(event.id)).containsExactly(coffeeId, crepeId)
+    }
+
+    @Test
+    fun `should refuse to save an event changed since it was read`() {
+        // Given two organizers who read the same menu
+        val coffeeId = MenuItemId.generate()
+        val event = villageFairInPreparation(menu = menuOf(coffeeId to coffee))
+        events.save(event)
+        val readByFirst = events.findBy(event.id)!!
+        val readBySecond = events.findBy(event.id)!!
+        val withLemonade = readByFirst.addMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
+        events.save(withLemonade).shouldBeRight()
+
+        // When the second one saves a change made on the menu read before the first change
+        val result = events.save(readBySecond.addMenuItem(MenuItemId.generate(), crepe).shouldBeRight())
+
+        // Then the first change is kept
+        result shouldBeLeft EventChangedMeanwhile
+        assertThat(events.findBy(event.id)).isEqualTo(withLemonade)
+    }
+
+    @Test
+    fun `should refuse to save a new event over an existing one`() {
+        val event = villageFairInPreparation()
+        events.save(event)
+
+        val result = events.save(villageFairInPreparation(id = event.id, name = "Summer festival"))
+
+        result shouldBeLeft EventChangedMeanwhile
+        assertThat(events.findBy(event.id)).isEqualTo(event)
     }
 }

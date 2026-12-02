@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.application.preparation
 import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.addLemonade
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
@@ -21,6 +22,8 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.addMenuItem
+import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
@@ -298,5 +301,21 @@ class AddAMenuItemTest {
             result shouldBeLeft nonEmptyListOf(EventNotFound)
             assertThat(events.all()).isEmpty()
         }
+    }
+
+    @Test
+    fun `should refuse an item when another organizer changed the menu meanwhile`() {
+        // Given another organizer adds a crêpe between the read and the save of this change
+        val event = givenAnEventInPreparation()
+        val crepeId = MenuItemId.generate()
+        val changedMeanwhile =
+            ChangedMeanwhileEventRepository(events) { read -> read.addMenuItem(crepeId, crepe).getOrNull()!! }
+
+        // When
+        val result = AddAMenuItem(changedMeanwhile)(addLemonade(event.id))
+
+        // Then the change of the other organizer is kept, and this one is refused
+        result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
+        assertThat(menuOf(event.id).items.keys).containsExactly(crepeId)
     }
 }

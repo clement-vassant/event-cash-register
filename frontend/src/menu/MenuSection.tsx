@@ -11,6 +11,7 @@ export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'fa
 const NO_LONGER_REVISABLE = "La carte n'est plus modifiable : la buvette n'est plus en préparation."
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
+const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 
 type OpenRow = { id: string; mode: Exclude<RowMode, 'idle'> } | null
 type FocusTarget = { selector: string } | null
@@ -73,6 +74,11 @@ export function MenuSection({ event, reload }: Props) {
         setRegionAlert(NO_LONGER_REVISABLE)
         await reloadSafely()
         focus('#menu-title')
+        return { kind: 'handledElsewhere' }
+      case 'changedMeanwhile':
+        setOpenRow(null)
+        setRegionAlert(CHANGED_MEANWHILE)
+        await reloadSafely()
         return { kind: 'handledElsewhere' }
       case 'itemGone':
         setOpenRow(null)

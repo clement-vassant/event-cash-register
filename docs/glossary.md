@@ -32,7 +32,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Marquer en rupture | use case `MarkAMenuItemSoldOut` | Retirer un article de la vente, buvette ouverte ; le refaire ne change rien |
 | Remettre en vente | use case `PutAMenuItemBackOnSale` | Rendre à la vente un article en rupture, buvette ouverte ; le refaire ne change rien |
 
-Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `MenuNoLongerRevisable` (la buvette n'est plus en préparation), `BarNotOpen` (rupture demandée hors service), et `EventNotFound`.
+Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `MenuNoLongerRevisable` (la buvette n'est plus en préparation), `BarNotOpen` (rupture demandée hors service), `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), et `EventNotFound`.
 
 On dit « écriture » pour un use case qui modifie un agrégat, plutôt que « commande », mot réservé à la commande du client.
 

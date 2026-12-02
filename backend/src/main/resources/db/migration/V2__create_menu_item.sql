@@ -1,5 +1,8 @@
 ALTER TABLE event ADD CONSTRAINT event_status_check CHECK (status IN ('IN_PREPARATION', 'OPEN', 'CLOSED'));
 
+-- Optimistic locking: each saved change of an event increments its version.
+ALTER TABLE event ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
+
 CREATE TABLE menu_item (
     id UUID PRIMARY KEY,
     event_id UUID NOT NULL REFERENCES event (id),

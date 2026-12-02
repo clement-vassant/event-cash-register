@@ -51,6 +51,7 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Un refus re
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | un autre article de la carte porte ce nom, sans tenir compte de la casse |
 | `MENU_NO_LONGER_REVISABLE` | 409 | ajout, modification ou retrait alors que l'événement n'est plus en préparation |
 | `BAR_NOT_OPEN` | 409 | rupture ou remise en vente alors que la buvette n'est pas ouverte |
+| `EVENT_CHANGED_MEANWHILE` | 409 | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 | `EVENT_NOT_FOUND` | 404 | événement inconnu |
 | `MENU_ITEM_NOT_FOUND` | 404 | article inconnu sur la carte de cet événement |
 

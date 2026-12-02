@@ -22,6 +22,6 @@ class MarkAMenuItemSoldOut(
     ): Either<MenuError, Unit> =
         either {
             val event = ensureNotNull(events.findBy(EventId(eventId))) { EventNotFound }
-            events.save(event.markItemSoldOut(MenuItemId(itemId)).bind())
+            events.save(event.markItemSoldOut(MenuItemId(itemId)).bind()).bind()
         }
 }

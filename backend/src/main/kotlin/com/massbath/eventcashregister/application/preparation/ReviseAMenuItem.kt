@@ -33,6 +33,7 @@ class ReviseAMenuItem(
         either {
             val event = ensureNotNull(events.findBy(EventId(request.eventId))) { nonEmptyListOf(EventNotFound) }
             val item = menuItemOf(request.name, request.category, request.priceCents, request.servedInCup)
-            events.save(event.reviseMenuItem(MenuItemId(request.itemId), item).mapLeft(::nonEmptyListOf).bind())
+            val changed = event.reviseMenuItem(MenuItemId(request.itemId), item).mapLeft(::nonEmptyListOf).bind()
+            events.save(changed).mapLeft(::nonEmptyListOf).bind()
         }
 }

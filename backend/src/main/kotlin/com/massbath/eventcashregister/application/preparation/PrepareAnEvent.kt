@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.preparation
 
 import arrow.core.Either
 import arrow.core.NonEmptyList
+import arrow.core.getOrElse
 import arrow.core.raise.either
 import arrow.core.raise.zipOrAccumulate
 import com.massbath.eventcashregister.domain.error.EventPreparationError
@@ -38,7 +39,8 @@ class PrepareAnEvent(
                 ) { name, cashFloat, accessCode ->
                     EventInPreparation.prepare(name, EventDate(request.date), cashFloat, accessCode)
                 }
-            events.save(event)
+            // A new event has a fresh id: no other organizer can have saved it already.
+            events.save(event).getOrElse { error("Event ${event.id} was saved twice") }
             event.id
         }
 }

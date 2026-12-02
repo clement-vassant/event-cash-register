@@ -12,6 +12,7 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
 import com.massbath.eventcashregister.domain.error.BarNotOpen
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuError
@@ -22,7 +23,6 @@ import com.massbath.eventcashregister.domain.error.MenuNoLongerRevisable
 import com.massbath.eventcashregister.domain.event.Category
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
-import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -52,17 +52,13 @@ class MenuController(
     private val removeAMenuItem: RemoveAMenuItem,
     private val markAMenuItemSoldOut: MarkAMenuItemSoldOut,
     private val putAMenuItemBackOnSale: PutAMenuItemBackOnSale,
-    // Each change reads then saves the whole event: one transaction per request keeps the event locked in between.
-    private val transactions: TransactionTemplate,
 ) {
-    private fun <T : Any> inTransaction(change: () -> T): T = transactions.execute { change() }!!
-
     @PostMapping
     fun add(
         @PathVariable eventId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
-        inTransaction { addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents, body.servedInCup)) }.fold(
+        addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents, body.servedInCup)).fold(
             ifLeft = ::refusal,
             ifRight = { id ->
                 ResponseEntity
@@ -77,27 +73,27 @@ class MenuController(
         @PathVariable itemId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
-        inTransaction {
-            reviseAMenuItem(ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents, body.servedInCup))
-        }.noContentOrRefusal()
+        reviseAMenuItem(
+            ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents, body.servedInCup),
+        ).noContentOrRefusal()
 
     @DeleteMapping("/{itemId}")
     fun remove(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = inTransaction { removeAMenuItem(eventId, itemId) }.mapLeft(::nonEmptyListOf).noContentOrRefusal()
+    ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
 
     @PutMapping("/{itemId}/sold-out")
     fun markSoldOut(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = inTransaction { markAMenuItemSoldOut(eventId, itemId) }.mapLeft(::nonEmptyListOf).noContentOrRefusal()
+    ): ResponseEntity<Any> = markAMenuItemSoldOut(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
 
     @DeleteMapping("/{itemId}/sold-out")
     fun putBackOnSale(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = inTransaction { putAMenuItemBackOnSale(eventId, itemId) }.mapLeft(::nonEmptyListOf).noContentOrRefusal()
+    ): ResponseEntity<Any> = putAMenuItemBackOnSale(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
 
     private fun Either<NonEmptyList<MenuError>, Unit>.noContentOrRefusal(): ResponseEntity<Any> =
         fold(ifLeft = ::refusal, ifRight = { ResponseEntity.noContent().build() })
@@ -110,7 +106,7 @@ class MenuController(
         when (this) {
             EmptyMenuItemName, MenuItemNameTooLong, InvalidPrice -> HttpStatus.BAD_REQUEST
             EventNotFound, MenuItemNotFound -> HttpStatus.NOT_FOUND
-            MenuItemNameAlreadyTaken, MenuNoLongerRevisable, BarNotOpen -> HttpStatus.CONFLICT
+            MenuItemNameAlreadyTaken, MenuNoLongerRevisable, BarNotOpen, EventChangedMeanwhile -> HttpStatus.CONFLICT
         }
 
     private fun MenuError.code(): String =
@@ -123,5 +119,6 @@ class MenuController(
             MenuItemNameAlreadyTaken -> "MENU_ITEM_NAME_ALREADY_TAKEN"
             MenuNoLongerRevisable -> "MENU_NO_LONGER_REVISABLE"
             BarNotOpen -> "BAR_NOT_OPEN"
+            EventChangedMeanwhile -> "EVENT_CHANGED_MEANWHILE"
         }
 }
