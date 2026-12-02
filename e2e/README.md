@@ -43,8 +43,8 @@ Every test records a video, a final screenshot and a trace, plus a
 screenshot at each Then or And step (`then`, `and` in `support/evidence.ts`). Open them in the HTML report:
 `npx playwright show-report` (locally, after a run). On a pull request, the CI posts a
 « Cahier de recette e2e » comment: for each journey of the spec files the PR changes, its
-Given / When / Then steps (`support/evidence.ts`), the screenshot of each Then and an
-animation of the video. Those files are kept on the `e2e-evidence` branch, so the comment
+Given / When / Then steps (`support/evidence.ts`) and its video, played inline (animated
+WebP at 25 fps) with a link to the MP4 that opens in the browser. Those files are kept on the `e2e-evidence` branch, so the comment
 stays readable after the merge. The whole report, traces included, is the `e2e-report`
 artifact of the run (30 days, green or red).
 
@@ -57,7 +57,7 @@ e2e/
   support/screens/       one class per screen, the only place that knows locators
   support/api/           HTTP helpers to arrange data quickly
   support/data.ts        unique test data
-  support/evidence.ts    named screenshots for the report
+  support/evidence.ts    given / when / then steps, screenshot at each Then
   coverage.md            use case → scenarios → e2e tests
 ```
 
