@@ -28,12 +28,13 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 - Given an event name of exactly 80 characters, even 80 emoji that each take two UTF-16 units, when the organizer prepares the event, then it is accepted; at 81 characters, it is refused.
 - Given a cash float of 0, a past date or a volunteer access code with a leading zero (« 0482 »), when the organizer prepares the event, then it is accepted, and the code keeps its leading zero.
 - Given a blank name, an access code « 12 » and a negative cash float, when the organizer prepares the event, then every refusal is reported at once and no event is saved.
-- Given the organizer is logged in to the admin, when they fill in « Nouvel événement » (name, 14/06/2027, « 150,00 », code 4821) and confirm, then they land on the event page: « En préparation », « lundi 14 juin 2027 », « 150,00 € » and an empty « Carte » (« Aucun article sur la carte pour l'instant. »).
+- Given the organizer is logged in to the admin, when they fill in « Nouvel événement » (name, 14/06/2027, « 150,00 », code 4821) and click « Préparer l'événement », then they land on the event page: « En préparation », « lundi 14 juin 2027 », « 150,00 € » and an empty « Carte » (« Aucun article sur la carte pour l'instant. »).
 - Given the organizer is logged in, when they prepare an event with a cash float of « -10,00 », then the form shows « Le fond de caisse ne peut pas être négatif. » and no event is created.
 - Given the organizer is logged in, when they leave the name empty and type the access code « 12 », then both fields show their message at the same time (« Le nom de l'événement est obligatoire. », « Le code d'accès doit contenir 4 à 6 chiffres. »), the other fields show none, and every value typed is kept.
 - Given the organizer leaves the cash float empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
+- Given the organizer leaves the date empty, when they confirm, then the API cannot read the request (400, no business refusal) and the date field shows « Date invalide ».
 - Given the organizer has prepared an event with the code 4821, when they open the event page, then they find « Code d'accès bénévoles » 4821 there, in clear.
-- Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable ».
+- Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable », with a link « Préparer un nouvel événement ».
 - Given a visitor who is not logged in, when they open « Nouvel événement », then they are sent to the login page.
 
 ### Organizer login

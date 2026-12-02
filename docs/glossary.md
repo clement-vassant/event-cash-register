@@ -10,14 +10,13 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Bénévole | | La personne qui encaisse pendant l'événement, sur son téléphone |
 | Événement | `Event` | Une soirée ou une journée de buvette, avec son fond de caisse et son code d'accès bénévoles |
 | Événement en préparation | `EventInPreparation`, statut `IN_PREPARATION` (« En préparation » à l'écran) | L'état dans lequel naît un événement, avant l'ouverture de la buvette |
-| Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J, avec une carte vide |
-| Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès, statut et carte |
+| Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J ; sa carte est vide tant qu'on ne l'a pas composée |
+| Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès et statut |
 | Nom de l'événement | `EventName` | Non vide (espaces autour retirés), 80 caractères au plus |
 | Date de l'événement | `EventDate` | Le jour de l'événement ; une date passée est acceptée |
 | Fond de caisse | `CashFloat` | Espèces présentes dans la caisse à l'ouverture, 0 € ou plus |
 | Montant | `Money` | Un montant en centimes, jamais en flottant ; il peut être négatif, chaque notion bâtie dessus fixe ses bornes |
 | Code d'accès bénévoles | `VolunteerAccessCode` | 4 à 6 chiffres choisis par l'organisateur, que les bénévoles tapent pour ouvrir l'écran de vente ; gardé en clair (zéro initial compris) et retrouvé sur la page de l'événement, jamais écrit dans les journaux |
-| Carte | `Menu` (UC2) | Les articles proposés à la vente pour un événement |
 
 Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`.
 
@@ -29,6 +28,7 @@ Ils viennent du design et peuvent encore changer avec la revue du modèle.
 
 | Terme métier | Dans le code | Définition |
 |---|---|---|
+| Carte | `Menu` (UC2) | Les articles proposés à la vente pour un événement ; l'écran de l'événement l'affiche déjà, vide |
 | Ouvrir la buvette | `open()` | Autoriser les ventes ; les prix sont figés |
 | Clôturer la buvette | `close()` | Compter la caisse ; plus aucune vente possible |
 | Article | `MenuItem` | Une boisson ou un en-cas de la carte, avec un prix |

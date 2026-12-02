@@ -17,9 +17,9 @@ Préparation et Encaissement sont deux contextes métier qui partagent l'agréga
 | Use case | Port | Retour |
 |---|---|---|
 | `PrepareAnEvent` (écriture) | `EventRepository` | `Either<NonEmptyList<EventPreparationError>, EventId>`, erreurs accumulées |
-| `ShowAnEvent` (lecture) | `EventQueryService` | `Either<EventNotFound, EventView>` |
+| `ShowAnEvent` (lecture) | `EventQueryService` | `Either<EventLookupError, EventView>` (`EventNotFound`) |
 
-Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les déclare comme beans.
+Les ports secondaires portent `@SecondaryPort` : `EventRepository` (aussi `@Repository`) vit dans le domaine, `EventQueryService` et sa lecture `EventView` dans `application.preparation`. Les use cases sont des `@PrimaryPort` sans annotation Spring : `UseCaseConfiguration` les déclare comme beans.
 
 ## Infrastructure (`infrastructure`)
 
@@ -39,6 +39,7 @@ Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les d�
 |---|---|
 | `/admin/login` | Connexion organisateur (`LoginPage`) |
 | `/admin/events/new` | Nouvel événement (`NewEventPage`) ; `/` et `/admin` y mènent |
-| `/admin/events/:eventId` | Page de l'événement (`EventPage`) |
+| `/admin/events/:eventId` | Page de l'événement (`EventPage`) ; « Événement introuvable » si l'API répond 404 |
+| toute autre adresse | « Page introuvable » (`NotFoundPage`) |
 
-La page de connexion vérifie que la réponse porte bien un `token` avant de le garder dans le `sessionStorage` de l'onglet (il survit à un rechargement, disparaît avec l'onglet) ; « Se déconnecter » l'oublie. Compromis accepté : le `sessionStorage` est lisible par tout script de la page, une faille XSS exposerait donc le jeton (12 heures au plus) ; en cas de doute, changer `ORGANIZER_TOKEN_SECRET` invalide tous les jetons émis. `api/http.ts` l'envoie en `Authorization: Bearer` sur chaque appel. Les pages `/admin` passent par `RequireOrganizer`, qui renvoie vers la connexion quand il n'y a pas de jeton, sans appeler l'API. Le front ne juge jamais lui-même l'expiration (l'horloge de l'appareil peut être fausse) : c'est le 401 du back qui fait foi. Toute réponse 401 d'un appel authentifié est traitée au même endroit (`api/http.ts`, puis `onSessionExpired` écouté par `RequireOrganizer`) : le front oublie le jeton et renvoie vers la connexion avec « Votre session a expiré, reconnectez-vous ». Dans les deux cas, la connexion ramène ensuite à la page demandée (chemin et paramètres), si c'est une page `/admin` de l'application (`safeReturnPath`), sinon au formulaire « Nouvel événement ». Le fond de caisse saisi en euros (« 150,50 ») est converti en centimes avant l'envoi (`parseEurosToCents`) ; c'est la seule vérification du front, de format (« Montant invalide »).
+La page de connexion vérifie que la réponse porte bien un `token` avant de le garder dans le `sessionStorage` de l'onglet (il survit à un rechargement, disparaît avec l'onglet) ; « Se déconnecter » l'oublie. Compromis accepté : le `sessionStorage` est lisible par tout script de la page, une faille XSS exposerait donc le jeton (12 heures au plus) ; en cas de doute, changer `ORGANIZER_TOKEN_SECRET` invalide tous les jetons émis. `api/http.ts` l'envoie en `Authorization: Bearer` sur chaque appel. Les pages `/admin` passent par `RequireOrganizer`, qui renvoie vers la connexion quand il n'y a pas de jeton, sans appeler l'API. Le front ne juge jamais lui-même l'expiration (l'horloge de l'appareil peut être fausse) : c'est le 401 du back qui fait foi. Toute réponse 401 d'un appel authentifié est traitée au même endroit (`api/http.ts`, puis `onSessionExpired` écouté par `RequireOrganizer`) : le front oublie le jeton et renvoie vers la connexion avec « Votre session a expiré, reconnectez-vous ». Dans les deux cas, la connexion ramène ensuite à la page demandée (chemin et paramètres), si c'est une page `/admin` de l'application (`safeReturnPath`), sinon au formulaire « Nouvel événement ». Le fond de caisse saisi en euros (« 150,50 ») est converti en centimes avant l'envoi (`parseEurosToCents`) ; c'est la seule vérification du front, de format (« Montant invalide »). Les refus de l'API s'affichent sous leur champ d'après leurs codes (`errors`) ; un 400 sans `errors`, que seule une date illisible peut causer dans ce formulaire, s'affiche « Date invalide ».
