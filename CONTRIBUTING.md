@@ -23,7 +23,7 @@ mise tasks        # liste toutes les tâches
 
 L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur) ni `ORGANIZER_TOKEN_SECRET` (secret de 32 octets au moins qui signe les jetons de session) : `mise run dev` et `mise run back:run` prennent par défaut `organizer` et un secret local factice, exportez les vôtres pour les changer. Les tests du back fixent les leurs.
 
-Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existant avec `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME` et `TEST_DATABASE_PASSWORD`.
+Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 
 ## Règles
 

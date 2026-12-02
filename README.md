@@ -45,7 +45,7 @@ ORGANIZER_PASSWORD=mon-mot-de-passe ORGANIZER_TOKEN_SECRET=$(openssl rand -base6
 ```
 
 Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
-Sans Docker, les tests peuvent viser un PostgreSQL existant avec `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`.
+Les tests du back démarrent leur propre PostgreSQL avec Testcontainers : Docker doit tourner.
 
 ## Frontend
 

@@ -25,7 +25,7 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMo
 
 ## Tests (Outside-In Diamond)
 
-Tests orientés comportement, centrés sur les use cases : surtout des tests de use case avec des adaptateurs en mémoire (**jamais de mock**), puis des tests d'intégration (`*IntegrationTest` : toute l'application, de la requête HTTP au vrai PostgreSQL, une fois par route), des tests de repository sur un vrai PostgreSQL (Testcontainers, ou `TEST_DATABASE_URL` sans Docker), peu de tests unitaires de domaine. Les *Then* passent par des assertions custom AssertJ (`testing/EventAssertions.kt`) écrites dans le langage du métier. Côté front, des tests d'écran Vitest + Testing Library avec l'API simulée par MSW. Les parcours de bout en bout sont des tests Playwright dans `e2e/`.
+Tests orientés comportement, centrés sur les use cases : surtout des tests de use case avec des adaptateurs en mémoire (**jamais de mock**), puis des tests d'intégration (`*IntegrationTest` : toute l'application, de la requête HTTP au vrai PostgreSQL, une fois par route), des tests de repository sur un vrai PostgreSQL (Testcontainers, déclaré en `@ServiceConnection` dans `TestcontainersConfiguration`), peu de tests unitaires de domaine. Les *Then* passent par des assertions custom AssertJ (`testing/EventAssertions.kt`) écrites dans le langage du métier. Côté front, des tests d'écran Vitest + Testing Library avec l'API simulée par MSW. Les parcours de bout en bout sont des tests Playwright dans `e2e/`.
 
 ## Déroulé d'un use case
 

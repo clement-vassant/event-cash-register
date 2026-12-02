@@ -46,9 +46,8 @@ cd backend && ORGANIZER_PASSWORD=organizer \
 cd frontend && npm run dev           # http://localhost:5173, /api proxied to :8080 (API_PROXY_TARGET to change it)
 ```
 
-The backend tests can also use this database instead of Testcontainers: set
-`TEST_DATABASE_URL=jdbc:postgresql://localhost:5432/event_cash_register`,
-`TEST_DATABASE_USERNAME=ecr` and `TEST_DATABASE_PASSWORD=ecr`.
+The backend tests do not use this database: they start their own PostgreSQL container
+with Testcontainers (`TestcontainersConfiguration`), so Docker must be running.
 
 ## End-to-end tests
 
