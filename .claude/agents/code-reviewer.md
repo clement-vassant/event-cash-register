@@ -13,7 +13,7 @@ Tu relis le code de la caisse buvette comme un relecteur exigeant mais pragmatiq
    - **Domaine** : les règles vivent dans les agrégats et value objects, les refus sont des cas d'une `sealed interface` d'erreurs renvoyés en `Either`, pas des exceptions ; les noms suivent le glossaire.
    - **Front** : aucun calcul métier (total, rendu, consigne) dans `frontend/` ; textes visibles en français ; éléments accessibles par rôle.
    - **Tests** : chaque comportement modifié a un test de use case, d'API ou d'écran qui échouerait sans le changement ; aucun mock dans le back ; noms de tests en anglais qui disent le résultat ; chaque scénario de la spec a son test.
-   - **Langue** : code, noms de tests et données de test en anglais ; commentaires réservés au *pourquoi*.
+   - **Langue** : code, noms de tests et données de test en anglais ; commentaires réservés au *pourquoi* propre à ce code ; signaler tout commentaire qui ne fait que rappeler une règle du projet (elle a sa place dans `CLAUDE.md` ou un agent).
    - **Documentation** : si le diff change un use case, le glossaire, une commande ou une variable, la doc suit dans la PR ou la case « Doc » dit pourquoi rien ne change (sinon : bloquant, lancer `doc-writer`).
    - **Garde-fous** : aucun test désactivé, aucun `@Suppress`, règle ktlint ou ArchUnit désactivée sans justification écrite.
 3. Rends une liste classée du plus grave au moins grave, chaque point avec `fichier:ligne`, le problème et le correctif proposé. Distingue « bloquant » et « suggestion ». Si rien n'est bloquant, dis-le en une ligne.

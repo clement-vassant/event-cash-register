@@ -16,12 +16,12 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMo
 
 ## Code attendu
 
-- **Hexagonal strict** : `domain` (aucune dépendance à Spring ni jOOQ) ← `application` (use cases) ← `infrastructure` (web, jOOQ, sécurité). Règles vérifiées par ArchUnit et jMolecules.
+- **Hexagonal strict** : `domain` (aucune dépendance à Spring ni jOOQ) ← `application` (use cases) ← `infrastructure` (web, jOOQ, sécurité). Règles vérifiées par ArchUnit et jMolecules. Les use cases n'ont aucune annotation Spring : ils sont déclarés en beans dans `UseCaseConfiguration`.
 - **DDD tactique** : règles métier dans les agrégats et value objects ; états par types (`sealed interface`) ; value objects avec `create()` (validation, `Either`) et `hydrate()` (relecture) ; annotations jMolecules.
 - **Use cases** nommés `VerbArticleNoun` (ex. `CreateAnEvent`) avec `operator fun invoke`, retour `Either<XxxError, T>` ; erreurs métier en `sealed interface`, pas d'exception pour un refus attendu. Lectures via QueryService → `*View`.
 - **Langage ubiquitaire** : chaque nom de code suit le glossaire (`docs/glossary.md`).
 - **Front sans logique métier** : il affiche ce que l'API calcule (totaux, rendu de monnaie, consigne).
-- Montants en centimes ou `BigDecimal`, jamais en `Double`. Commentaires réservés au *pourquoi*.
+- Montants en centimes ou `BigDecimal`, jamais en `Double`. Commentaires réservés au *pourquoi* propre à ce code (une contrainte technique, un piège) : jamais pour rappeler une règle du projet (architecture, front sans logique métier…), qui vit ici ou dans les agents.
 
 ## Tests (Outside-In Diamond)
 

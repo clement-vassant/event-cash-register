@@ -10,7 +10,6 @@ type FieldErrors = Partial<Record<Field, string>>
 
 const FIELD_ORDER: Field[] = ['name', 'date', 'cashFloat', 'volunteerAccessCode']
 
-// The API decides; the front only says, in French, which field each refusal is about.
 const REFUSALS: Record<string, { field: Field; message: string }> = {
   EMPTY_EVENT_NAME: { field: 'name', message: "Le nom de l'événement est obligatoire." },
   EVENT_NAME_TOO_LONG: { field: 'name', message: 'Le nom ne doit pas dépasser 80 caractères.' },
