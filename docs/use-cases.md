@@ -32,7 +32,7 @@ Le code d'accès n'est pas unique d'un événement à l'autre : le lien de caiss
 
 **Ce qu'il permet.** Tant que l'événement est en préparation, l'organisateur compose la carte depuis la page de l'événement : il ajoute un article (nom, catégorie Boissons ou Nourriture, prix, servi en gobelet ou non), le modifie dans sa ligne ou le retire après confirmation. Les articles s'affichent dans l'ordre où ils ont été ajoutés, qui sera celui de la caisse. Le formulaire d'ajout garde la catégorie et le choix du gobelet pour l'article suivant. La carte figée à l'ouverture de la buvette et les articles en rupture pendant le service viendront avec l'ouverture (UC4) et la clôture (UC10).
 
-**Qui.** L'organisateur, connecté. Sans session, l'API répond 401 et le front renvoie vers la page de connexion.
+**Qui.** L'organisateur, connecté. Sans jeton de session valable, l'API répond 401 ; comme pour UC1, le front oublie le jeton, renvoie vers la page de connexion, puis ramène à la page de l'événement.
 
 **Règles et refus métier.** Les erreurs de saisie (nom et prix) sont renvoyées à la fois et passent avant le contrôle des noms déjà sur la carte.
 
