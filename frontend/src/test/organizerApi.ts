@@ -194,7 +194,7 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
   let current: EventView = structuredClone(event)
   let generated = 0
   const nextId = () => `00000000-0000-4000-8000-${String(++generated).padStart(12, '0')}`
-  const itemNotFound = () => HttpResponse.json({ errors: ['MENU_ITEM_NOT_FOUND'] }, { status: 404 })
+  const itemNotFound = (request: Request) => menuRefusal(404, ['MENU_ITEM_NOT_FOUND'], request)
   return [
     http.get(`/api/events/${event.id}`, () => HttpResponse.json(current)),
     http.post(menuItemsPath(event.id), async ({ request }) => {
@@ -208,7 +208,7 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
     }),
     http.put<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, async ({ params, request }) => {
       const body = (await request.json()) as MenuItemBody
-      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound()
+      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
       current = {
         ...current,
         menu: current.menu.map((item) =>
@@ -217,35 +217,54 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
       }
       return new HttpResponse(null, { status: 204 })
     }),
-    http.delete<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, ({ params }) => {
-      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound()
+    http.delete<{ itemId: string }>(`${menuItemsPath(event.id)}/:itemId`, ({ params, request }) => {
+      if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
       current = { ...current, menu: current.menu.filter((item) => item.id !== params.itemId) }
       return new HttpResponse(null, { status: 204 })
     }),
   ]
 }
 
-function errorsResponse(status: number, errors: string[]) {
-  return HttpResponse.json({ errors }, { status })
+// As MenuController answers: the first code gives the problem, and every code goes in `errors`.
+function menuRefusal(status: number, errors: string[], request: Request) {
+  const instance = new URL(request.url).pathname
+  const [, , , eventId, , , itemId] = instance.split('/')
+  const problems: Record<string, [title: string, detail: string]> = {
+    MENU_ITEM_NAME_ALREADY_TAKEN: ['Menu item name already taken', 'Another item of the menu already has this name.'],
+    EVENT_CHANGED_MEANWHILE: [
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: ['Event not found', `No event has the id ${eventId}.`],
+    MENU_ITEM_NOT_FOUND: ['Menu item not found', `The menu has no item with the id ${itemId}.`],
+  }
+  const [title, detail] = problems[errors[0]] ?? [
+    'Menu item refused',
+    'The menu item cannot be saved until every listed error is fixed.',
+  ]
+  return problem(status, title, detail, instance, { errors })
 }
 
 export function menuItemAddRefused(status: 400 | 404 | 409, errors: string[]) {
-  return http.post(ANY_MENU_ITEMS, () => errorsResponse(status, errors), { once: true })
+  return http.post(ANY_MENU_ITEMS, ({ request }) => menuRefusal(status, errors, request), { once: true })
 }
 
 export function menuItemRevisionRefused(itemId: string, status: 400 | 404 | 409, errors: string[]) {
-  return http.put(`/api/events/:eventId/menu/items/${itemId}`, () => errorsResponse(status, errors), { once: true })
-}
-
-export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors: string[]) {
-  return http.delete(`/api/events/:eventId/menu/items/${itemId}`, () => errorsResponse(status, errors), {
+  return http.put(`/api/events/:eventId/menu/items/${itemId}`, ({ request }) => menuRefusal(status, errors, request), {
     once: true,
   })
 }
 
-// Spring Security answers 401 without a body once the organizer session has expired.
+export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors: string[]) {
+  return http.delete(
+    `/api/events/:eventId/menu/items/${itemId}`,
+    ({ request }) => menuRefusal(status, errors, request),
+    { once: true },
+  )
+}
+
 export function menuWriteUnauthorized() {
-  const unauthorized = () => new HttpResponse(null, { status: 401 })
+  const unauthorized = ({ request }: { request: Request }) => sessionRequired(new URL(request.url).pathname)
   return [
     http.post(ANY_MENU_ITEMS, unauthorized),
     http.put(ANY_MENU_ITEM, unauthorized),

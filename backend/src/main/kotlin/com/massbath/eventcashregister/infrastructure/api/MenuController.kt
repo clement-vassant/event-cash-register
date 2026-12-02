@@ -18,6 +18,7 @@ import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.event.Category
 import org.springframework.http.HttpStatus
+import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -34,10 +35,6 @@ data class MenuItemBody(
     val category: Category,
     val priceCents: Long,
     val servedInCup: Boolean,
-)
-
-data class ErrorsResponse(
-    val errors: List<String>,
 )
 
 data class AddedMenuItemResponse(
@@ -57,7 +54,7 @@ class MenuController(
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
         addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents, body.servedInCup)).fold(
-            ifLeft = ::refusal,
+            ifLeft = { errors -> refusal(errors, eventId) },
             ifRight = { id ->
                 ResponseEntity
                     .created(URI.create("/api/events/$eventId/menu/items/${id.value}"))
@@ -73,27 +70,53 @@ class MenuController(
     ): ResponseEntity<Any> =
         reviseAMenuItem(
             ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents, body.servedInCup),
-        ).noContentOrRefusal()
+        ).noContentOrRefusal(eventId, itemId)
 
     @DeleteMapping("/{itemId}")
     fun remove(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
+    ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal(eventId, itemId)
 
-    private fun Either<NonEmptyList<MenuError>, Unit>.noContentOrRefusal(): ResponseEntity<Any> =
-        fold(ifLeft = ::refusal, ifRight = { ResponseEntity.noContent().build() })
+    private fun Either<NonEmptyList<MenuError>, Unit>.noContentOrRefusal(
+        eventId: UUID,
+        itemId: UUID,
+    ): ResponseEntity<Any> = fold(ifLeft = { errors -> refusal(errors, eventId, itemId) }, ifRight = { ResponseEntity.noContent().build() })
 
-    // Input errors are the only ones that come several at once, and they share the same status.
-    private fun refusal(errors: NonEmptyList<MenuError>): ResponseEntity<Any> =
-        ResponseEntity.status(errors.head.status()).body(ErrorsResponse(errors.map { it.code() }))
+    // Input errors are the only ones that come several at once, and they share the same problem.
+    private fun refusal(
+        errors: NonEmptyList<MenuError>,
+        eventId: UUID,
+        itemId: UUID? = null,
+    ): ResponseEntity<Any> {
+        val problem = errors.head.problem(eventId, itemId).apply { setProperty("errors", errors.map { it.code() }) }
+        return ResponseEntity.of(problem).build()
+    }
 
-    private fun MenuError.status(): HttpStatus =
+    private fun MenuError.problem(
+        eventId: UUID,
+        itemId: UUID?,
+    ): ProblemDetail =
         when (this) {
-            EmptyMenuItemName, MenuItemNameTooLong, InvalidPrice -> HttpStatus.BAD_REQUEST
-            EventNotFound, MenuItemNotFound -> HttpStatus.NOT_FOUND
-            MenuItemNameAlreadyTaken, EventChangedMeanwhile -> HttpStatus.CONFLICT
+            EmptyMenuItemName, MenuItemNameTooLong, InvalidPrice ->
+                problem(HttpStatus.BAD_REQUEST, "Menu item refused", "The menu item cannot be saved until every listed error is fixed.")
+            MenuItemNameAlreadyTaken ->
+                problem(HttpStatus.CONFLICT, "Menu item name already taken", "Another item of the menu already has this name.")
+            EventChangedMeanwhile ->
+                problem(
+                    HttpStatus.CONFLICT,
+                    "Event changed meanwhile",
+                    "Another change of the event was saved after it was read: read it again, then retry.",
+                )
+            EventNotFound -> problem(HttpStatus.NOT_FOUND, "Event not found", "No event has the id $eventId.")
+            MenuItemNotFound -> problem(HttpStatus.NOT_FOUND, "Menu item not found", "The menu has no item with the id $itemId.")
         }
+
+    private fun problem(
+        status: HttpStatus,
+        title: String,
+        detail: String,
+    ): ProblemDetail = ProblemDetail.forStatusAndDetail(status, detail).apply { this.title = title }
 
     private fun MenuError.code(): String =
         when (this) {

@@ -47,19 +47,23 @@ La protection CSRF suit le mode « SPA » de Spring Security : le back pose le c
 
 ## Carte
 
-Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Un refus renvoie `{"errors": [...]}` ; seules les erreurs de saisie viennent à plusieurs, dans l'ordre nom puis prix.
+Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refus est un problem detail qui porte toujours la liste `errors` de ses codes : le `title` dit le refus, le code est ce que le front lit. Seules les erreurs de saisie viennent à plusieurs, dans l'ordre nom puis prix. Exemple :
 
-| Code d'erreur | Statut | Cas |
-|---|---|---|
-| `EMPTY_MENU_ITEM_NAME` | 400 | nom vide une fois les espaces retirés |
-| `MENU_ITEM_NAME_TOO_LONG` | 400 | nom de plus de 40 caractères |
-| `INVALID_PRICE` | 400 | prix nul ou négatif |
-| `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | un autre article de la carte porte ce nom, sans tenir compte de la casse |
-| `EVENT_CHANGED_MEANWHILE` | 409 | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
-| `EVENT_NOT_FOUND` | 404 | événement inconnu |
-| `MENU_ITEM_NOT_FOUND` | 404 | article inconnu sur la carte de cet événement |
+```json
+{"title": "Menu item refused", "status": 400, "detail": "The menu item cannot be saved until every listed error is fixed.", "instance": "/api/events/<eventId>/menu/items", "errors": ["EMPTY_MENU_ITEM_NAME", "INVALID_PRICE"]}
+```
 
-Les erreurs de saisie passent avant `MENU_ITEM_NAME_ALREADY_TAKEN`. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne un 400 sans liste `errors`. Sans session organisateur, chaque route répond 401.
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EMPTY_MENU_ITEM_NAME` | 400 | Menu item refused | nom vide une fois les espaces retirés |
+| `MENU_ITEM_NAME_TOO_LONG` | 400 | Menu item refused | nom de plus de 40 caractères |
+| `INVALID_PRICE` | 400 | Menu item refused | prix nul ou négatif |
+| `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | Menu item name already taken | un autre article de la carte porte ce nom, sans tenir compte de la casse |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | article inconnu sur la carte de cet événement |
+
+Les erreurs de saisie passent avant `MENU_ITEM_NAME_ALREADY_TAKEN`. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
 
 ### `POST /api/events/{eventId}/menu/items` : ajouter un article
 

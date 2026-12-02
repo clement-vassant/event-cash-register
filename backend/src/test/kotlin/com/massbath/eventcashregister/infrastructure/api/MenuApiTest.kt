@@ -95,16 +95,49 @@ class MenuApiTest : ApiTest() {
         organizer: MockHttpSession,
     ): ResultActionsDsl = mockMvc.get("/api/events/$eventId") { session = organizer }
 
-    private fun ResultActionsDsl.andExpectErrors(
+    private fun ResultActionsDsl.andExpectProblem(
         statusCode: Int,
+        title: String,
+        detail: String,
         vararg codes: String,
-    ): ResultActionsDsl =
-        andExpect {
+    ): ResultActionsDsl {
+        val instance = andReturn().request.requestURI
+        return andExpect {
             status { isEqualTo(statusCode) }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
             content {
-                json("""{"errors": [${codes.joinToString { "\"$it\"" }}]}""", JsonCompareMode.STRICT)
+                json(
+                    """
+                    {
+                      "title": "$title",
+                      "status": $statusCode,
+                      "detail": "$detail",
+                      "instance": "$instance",
+                      "errors": [${codes.joinToString { "\"$it\"" }}]
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                )
             }
         }
+    }
+
+    private fun ResultActionsDsl.andExpectMenuItemRefused(vararg codes: String) =
+        andExpectProblem(400, "Menu item refused", "The menu item cannot be saved until every listed error is fixed.", *codes)
+
+    private fun ResultActionsDsl.andExpectNameAlreadyTaken() =
+        andExpectProblem(
+            409,
+            "Menu item name already taken",
+            "Another item of the menu already has this name.",
+            "MENU_ITEM_NAME_ALREADY_TAKEN",
+        )
+
+    private fun ResultActionsDsl.andExpectUnknownEvent() =
+        andExpectProblem(404, "Event not found", "No event has the id $UNKNOWN_ID.", "EVENT_NOT_FOUND")
+
+    private fun ResultActionsDsl.andExpectUnknownMenuItem() =
+        andExpectProblem(404, "Menu item not found", "The menu has no item with the id $UNKNOWN_ID.", "MENU_ITEM_NOT_FOUND")
 
     @Nested
     inner class AddAMenuItemEndpoint {
@@ -153,7 +186,7 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(eventId, item(priceCents = 0), organizer).andExpectErrors(400, "INVALID_PRICE")
+            addAMenuItem(eventId, item(priceCents = 0), organizer).andExpectMenuItemRefused("INVALID_PRICE")
         }
 
         @Test
@@ -161,7 +194,7 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(eventId, item(name = "   "), organizer).andExpectErrors(400, "EMPTY_MENU_ITEM_NAME")
+            addAMenuItem(eventId, item(name = "   "), organizer).andExpectMenuItemRefused("EMPTY_MENU_ITEM_NAME")
         }
 
         @Test
@@ -169,7 +202,7 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(eventId, item(name = "A".repeat(41)), organizer).andExpectErrors(400, "MENU_ITEM_NAME_TOO_LONG")
+            addAMenuItem(eventId, item(name = "A".repeat(41)), organizer).andExpectMenuItemRefused("MENU_ITEM_NAME_TOO_LONG")
         }
 
         @Test
@@ -178,7 +211,7 @@ class MenuApiTest : ApiTest() {
             val eventId = givenAnEventInPreparation(organizer)
 
             addAMenuItem(eventId, item(name = "", priceCents = 0), organizer)
-                .andExpectErrors(400, "EMPTY_MENU_ITEM_NAME", "INVALID_PRICE")
+                .andExpectMenuItemRefused("EMPTY_MENU_ITEM_NAME", "INVALID_PRICE")
         }
 
         @Test
@@ -186,7 +219,11 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(eventId, item(category = "DESSERT"), organizer).andExpect { status { isBadRequest() } }
+            addAMenuItem(eventId, item(category = "DESSERT"), organizer).andExpect {
+                status { isBadRequest() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                jsonPath("$.errors") { doesNotExist() }
+            }
         }
 
         @Test
@@ -195,12 +232,12 @@ class MenuApiTest : ApiTest() {
             val eventId = givenAnEventInPreparation(organizer)
             givenAnItem(eventId, organizer, item(name = "Cola 33 cl"))
 
-            addAMenuItem(eventId, item(name = "cola 33 cl"), organizer).andExpectErrors(409, "MENU_ITEM_NAME_ALREADY_TAKEN")
+            addAMenuItem(eventId, item(name = "cola 33 cl"), organizer).andExpectNameAlreadyTaken()
         }
 
         @Test
         fun `should refuse to add an item to an unknown event`() {
-            addAMenuItem(UNKNOWN_ID, item(), logInAsOrganizer()).andExpectErrors(404, "EVENT_NOT_FOUND")
+            addAMenuItem(UNKNOWN_ID, item(), logInAsOrganizer()).andExpectUnknownEvent()
         }
 
         @Test
@@ -244,7 +281,7 @@ class MenuApiTest : ApiTest() {
             val eventId = givenAnEventInPreparation(organizer)
             val itemId = givenAnItem(eventId, organizer)
 
-            reviseAMenuItem(eventId, itemId, item(priceCents = 0), organizer).andExpectErrors(400, "INVALID_PRICE")
+            reviseAMenuItem(eventId, itemId, item(priceCents = 0), organizer).andExpectMenuItemRefused("INVALID_PRICE")
         }
 
         @Test
@@ -255,7 +292,7 @@ class MenuApiTest : ApiTest() {
             val lemonadeId = givenAnItem(eventId, organizer, item(name = "Lemonade 25 cl"))
 
             reviseAMenuItem(eventId, lemonadeId, item(name = "Cola 33 cl"), organizer)
-                .andExpectErrors(409, "MENU_ITEM_NAME_ALREADY_TAKEN")
+                .andExpectNameAlreadyTaken()
         }
 
         @Test
@@ -263,12 +300,12 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            reviseAMenuItem(eventId, UNKNOWN_ID, item(), organizer).andExpectErrors(404, "MENU_ITEM_NOT_FOUND")
+            reviseAMenuItem(eventId, UNKNOWN_ID, item(), organizer).andExpectUnknownMenuItem()
         }
 
         @Test
         fun `should refuse to revise an item of an unknown event with its error code`() {
-            reviseAMenuItem(UNKNOWN_ID, UNKNOWN_ID, item(), logInAsOrganizer()).andExpectErrors(404, "EVENT_NOT_FOUND")
+            reviseAMenuItem(UNKNOWN_ID, UNKNOWN_ID, item(), logInAsOrganizer()).andExpectUnknownEvent()
         }
 
         @Test
@@ -298,12 +335,12 @@ class MenuApiTest : ApiTest() {
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
 
-            removeAMenuItem(eventId, UNKNOWN_ID, organizer).andExpectErrors(404, "MENU_ITEM_NOT_FOUND")
+            removeAMenuItem(eventId, UNKNOWN_ID, organizer).andExpectUnknownMenuItem()
         }
 
         @Test
         fun `should refuse to remove an item of an unknown event with its error code`() {
-            removeAMenuItem(UNKNOWN_ID, UNKNOWN_ID, logInAsOrganizer()).andExpectErrors(404, "EVENT_NOT_FOUND")
+            removeAMenuItem(UNKNOWN_ID, UNKNOWN_ID, logInAsOrganizer()).andExpectUnknownEvent()
         }
 
         @Test
