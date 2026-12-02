@@ -19,7 +19,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Code d'accès bénévoles | `VolunteerAccessCode` | 4 à 6 chiffres choisis par l'organisateur, que les bénévoles tapent pour ouvrir l'écran de vente ; gardé en clair (zéro initial compris) et retrouvé sur la page de l'événement, jamais écrit dans les journaux |
 | Carte | `Menu` | Les articles proposés à la vente pour un événement, dans l'ordre où ils ont été ajoutés ; c'est l'ordre de la caisse |
 | Article | `MenuItem`, identifié par `MenuItemId` | Une boisson ou un en-cas de la carte : nom, catégorie, prix, servi en gobelet ou non |
-| Nom de l'article | `MenuItemName` | Non vide, 40 caractères au plus, espaces autour retirés et espaces répétés réduits à un seul ; deux articles d'une même carte ne peuvent pas porter le même nom, sans tenir compte de la casse (« Crêpe » et « Crepe » restent deux noms) |
+| Nom de l'article | `MenuItemName` | Non vide, 40 caractères au plus, espaces autour retirés, espaces répétés réduits à un seul, forme Unicode composée (NFC), casse gardée telle que saisie ; deux articles d'une même carte ne peuvent pas porter le même nom, sans tenir compte de la casse (`isSameNameAs`), mais les accents comptent (« Crêpe » et « Crepe » restent deux noms) |
 | Catégorie | `Category` : `DRINK` (« Boissons »), `FOOD` (« Nourriture ») | Le rayon de l'article sur la carte |
 | Prix | `Price` | Le prix de vente d'un article, en centimes, strictement supérieur à 0 € |
 | Servi en gobelet | `servedInCup` | L'article déclenche une consigne (« Gobelet » à l'écran) |

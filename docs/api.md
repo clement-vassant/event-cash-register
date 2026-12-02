@@ -65,7 +65,7 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refu
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | article inconnu sur la carte de cet événement |
 
-Les erreurs de saisie passent avant `MENU_ITEM_NAME_ALREADY_TAKEN`. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
+Les refus se vérifient dans cet ordre, et seul le premier qui s'applique est renvoyé : erreurs de saisie, puis `EVENT_NOT_FOUND`, `MENU_ITEM_NOT_FOUND`, `MENU_ITEM_NAME_ALREADY_TAKEN`, et enfin `EVENT_CHANGED_MEANWHILE` à l'enregistrement. Une modification mal saisie d'un article inconnu reçoit donc 400. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
 
 ### `POST /api/events/{eventId}/menu/items` : ajouter un article
 

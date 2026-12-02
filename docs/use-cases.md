@@ -71,7 +71,7 @@ Not a use case class of its own: the organizer session token guards UC1.
 
 **Expected behaviours.**
 
-- Given an event in preparation with an empty menu, when the organizer adds « Limonade 25 cl », « Boissons », « 2,00 », served in a cup, then the item appears in « Boissons » at « 2,00 € » with the cup tag.
+- Given an event in preparation with an empty menu, when the organizer adds « Limonade 25 cl », « Boissons », « 2,00 », served in a cup, then the item appears on the menu at « 2,00 € », tagged « Boissons » and « Gobelet », and the screen confirms « « Limonade 25 cl » ajouté à la carte. »; the add form keeps « Boissons » and « Servi en gobelet » for the next item, with an empty name and price.
 - Given a menu that already holds items, when the organizer adds one, then it comes after them, with its own id.
 - Given an empty name and a price of « 0,00 », when the organizer adds the item, then both refusals are shown at once and nothing is saved.
 - Given an empty name and a name already on the menu, when the organizer adds the item, then only the empty name is refused: the input is checked before the names on the menu.
@@ -87,8 +87,9 @@ Not a use case class of its own: the organizer session token guards UC1.
 - Given an item, when the organizer removes it after confirming, then it leaves the menu; once the last item is removed, the menu is empty; its name can be used again.
 - Given an item, when the organizer cancels a revision or a removal, then nothing changes.
 - Given an item no longer on the menu, when the organizer revises or removes it, then the change is refused (`MenuItemNotFound`): the screen shows « Cet article n'est plus sur la carte. » and reloads the menu.
-- Given an unknown event, when the organizer adds, revises or removes an item, then the change is refused (`EventNotFound`).
+- Given an unknown event, when the organizer adds, revises or removes an item, then the change is refused (`EventNotFound`), and the page reads the event again and shows « Événement introuvable ».
 - Given another organizer saved a change of the same event meanwhile, when the organizer adds, revises or removes an item, then the change is refused (`EventChangedMeanwhile`): the screen shows « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » and reloads the menu.
+- Given the server cannot be reached, when the organizer adds, revises or removes an item, then the screen shows « Impossible de joindre le serveur. Réessayez. » and keeps what was typed.
 - Given no valid organizer session, when someone adds, revises or removes an item, then the API answers 401 and the front sends them to the login page.
 
 An item sold out during service comes with opening the stand (UC4).
