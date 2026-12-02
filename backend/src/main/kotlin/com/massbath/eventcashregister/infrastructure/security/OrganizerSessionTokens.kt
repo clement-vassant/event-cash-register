@@ -8,6 +8,7 @@ import org.springframework.security.oauth2.jwt.JwtEncoderParameters
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 
 data class OrganizerSessionToken(
     val token: String,
@@ -19,7 +20,8 @@ class OrganizerSessionTokens(
     private val clock: Clock,
 ) {
     fun issue(): OrganizerSessionToken {
-        val issuedAt = clock.instant()
+        // A JWT counts in whole seconds: the expiry given to the front is the one the token carries.
+        val issuedAt = clock.instant().truncatedTo(ChronoUnit.SECONDS)
         val claims =
             JwtClaimsSet
                 .builder()

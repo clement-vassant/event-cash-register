@@ -67,6 +67,13 @@ class OrganizerSessionApiTest : ApiTest() {
     }
 
     @Test
+    fun `should give the expiry to the second, as the token itself carries it`() {
+        clock.advanceBy(Duration.ofMillis(750))
+
+        logIn(ORGANIZER_PASSWORD).andExpect { jsonPath("$.expiresAt") { value("2027-06-14T20:00:00Z") } }
+    }
+
+    @Test
     fun `should accept the session token on an organizer route`() {
         val token = logInAsOrganizer()
 
