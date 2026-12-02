@@ -2,7 +2,7 @@
 
 The living spec of each shipped use case, written in the ubiquitous language of the code (class, use case and error names, glossary terms in [glossary.md](glossary.md)). French appears only for on-screen labels, quoted (« Nouvel événement »).
 
-A use case is shipped when its tests pass. For each use case, this file says what the implementation must do: the business rules and the expected behaviours, as Given / When / Then scenarios in business terms. It does not name tests: each behaviour must be covered by a test at the right level (use case, API, repository, screen or end-to-end), and the tests are found in the code.
+A use case is shipped when its tests pass. For each use case, this file says what the implementation must do: the business rules and the expected behaviours, as Given / When / Then scenarios in business terms. It does not name tests: each behaviour must be covered by a test at the right level (use case, integration, repository, screen or end-to-end), and the tests are found in the code.
 
 ## UC1. Prepare an event (`PrepareAnEvent`)
 

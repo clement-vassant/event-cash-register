@@ -18,12 +18,12 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor
 import tools.jackson.databind.json.JsonMapper
 
 /**
- * API tests run the whole Spring application against the real PostgreSQL of [PostgresTest]:
+ * Integration tests run the whole Spring application against the real PostgreSQL of [PostgresTest]:
  * the event page is read by a jOOQ query service, so an in-memory repository could not serve it.
  */
 @AutoConfigureMockMvc
-@Import(ApiTest.FixedClock::class)
-abstract class ApiTest : PostgresTest() {
+@Import(IntegrationTest.FixedClock::class)
+abstract class IntegrationTest : PostgresTest() {
     @TestConfiguration
     class FixedClock {
         @Bean
@@ -37,7 +37,7 @@ abstract class ApiTest : PostgresTest() {
     @Autowired
     protected lateinit var clock: TestClock
 
-    // The application context, and so the clock, is shared by every API test.
+    // The application context, and so the clock, is shared by every integration test.
     @BeforeEach
     fun resetClock() = clock.reset()
 

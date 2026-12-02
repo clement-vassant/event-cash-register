@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
 
-class EventApiTest : ApiTest() {
+class EventIntegrationTest : IntegrationTest() {
     private val villageFair =
         """{"name": "Village fair", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}"""
 
