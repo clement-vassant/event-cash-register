@@ -67,7 +67,7 @@ const sections = journeys.map(({ file, title, test }, index) => {
       'fps=6,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse',
       join(outDir, `${id}.gif`)]);
     lines.push('', '<details><summary>🎬 Vidéo du parcours</summary>', '',
-      `<img src="${baseUrl}/${id}.gif" width="360">`, '', `[Vidéo d'origine (webm)](${baseUrl}/${id}.webm)`, '', '</details>');
+      `<img src="${baseUrl}/${id}.gif" width="360">`, '', `[Vidéo d'origine (webm)](${baseUrl}/${id}.webm)`, '', '</details>', '');
   }
   return lines.join('\n');
 });
