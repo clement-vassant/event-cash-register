@@ -24,7 +24,8 @@ const REFUSALS: Record<string, { field: Field; message: string }> = {
 const ACCESS_CODE_HELP = "4 à 6 chiffres, à donner aux bénévoles. Vous le retrouverez sur la page de l'événement."
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
-// Spring answers a 400 without the errors list when it cannot read the request: in this form, only the date can cause it.
+// A refusal is a problem detail listing its error codes; Spring's own 400, when it cannot read the request, has none:
+// in this form, only the date can cause it.
 function refusalsOf(body: unknown): FieldErrors | null {
   const codes = (body as { errors?: unknown } | null)?.errors
   if (!Array.isArray(codes)) return { date: 'Date invalide' }

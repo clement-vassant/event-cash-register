@@ -23,8 +23,8 @@ Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les d�
 
 ## Infrastructure (`infrastructure`)
 
-- Web : `EventController` (`/api/events`) traduit les refus en codes d'erreur ; voir [api.md](api.md).
-- Sécurité : `SecurityConfiguration` et `OrganizerSessionController` (`/api/organizer/session`) : session Spring Security, mot de passe unique `organizer.password` lu dans `ORGANIZER_PASSWORD` (l'application ne démarre pas sans lui), CSRF en mode SPA, 401 plutôt qu'une redirection.
+- Web : `EventController` (`/api/events`) traduit les refus en *problem details* (RFC 9457, `ProblemDetail` de Spring) ; voir [api.md](api.md).
+- Sécurité : `SecurityConfiguration` et `OrganizerSessionController` (`/api/organizer/session`) : session Spring Security, mot de passe unique `organizer.password` lu dans `ORGANIZER_PASSWORD` (l'application ne démarre pas sans lui), CSRF en mode SPA, 401 en problem detail (`OrganizerSessionRequired`) plutôt qu'une redirection.
 - Persistance : `JooqEventRepository` et `JooqEventQueryService` sur PostgreSQL ; migrations Flyway dans `backend/src/main/resources/db/migration`.
 
 ## Base de données
