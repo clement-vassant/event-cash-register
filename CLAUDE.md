@@ -34,7 +34,7 @@ Tests orientés comportement, centrés sur les use cases : surtout des tests de 
 3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
 4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
 5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.
-6. **`doc-writer`** met la doc à jour dans la PR ; **`code-reviewer`** relit le diff avant de demander le feu vert.
+6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases.md`) ; **`code-reviewer`** relit le diff, doc comprise, avant de demander le feu vert.
 
 ## Agents spécialisés (`.claude/agents/`)
 
@@ -47,5 +47,5 @@ Les utiliser plutôt que tout faire dans la conversation principale :
 | `backend-test-writer` | au début de chaque use case, avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'API, de repository |
 | `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
 | `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
-| `doc-writer` | dans chaque PR, après le code et avant le feu vert : README, CONTRIBUTING et `docs/` d'après le diff, case « Doc » de la PR |
+| `doc-writer` | dans chaque PR, use case ou non (commande, CI, configuration…), après le code et les tests et avant le feu vert : guide des fonctionnalités par rôle (`docs/features.md`), README, CONTRIBUTING, doc technique et spec vivante dans `docs/`, d'après le diff ; remplit la case « Doc » de la PR |
 | `code-reviewer` | avant d'ouvrir ou de finaliser une PR : relit le diff contre ces règles |
