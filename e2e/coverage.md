@@ -13,8 +13,10 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | A1.3 | `prepare-an-event.spec.ts` | `A1.3 organizer sees an error for a missing name or an invalid access code` | passing |
 | PrepareAnEvent (UC1) | A1.4 | `prepare-an-event.spec.ts` | `A1.4 organizer finds the access code on the event page` | passing |
 | PrepareAnEvent (UC1) | A1.5 | `prepare-an-event.spec.ts` | `A1.5 visitor is sent to the login page` | passing |
-| ComposeTheMenu (UC2) | A2.1 – A2.3 | — | — | use case not implemented yet |
-| ComposeTheMenu (UC2) | A2.4 | — | — | pending: needs UC4 (open the stand) |
+| ComposeTheMenu (UC2) | A2.1 | `compose-the-menu.spec.ts` | `A2.1 organizer adds an item to the menu` | passing |
+| ComposeTheMenu (UC2) | A2.2 | `compose-the-menu.spec.ts` | `A2.2 organizer sees why an item is refused` | passing |
+| ComposeTheMenu (UC2) | A2.3 | `compose-the-menu.spec.ts` | `A2.3 organizer revises an item (Café crème, Crêpe sucre/beurre) and removes an item` | passing |
+| ComposeTheMenu (UC2) | A2.4 | `compose-the-menu.spec.ts` | `A2.4 organizer marks an item sold out during service` (`test.fixme`) | pending: needs UC4 (open the stand) and the sales screen; refusal of any change after closing waits for UC10 |
 
 ## Left to lower-level tests
 
@@ -26,3 +28,8 @@ Source of truth: `docs/acceptance/<uc>.md`, one file per use case.
 | PrepareAnEvent (UC1) | each prepared event gets its own id, past date accepted | `PrepareAnEventTest` |
 | PrepareAnEvent (UC1) | API answers (201, 400 with every error, 401 without session) | `EventApiTest`, `OrganizerSessionApiTest` |
 | PrepareAnEvent (UC1) | amount typed in euros that is not an amount (« Montant invalide »), wrong password, expired session, unknown event | frontend screen tests (Vitest) |
+| ComposeTheMenu (UC2) | empty or 41-character name, every invalid price, duplicate name in any case, input errors before the duplicate check, item placed at the end of the menu | `AddAMenuItemTest`, `ReviseAMenuItemTest` |
+| ComposeTheMenu (UC2) | revising or removing an unknown item, changing the menu once the event is no longer in preparation | `ReviseAMenuItemTest`, `RemoveAMenuItemTest`, `MenuApiTest` |
+| ComposeTheMenu (UC2) | API answers (201 with `Location`, 400 / 404 / 409 with their codes, 401 without session) | `MenuApiTest` |
+| ComposeTheMenu (UC2) | case-insensitive uniqueness of names in the database | `MenuItemNameIndexTest` |
+| ComposeTheMenu (UC2) | price that is not an amount (« Montant invalide »), cancelling a revision or a removal, focus handling, pending buttons, server unreachable, menu changed meanwhile, item gone, read-only menu once the stand is open or closed | frontend screen tests (`MenuSection.test.tsx`) |

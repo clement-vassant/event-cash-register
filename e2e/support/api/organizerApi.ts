@@ -8,6 +8,13 @@ export type EventToPrepare = {
   volunteerAccessCode: string;
 };
 
+export type MenuItemToAdd = {
+  name: string;
+  category: 'DRINK' | 'FOOD';
+  priceCents: number;
+  servedInCup: boolean;
+};
+
 /**
  * Arranges data through the public HTTP API, for the tests whose subject is not the form itself.
  * It goes through the frontend origin (`/api`, proxied to the backend) with the browser context's own
@@ -37,6 +44,17 @@ export class OrganizerApi {
       headers: await this.xsrfHeader(),
     });
     expect(response.status(), 'event preparation through the API').toBe(201);
+    const body = (await response.json()) as { id: string };
+    return body.id;
+  }
+
+  /** Returns the id of the added item. */
+  async addAMenuItem(eventId: string, item: MenuItemToAdd): Promise<string> {
+    const response = await this.request.post(`/api/events/${encodeURIComponent(eventId)}/menu/items`, {
+      data: item,
+      headers: await this.xsrfHeader(),
+    });
+    expect(response.status(), 'menu item added through the API').toBe(201);
     const body = (await response.json()) as { id: string };
     return body.id;
   }

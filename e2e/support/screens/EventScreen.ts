@@ -8,6 +8,10 @@ export class EventScreen {
     await this.page.goto(`/admin/events/${eventId}`);
   }
 
+  async reload(): Promise<void> {
+    await this.page.reload();
+  }
+
   async expectDisplayed(name: string): Promise<void> {
     await expect(this.page).toHaveURL(/\/admin\/events\/[0-9a-f-]{36}$/);
     await expect(this.page.getByRole('heading', { level: 1, name })).toBeVisible();
