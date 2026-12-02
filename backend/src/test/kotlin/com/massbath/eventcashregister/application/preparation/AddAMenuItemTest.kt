@@ -21,10 +21,10 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
 import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -41,12 +41,6 @@ class AddAMenuItemTest {
     private fun givenAnEventInPreparation(menu: Menu = Menu.empty()): EventInPreparation =
         villageFairInPreparation(menu = menu).also(events::save)
 
-    private fun menuOf(eventId: EventId): Menu {
-        val event = events.findBy(eventId)
-        assertThat(event).isInstanceOf(EventInPreparation::class.java)
-        return (event as EventInPreparation).menu
-    }
-
     @Test
     fun `should add an item to the menu`() {
         // Given
@@ -56,8 +50,14 @@ class AddAMenuItemTest {
         val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200, servedInCup = true)).shouldBeRight()
 
         // Then
-        assertThat(menuOf(event.id).items)
-            .containsExactly(entry(itemId, menuItem("Lemonade 25 cl", Category.DRINK, priceCents = 200, servedInCup = true)))
+        assertThat(events)
+            .hasEventInPreparation(event.id)
+            .hasMenuItemsInOrder(listOf(itemId))
+            .hasMenuItem(itemId)
+            .named("Lemonade 25 cl")
+            .inCategory(Category.DRINK)
+            .pricedAtCents(200)
+            .servedInCup()
     }
 
     @Test
@@ -68,7 +68,7 @@ class AddAMenuItemTest {
         val crepeId = addAMenuItem(addLemonade(event.id, "Crêpe", Category.FOOD, 300, servedInCup = false)).shouldBeRight()
 
         assertThat(lemonadeId).isNotEqualTo(crepeId)
-        assertThat(menuOf(event.id).items.keys).containsExactly(lemonadeId, crepeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
     }
 
     @Test
@@ -79,7 +79,7 @@ class AddAMenuItemTest {
 
         val lemonadeId = addAMenuItem(addLemonade(event.id)).shouldBeRight()
 
-        assertThat(menuOf(event.id).items.keys).containsExactly(coffeeId, crepeId, lemonadeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, crepeId, lemonadeId))
     }
 
     @Test
@@ -89,7 +89,7 @@ class AddAMenuItemTest {
         val result = addAMenuItem(addLemonade(event.id, name = "", priceCents = 0))
 
         result shouldBeLeft nonEmptyListOf(EmptyMenuItemName, InvalidPrice)
-        assertThat(menuOf(event.id).isEmpty()).isTrue()
+        assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
 
     @Nested
@@ -102,7 +102,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, priceCents = priceCents))
 
             result shouldBeLeft nonEmptyListOf(InvalidPrice)
-            assertThat(menuOf(event.id).isEmpty()).isTrue()
+            assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
         @Test
@@ -111,7 +111,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, priceCents = 1)).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]).isEqualTo(menuItem("Lemonade 25 cl", priceCents = 1, servedInCup = true))
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).pricedAtCents(1)
         }
     }
 
@@ -125,7 +125,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = name))
 
             result shouldBeLeft nonEmptyListOf(EmptyMenuItemName)
-            assertThat(menuOf(event.id).isEmpty()).isTrue()
+            assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
         @Test
@@ -135,7 +135,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = "A".repeat(41)))
 
             result shouldBeLeft nonEmptyListOf(MenuItemNameTooLong)
-            assertThat(menuOf(event.id).isEmpty()).isTrue()
+            assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
         @Test
@@ -145,7 +145,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = name)).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo(name)
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(name)
         }
 
         @Test
@@ -155,7 +155,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = fortyBeerMugs)).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo(fortyBeerMugs)
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(fortyBeerMugs)
         }
 
         @Test
@@ -164,7 +164,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = "  Lemonade 25 cl  ")).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo("Lemonade 25 cl")
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("Lemonade 25 cl")
         }
 
         @Test
@@ -173,7 +173,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = "Lemonade   25  cl")).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo("Lemonade 25 cl")
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("Lemonade 25 cl")
         }
 
         @Test
@@ -182,7 +182,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = "IPA craft beer")).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo("IPA craft beer")
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("IPA craft beer")
         }
 
         @Test
@@ -192,7 +192,7 @@ class AddAMenuItemTest {
 
             val itemId = addAMenuItem(addLemonade(event.id, name = decomposed)).shouldBeRight()
 
-            assertThat(menuOf(event.id).items[itemId]?.name?.value).isEqualTo(Normalizer.normalize("Crêpe", Normalizer.Form.NFC))
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(Normalizer.normalize("Crêpe", Normalizer.Form.NFC))
         }
     }
 
@@ -208,7 +208,7 @@ class AddAMenuItemTest {
 
             // Then
             result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -218,7 +218,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = "cola 33 CL"))
 
             result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -228,7 +228,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = " Cola  33 cl "))
 
             result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -243,7 +243,7 @@ class AddAMenuItemTest {
 
             // Then
             result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -253,7 +253,7 @@ class AddAMenuItemTest {
 
             val crepeWithoutAccentId = addAMenuItem(addLemonade(event.id, name = "Crepe")).shouldBeRight()
 
-            assertThat(menuOf(event.id).items.keys).containsExactly(crepeId, crepeWithoutAccentId)
+            assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(crepeId, crepeWithoutAccentId))
         }
 
         @Test
@@ -273,7 +273,7 @@ class AddAMenuItemTest {
         val result = addAMenuItem(addLemonade(unknownEventId))
 
         result shouldBeLeft nonEmptyListOf(EventNotFound)
-        assertThat(events.all()).isEmpty()
+        assertThat(events).hasNoEvent()
     }
 
     @Test
@@ -289,6 +289,6 @@ class AddAMenuItemTest {
 
         // Then the change of the other organizer is kept, and this one is refused
         result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
-        assertThat(menuOf(event.id).items.keys).containsExactly(crepeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(crepeId))
     }
 }

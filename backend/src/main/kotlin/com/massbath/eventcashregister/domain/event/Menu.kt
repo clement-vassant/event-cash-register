@@ -15,8 +15,6 @@ import org.jmolecules.ddd.annotation.ValueObject
 data class Menu private constructor(
     val items: Map<MenuItemId, MenuItem>,
 ) {
-    fun isEmpty(): Boolean = items.isEmpty()
-
     fun add(
         id: MenuItemId,
         item: MenuItem,

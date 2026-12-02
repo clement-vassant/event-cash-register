@@ -4,7 +4,6 @@ import com.massbath.eventcashregister.application.preparation.MenuItemRequestFix
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
@@ -13,9 +12,9 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
-import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -29,12 +28,6 @@ class RemoveAMenuItemTest {
 
     private fun givenAnEventInPreparation(menu: Menu): EventInPreparation = villageFairInPreparation(menu = menu).also(events::save)
 
-    private fun menuOf(eventId: EventId): Menu {
-        val event = events.findBy(eventId)
-        assertThat(event).isInstanceOf(EventInPreparation::class.java)
-        return (event as EventInPreparation).menu
-    }
-
     @Test
     fun `should remove an item while in preparation`() {
         // Given
@@ -45,8 +38,7 @@ class RemoveAMenuItemTest {
 
         // Then
         result.shouldBeRight()
-        assertThat(menuOf(event.id)).isEqualTo(menuOf(coffeeId to coffee, crepeId to crepe))
-        assertThat(menuOf(event.id).items.keys).containsExactly(coffeeId, crepeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, crepeId))
     }
 
     @Test
@@ -55,7 +47,7 @@ class RemoveAMenuItemTest {
 
         removeAMenuItem(event.id.value, lemonadeId.value).shouldBeRight()
 
-        assertThat(menuOf(event.id).isEmpty()).isTrue()
+        assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
 
     @Test
@@ -68,7 +60,7 @@ class RemoveAMenuItemTest {
         val newLemonadeId = AddAMenuItem(events)(addLemonade(event.id, name = "Lemonade 25 cl")).shouldBeRight()
 
         // Then
-        assertThat(menuOf(event.id).items.keys).containsExactly(newLemonadeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(newLemonadeId))
     }
 
     @Test
@@ -78,7 +70,7 @@ class RemoveAMenuItemTest {
         val result = removeAMenuItem(event.id.value, UUID.randomUUID())
 
         result shouldBeLeft MenuItemNotFound
-        assertThat(events.findBy(event.id)).isEqualTo(event)
+        assertThat(events).hasEventUnchanged(event)
     }
 
     @Test
@@ -86,6 +78,6 @@ class RemoveAMenuItemTest {
         val result = removeAMenuItem(UUID.fromString("00000000-0000-0000-0000-000000000000"), lemonadeId.value)
 
         result shouldBeLeft EventNotFound
-        assertThat(events.all()).isEmpty()
+        assertThat(events).hasNoEvent()
     }
 }

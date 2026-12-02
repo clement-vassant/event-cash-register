@@ -21,10 +21,9 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
-import org.assertj.core.api.Assertions.assertThat
-import org.assertj.core.api.Assertions.entry
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -42,12 +41,6 @@ class ReviseAMenuItemTest {
 
     private fun givenAnEventInPreparation(menu: Menu): EventInPreparation = villageFairInPreparation(menu = menu).also(events::save)
 
-    private fun menuOf(eventId: EventId): Menu {
-        val event = events.findBy(eventId)
-        assertThat(event).isInstanceOf(EventInPreparation::class.java)
-        return (event as EventInPreparation).menu
-    }
-
     @Test
     fun `should revise an item while in preparation`() {
         // Given
@@ -59,8 +52,14 @@ class ReviseAMenuItemTest {
 
         // Then
         result.shouldBeRight()
-        assertThat(menuOf(event.id).items)
-            .containsExactly(entry(lemonadeId, menuItem("Lemonade 25 cl", Category.DRINK, priceCents = 250, servedInCup = true)))
+        assertThat(events)
+            .hasEventInPreparation(event.id)
+            .hasMenuItemsInOrder(listOf(lemonadeId))
+            .hasMenuItem(lemonadeId)
+            .named("Lemonade 25 cl")
+            .inCategory(Category.DRINK)
+            .pricedAtCents(250)
+            .servedInCup()
     }
 
     @Test
@@ -71,8 +70,13 @@ class ReviseAMenuItemTest {
             reviseIntoLemonade(event.id, crepeId, name = "Crêpe", category = Category.DRINK, priceCents = 300, servedInCup = true),
         ).shouldBeRight()
 
-        assertThat(menuOf(event.id).items[crepeId])
-            .isEqualTo(menuItem("Crêpe", Category.DRINK, priceCents = 300, servedInCup = true))
+        assertThat(events)
+            .hasEventInPreparation(event.id)
+            .hasMenuItem(crepeId)
+            .named("Crêpe")
+            .inCategory(Category.DRINK)
+            .pricedAtCents(300)
+            .servedInCup()
     }
 
     @Test
@@ -81,7 +85,7 @@ class ReviseAMenuItemTest {
 
         reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300)).shouldBeRight()
 
-        assertThat(menuOf(event.id).items.keys).containsExactly(coffeeId, lemonadeId, crepeId)
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, lemonadeId, crepeId))
     }
 
     @Test
@@ -90,7 +94,11 @@ class ReviseAMenuItemTest {
 
         reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 25 cl", priceCents = 250)).shouldBeRight()
 
-        assertThat(menuOf(event.id).items[lemonadeId]).isEqualTo(menuItem("Lemonade 25 cl", priceCents = 250, servedInCup = true))
+        assertThat(events)
+            .hasEventInPreparation(event.id)
+            .hasMenuItem(lemonadeId)
+            .named("Lemonade 25 cl")
+            .pricedAtCents(250)
     }
 
     @Test
@@ -99,7 +107,7 @@ class ReviseAMenuItemTest {
 
         reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "LEMONADE 25 cl", priceCents = 200)).shouldBeRight()
 
-        assertThat(menuOf(event.id).items[lemonadeId]).isEqualTo(menuItem("LEMONADE 25 cl", priceCents = 200, servedInCup = true))
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItem(lemonadeId).named("LEMONADE 25 cl")
     }
 
     @Test
@@ -108,7 +116,7 @@ class ReviseAMenuItemTest {
 
         reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  Lemonade   33 cl ")).shouldBeRight()
 
-        assertThat(menuOf(event.id).items[lemonadeId]?.name?.value).isEqualTo("Lemonade 33 cl")
+        assertThat(events).hasEventInPreparation(event.id).hasMenuItem(lemonadeId).named("Lemonade 33 cl")
     }
 
     @Test
@@ -121,7 +129,7 @@ class ReviseAMenuItemTest {
 
         // Then
         result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
-        assertThat(events.findBy(event.id)).isEqualTo(event)
+        assertThat(events).hasEventUnchanged(event)
     }
 
     @Nested
@@ -134,7 +142,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = priceCents))
 
             result shouldBeLeft nonEmptyListOf(InvalidPrice)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -144,7 +152,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  "))
 
             result shouldBeLeft nonEmptyListOf(EmptyMenuItemName)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -154,7 +162,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "A".repeat(41)))
 
             result shouldBeLeft nonEmptyListOf(MenuItemNameTooLong)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -164,7 +172,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "", priceCents = 0))
 
             result shouldBeLeft nonEmptyListOf(EmptyMenuItemName, InvalidPrice)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
     }
 
@@ -177,7 +185,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, MenuItemId.generate()))
 
             result shouldBeLeft nonEmptyListOf(MenuItemNotFound)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
+            assertThat(events).hasEventUnchanged(event)
         }
 
         @Test
@@ -187,7 +195,7 @@ class ReviseAMenuItemTest {
             val result = reviseAMenuItem(reviseIntoLemonade(unknownEventId, lemonadeId))
 
             result shouldBeLeft nonEmptyListOf(EventNotFound)
-            assertThat(events.all()).isEmpty()
+            assertThat(events).hasNoEvent()
         }
     }
 }
