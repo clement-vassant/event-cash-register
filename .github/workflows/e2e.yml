@@ -40,6 +40,9 @@ jobs:
         working-directory: e2e
         env:
           CI: "true"
+          # The test book's videos are watched by people: slow actions, and each step held on screen.
+          E2E_SLOW_MO_MS: "250"
+          E2E_STEP_HOLD_MS: "1200"
         run: npx playwright test
 
       - name: Stack logs

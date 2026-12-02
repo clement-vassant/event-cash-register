@@ -1,7 +1,6 @@
-import { test } from '@playwright/test';
 import { Organizer } from '../support/actors/Organizer';
 import { uniqueName } from '../support/data';
-import { given, then, when } from '../support/evidence';
+import { given, test, then, when } from '../support/evidence';
 
 /**
  * The organizer's login to the admin (stateless session token, kept by the tab), described in

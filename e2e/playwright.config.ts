@@ -22,6 +22,8 @@ export default defineConfig({
     video: 'on',
     screenshot: 'on',
     trace: 'on',
+    // Slows every action down in the CI, so the video of a journey can be followed.
+    launchOptions: { slowMo: Number(process.env.E2E_SLOW_MO_MS ?? 0) },
     locale: 'fr-FR',
     timezoneId: 'Europe/Paris',
   },
