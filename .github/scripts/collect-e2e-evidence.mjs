@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 // Builds the test book of a pull request from the Playwright JSON results: for each
-// journey of the given spec files, its Given / When / Then steps, the screenshot taken
-// at each Then, and an animated GIF of the video. Writes the files to publish and the
-// Markdown comment that shows them inline.
+// journey of the given spec files, its Given / When / Then steps and its video, shown
+// inline. Writes the files to publish and the Markdown comment that shows them.
 // Usage: collect-e2e-evidence.mjs <results.json> <out-dir> <public-base-url> [spec files...]
 // Env: SHA, REPORT_URL (the downloadable full report).
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 const [resultsFile, outDir, baseUrl, ...specFiles] = process.argv.slice(2);
@@ -32,42 +31,32 @@ const seconds = (ms) => `${(ms / 1000).toFixed(1).replace('.', ',')} s`;
 const keyword = /^(Given|When|Then|And) (.*)$/s;
 const oneLine = (text) => text.replace(/\u001b\[[0-9;]*m/g, '').split('\n')[0].slice(0, 200);
 
-const saveScreenshot = (attachment, name) => {
-  if (attachment.body) writeFileSync(join(outDir, name), Buffer.from(attachment.body, 'base64'));
-  else copyFileSync(attachment.path, join(outDir, name));
-  return `<img src="${baseUrl}/${name}" width="360">`;
-};
+const ffmpeg = (input, options, output) =>
+  execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', input, ...options, join(outDir, output)]);
 
 const sections = journeys.map(({ file, title, test }, index) => {
   const id = `${String(index + 1).padStart(2, '0')}-${slug(title)}`;
   const result = test.results.at(-1);
-  const screenshots = result.attachments.filter((a) => a.contentType === 'image/png' && a.name !== 'screenshot');
   const lines = [`### ${icon(test.status)} ${title}`, `_${device(test.projectName)} · ${seconds(result.duration)} · \`${file}\`_`, ''];
 
-  const steps = (result.steps ?? []).filter((step) => keyword.test(step.title));
-  let shot = 0;
-  for (const step of steps) {
+  for (const step of (result.steps ?? []).filter((step) => keyword.test(step.title))) {
     const [, word, text] = step.title.match(keyword);
     lines.push(`- ${step.error ? '❌ ' : ''}**${word}** ${text}`);
     if (step.error) lines.push(`  > ${oneLine(step.error.message ?? '')}`);
-    const screenshot = screenshots.find((a) => a.name === step.title);
-    if (screenshot) lines.push('', `  ${saveScreenshot(screenshot, `${id}-${++shot}.png`)}`, '');
-  }
-  if (steps.length === 0) {
-    for (const screenshot of screenshots) {
-      lines.push(`- **${screenshot.name}**`, '', `  ${saveScreenshot(screenshot, `${id}-${++shot}.png`)}`, '');
-    }
   }
   if (test.status === 'unexpected' && result.error) lines.push('', `> ❌ ${oneLine(result.error.message ?? '')}`);
 
   const video = result.attachments.find((a) => a.contentType.startsWith('video/') && a.path);
   if (video) {
-    copyFileSync(video.path, join(outDir, `${id}.webm`));
-    execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', video.path, '-vf',
-      'fps=6,scale=480:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse',
-      join(outDir, `${id}.gif`)]);
+    // Animated WebP at the video's own 25 fps (identical frames are merged, so it stays light):
+    // GitHub shows it inline and smooth, where it would only offer a video file to download.
+    ffmpeg(video.path, ['-vf', 'fps=25,scale=640:-2', '-c:v', 'libwebp_anim', '-q:v', '70', '-loop', '0'], `${id}.webp`);
+    // MP4 (H.264) opens in the browser's own player, full size, with pause and seek.
+    ffmpeg(video.path, ['-vf', 'scale=trunc(iw/2)*2:trunc(ih/2)*2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p',
+      '-crf', '26', '-movflags', '+faststart'], `${id}.mp4`);
     lines.push('', '<details><summary>🎬 Vidéo du parcours</summary>', '',
-      `<img src="${baseUrl}/${id}.gif" width="360">`, '', `[Vidéo d'origine (webm)](${baseUrl}/${id}.webm)`, '', '</details>');
+      `<img src="${baseUrl}/${id}.webp" width="640">`, '',
+      `[Ouvrir la vidéo en grand (pause, retour en arrière)](${baseUrl}/${id}.mp4)`, '', '</details>', '');
   }
   return lines.join('\n');
 });
