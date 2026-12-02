@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { expect } from '@playwright/test';
 import { apiUrl } from '../support/environment';
-import { given, then, when } from '../support/evidence';
+import { given, test, then, when } from '../support/evidence';
 
 /**
  * Smoke: the stack is up and wired together. Not a use case, just the safety net

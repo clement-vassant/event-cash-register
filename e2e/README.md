@@ -43,7 +43,8 @@ Every test records a video, a final screenshot and a trace, plus a
 screenshot at each Then or And step (`then`, `and` in `support/evidence.ts`). Open them in the HTML report:
 `npx playwright show-report` (locally, after a run). On a pull request, the CI posts a
 « Cahier de recette e2e » comment: for each journey of the spec files the PR changes, its
-Given / When / Then steps (`support/evidence.ts`) and its video, played inline (animated
+Given / When / Then steps (`support/evidence.ts`) and its video, captioned with the current
+step, slowed down and held on each step in the CI, played inline (animated
 WebP at 25 fps; click it to see it full size). Those files are kept on the `e2e-evidence` branch, so the comment
 stays readable after the merge. The whole report, traces included, is the `e2e-report`
 artifact of the run (30 days, green or red).
@@ -56,17 +57,15 @@ e2e/
   support/actors/        Organizer, Volunteer: actions in the ubiquitous language
   support/screens/       one class per screen, the only place that knows locators
   support/api/           HTTP helpers to arrange data quickly
-  support/browser/       browser state a test cannot wait for (a session token the back refuses)
   support/data.ts        unique test data
   support/evidence.ts    given / when / then steps, screenshot at each Then
+  coverage.md            use case → scenarios → e2e tests
 ```
 
 ## Conventions
 
-- A spec is named after the use case (`test.describe('PrepareAnEvent')`), tests after what the
-  user gets. The "Expected behaviours" of the use case in `docs/use-cases.md` say what to cover:
-  each behaviour a user sees through the UI has its e2e journey, the others are left to
-  lower-level tests. The doc does not name tests.
+- A spec is named after the use case (`test.describe('PrepareAnEvent')`), tests after the
+  English scenario names of the specification.
 - Tests talk to actors, actors to screens, screens to Playwright locators (by role and label).
 - `@volunteer` tests run on a phone viewport, the others on a desktop viewport.
 - No database reset: each test creates its own uniquely named data.

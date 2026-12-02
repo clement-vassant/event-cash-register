@@ -70,7 +70,13 @@ tests are the thin top of the diamond. So:
   `when('<action>', …)`, then `then(page, '<outcome>', …)` and `and(page, '<outcome>', …)`,
   in business language, taken from the use case's expected behaviours. Each Then and And
   keeps a screenshot of what the person sees. No bare `// Given` comments: a step that is
-  not a `test.step` does not reach the test book.
+  not a `test.step` does not reach the test book. Import `test` from `e2e/support/evidence.ts`,
+  not from `@playwright/test`: it captions each step at the bottom of the video. In the CI,
+  actions are slowed down and each step is held on screen (`E2E_SLOW_MO_MS`,
+  `E2E_STEP_HOLD_MS`) so the video can be followed; locally the suite runs at full speed.
+- A Given arranged through the API leaves nothing to see: the video shows its caption on a
+  blank page. When a reviewer needs to see the arrangement, open the page it prepared at the
+  end of the Given (`organizer.opensTheEventPage(eventId)`).
 - Test book: on every pull request, the CI posts (and updates) a « Cahier de recette e2e »
   comment with each journey of the spec files the PR changes: its steps and its video,
   played inline (smooth animated WebP, click it to see it full size). The files live on the `e2e-evidence` branch,
