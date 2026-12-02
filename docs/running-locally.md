@@ -17,8 +17,12 @@ With [mise](https://mise.jdx.dev): `mise run up`, `mise run down`, `mise run res
 
 The organizer logs in with the password `organizer` (set `ORGANIZER_PASSWORD` to change it).
 The organizer session tokens are signed with `ORGANIZER_TOKEN_SECRET` (at least 32 bytes); Docker
-Compose sets a fake local value. Outside local runs, set a random secret, for example
-`openssl rand -base64 48`: changing it logs every organizer out.
+Compose sets a fake local value. Changing the secret logs every organizer out.
+
+> **Local only.** The defaults of `docker-compose.yml` and `mise run back:run` (password `organizer`,
+> secret `local-only-fake-organizer-token-secret`) are public, since they are in this repository.
+> Anywhere else than your own machine, always set your own `ORGANIZER_PASSWORD` and a random
+> `ORGANIZER_TOKEN_SECRET`, for example `openssl rand -base64 48`.
 
 Ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `DATABASE_PORT`, for example
 `FRONTEND_PORT=3001 docker compose up`.

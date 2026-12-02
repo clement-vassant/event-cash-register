@@ -10,9 +10,10 @@ import {
 } from '../test/organizerApi'
 import { prepareEvent, signIn } from '../test/organizerScreens'
 import { currentAddress, currentPath, renderAppAt } from '../test/renderApp'
-import { requestsTo, server } from '../test/server'
+import { lastRequestTo, requestsTo, server } from '../test/server'
 
 const eventPage = `/admin/events/${villageFair.id}`
+const eventResource = `/api/events/${villageFair.id}`
 
 describe('Admin pages', () => {
   it('redirects an organizer without a session token to the login page', async () => {
@@ -30,7 +31,7 @@ describe('Admin pages', () => {
     renderAppAt(eventPage)
 
     await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })
-    expect(requestsTo('GET', eventPage)).toHaveLength(0)
+    expect(requestsTo('GET', eventResource)).toHaveLength(0)
   })
 
   it('does not talk about an expired session to an organizer who was not signed in', async () => {
@@ -42,13 +43,14 @@ describe('Admin pages', () => {
     expect(screen.queryByText('Votre session a expiré, reconnectez-vous')).not.toBeInTheDocument()
   })
 
-  it('redirects to the login page, and forgets it, when the stored session token has expired', async () => {
-    server.use(...organizerSession({ signedIn: false }))
-    storeSessionToken('expired-token', '2020-01-01T00:00:00Z')
+  it('leaves it to the back to refuse a stored session token the organizer no longer has the right to', async () => {
+    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    storeSessionToken('token-refused-by-the-back')
 
-    renderAppAt('/admin/events/new')
+    renderAppAt(eventPage)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Connexion organisateur' })).toBeInTheDocument()
+    expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toBeInTheDocument()
+    expect(lastRequestTo('GET', eventResource).headers.get('Authorization')).toBe('Bearer token-refused-by-the-back')
     expect(storedSessionToken()).toBeUndefined()
   })
 

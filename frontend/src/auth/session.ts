@@ -17,41 +17,27 @@ export function safeReturnPath(from: unknown): string {
 }
 
 // sessionStorage rather than localStorage: the session survives a reload but ends with the tab.
+// Only the back judges the token (expiry included): its 401 sends the organizer to the login page.
 const STORAGE_KEY = 'organizerSession'
 
-export type OrganizerSession = { token: string; expiresAt: string }
-
-export function storeSession(session: OrganizerSession) {
-  sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
+export function storeSessionToken(token: string) {
+  sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ token }))
 }
 
 export function clearSession() {
   sessionStorage.removeItem(STORAGE_KEY)
 }
 
-function storedSession(): OrganizerSession | undefined {
+export function sessionToken(): string | undefined {
   const stored = sessionStorage.getItem(STORAGE_KEY)
   if (stored === null) return undefined
   try {
-    const session = JSON.parse(stored) as Partial<OrganizerSession>
-    if (typeof session.token === 'string' && typeof session.expiresAt === 'string') {
-      return { token: session.token, expiresAt: session.expiresAt }
-    }
+    const { token } = JSON.parse(stored) as { token?: unknown }
+    if (typeof token === 'string' && token !== '') return token
   } catch {
     // An unreadable entry is no session.
   }
   return undefined
-}
-
-// The token is forgotten once past its expiry, so that an admin page asks for the password before the
-// organizer fills in a form the back would refuse anyway.
-export function sessionToken(): string | undefined {
-  const session = storedSession()
-  if (session === undefined || !(Date.parse(session.expiresAt) > Date.now())) {
-    clearSession()
-    return undefined
-  }
-  return session.token
 }
 
 type SessionExpiredListener = () => void

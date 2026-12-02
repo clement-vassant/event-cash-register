@@ -26,7 +26,7 @@ mise run check     # avant de pousser : mêmes vérifications que la CI
 mise tasks         # toutes les tâches
 ```
 
-L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session ; `mise run dev` prend par défaut `organizer` et un secret local factice :
+L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session ; `mise run dev` prend par défaut `organizer` et un secret local factice, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
 
 ```bash
 ORGANIZER_PASSWORD=mon-mot-de-passe mise run dev   # puis http://localhost:5173, connexion avec ce mot de passe

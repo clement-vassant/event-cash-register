@@ -20,8 +20,8 @@ export const SESSION_TOKEN = 'eyJhbGciOiJIUzI1NiJ9.fake-organizer-session.signat
 const SESSION_EXPIRES_AT = '2999-01-01T00:00:00Z'
 
 // The front keeps the session token of the tab in sessionStorage; a signed-in organizer has one there.
-export function storeSessionToken(token: string = SESSION_TOKEN, expiresAt: string = SESSION_EXPIRES_AT) {
-  sessionStorage.setItem('organizerSession', JSON.stringify({ token, expiresAt }))
+export function storeSessionToken(token: string = SESSION_TOKEN) {
+  sessionStorage.setItem('organizerSession', JSON.stringify({ token }))
 }
 
 export function storedSessionToken(): string | undefined {

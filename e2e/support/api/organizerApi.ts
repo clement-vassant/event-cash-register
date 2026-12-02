@@ -37,7 +37,10 @@ export class OrganizerApi {
     const session = await this.openSession();
     // sessionStorage belongs to the origin of the open page: any page of the app gives access to it.
     await this.page.goto('/admin/login');
-    await this.page.evaluate((stored) => sessionStorage.setItem('organizerSession', stored), JSON.stringify(session));
+    await this.page.evaluate(
+      (stored) => sessionStorage.setItem('organizerSession', stored),
+      JSON.stringify({ token: session.token }),
+    );
   }
 
   /** Returns the id of the prepared event. */
