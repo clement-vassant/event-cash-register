@@ -9,11 +9,7 @@ import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
-const STATUS_LABELS: Record<EventView['status'], string> = {
-  IN_PREPARATION: 'En préparation',
-  OPEN: 'Buvette ouverte',
-  CLOSED: 'Buvette clôturée',
-}
+const STATUS_LABELS: Record<EventView['status'], string> = { IN_PREPARATION: 'En préparation' }
 
 export function EventPage() {
   const { eventId = '' } = useParams()
@@ -89,7 +85,7 @@ export function EventPage() {
           <h1 ref={titleRef} tabIndex={-1}>
             {event.name}
           </h1>
-          <p className={`badge badge--${event.status.toLowerCase()}`}>{STATUS_LABELS[event.status]}</p>
+          <p className="badge">{STATUS_LABELS[event.status]}</p>
           <dl className="details">
             <div>
               <dt>Date</dt>

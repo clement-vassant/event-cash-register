@@ -4,9 +4,7 @@ import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
 import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
@@ -29,9 +27,9 @@ class JooqEventQueryServiceTest : PostgresTest() {
     private val lemonadeId = MenuItemId.generate()
     private val crepeId = MenuItemId.generate()
 
-    private val coffeeView = MenuItemView(coffeeId.value, "Coffee", "DRINK", 150, servedInCup = false, soldOut = false)
-    private val lemonadeView = MenuItemView(lemonadeId.value, "Lemonade 25 cl", "DRINK", 200, servedInCup = true, soldOut = false)
-    private val crepeView = MenuItemView(crepeId.value, "Crêpe", "FOOD", 300, servedInCup = false, soldOut = false)
+    private val coffeeView = MenuItemView(coffeeId.value, "Coffee", "DRINK", 150, servedInCup = false)
+    private val lemonadeView = MenuItemView(lemonadeId.value, "Lemonade 25 cl", "DRINK", 200, servedInCup = true)
+    private val crepeView = MenuItemView(crepeId.value, "Crêpe", "FOOD", 300, servedInCup = false)
 
     @Test
     fun `should show the menu of an event in preparation in order of addition`() {
@@ -54,31 +52,6 @@ class JooqEventQueryServiceTest : PostgresTest() {
                 menu = listOf(lemonadeView, crepeView, coffeeView),
             ),
         )
-    }
-
-    @Test
-    fun `should show the menu with each item's price, cup and sold out flag`() {
-        // Given
-        val event = villageFairOpen(menu = menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe), soldOut = setOf(crepeId))
-        events.save(event)
-
-        // When
-        val view = queries.findEvent(event.id.value)
-
-        // Then
-        assertThat(view?.status).isEqualTo(EventStatus.OPEN)
-        assertThat(view?.menu).containsExactly(coffeeView, lemonadeView, crepeView.copy(soldOut = true))
-    }
-
-    @Test
-    fun `should show a closed event with its menu`() {
-        val event = villageFairClosed(menu = menuOf(coffeeId to coffee, crepeId to crepe))
-        events.save(event)
-
-        val view = queries.findEvent(event.id.value)
-
-        assertThat(view?.status).isEqualTo(EventStatus.CLOSED)
-        assertThat(view?.menu).containsExactly(coffeeView, crepeView)
     }
 
     @Test

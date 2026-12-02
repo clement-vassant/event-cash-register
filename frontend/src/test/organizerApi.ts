@@ -95,7 +95,7 @@ export function eventPreparationPending() {
   return http.post('/api/events', () => delay('infinite'))
 }
 
-export type EventStatus = 'IN_PREPARATION' | 'OPEN' | 'CLOSED'
+export type EventStatus = 'IN_PREPARATION'
 
 export type Category = 'DRINK' | 'FOOD'
 
@@ -105,7 +105,6 @@ export type MenuItemView = {
   category: Category
   priceCents: number
   servedInCup: boolean
-  soldOut: boolean
 }
 
 export type EventView = {
@@ -150,7 +149,6 @@ export function eventLoadPending(id: string) {
   return http.get(`/api/events/${id}`, () => delay('infinite'))
 }
 
-
 export const LEMONADE_ID = '3c9a1f52-7d4e-4b8a-9f61-2e5d7c8b4a10'
 export const COLA_ID = '8e2b6d14-5a3f-4c7e-b9d2-6f1a3e5c7b20'
 export const CREPE_ID = 'b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30'
@@ -163,7 +161,6 @@ export function menuItem(overrides: Partial<MenuItemView> = {}): MenuItemView {
     category: 'DRINK',
     priceCents: 200,
     servedInCup: true,
-    soldOut: false,
     ...overrides,
   }
 }
@@ -175,7 +172,7 @@ export type MenuErrorCode =
   | 'EVENT_NOT_FOUND'
   | 'MENU_ITEM_NOT_FOUND'
   | 'MENU_ITEM_NAME_ALREADY_TAKEN'
-  | 'MENU_NO_LONGER_REVISABLE'
+  | 'EVENT_CHANGED_MEANWHILE'
 
 type MenuItemBody = { name: string; category: Category; priceCents: number; servedInCup: boolean }
 
@@ -205,7 +202,7 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
       const id = nextId()
       current = {
         ...current,
-        menu: [...current.menu, { id, ...body, name: storesNameAs(body.name), soldOut: false }],
+        menu: [...current.menu, { id, ...body, name: storesNameAs(body.name) }],
       }
       return HttpResponse.json({ id }, { status: 201, headers: { Location: menuItemPath(event.id, id) } })
     }),
@@ -276,9 +273,5 @@ export function menuWriteNetworkError() {
 
 export function menuWritePending() {
   const pending = () => delay('infinite')
-  return [
-    http.post(ANY_MENU_ITEMS, pending),
-    http.put(ANY_MENU_ITEM, pending),
-    http.delete(ANY_MENU_ITEM, pending),
-  ]
+  return [http.post(ANY_MENU_ITEMS, pending), http.put(ANY_MENU_ITEM, pending), http.delete(ANY_MENU_ITEM, pending)]
 }

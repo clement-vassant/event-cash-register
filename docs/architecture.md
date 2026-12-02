@@ -8,8 +8,8 @@ Préparation et Encaissement sont deux contextes métier qui partagent l'agréga
 
 ## Domaine (`domain`)
 
-- Agrégat `Event` (`@AggregateRoot`), une `sealed interface` avec un type par état : `EventInPreparation`, `OpenEvent` et `ClosedEvent`. `EventInPreparation` naît par la fabrique `EventInPreparation.prepare()`, avec une carte vide ; `OpenEvent` et `ClosedEvent` ne se créent pour l'instant que par `hydrate()`, aucun use case n'ouvrant ni ne clôturant encore la buvette.
-- Chaque état ne porte que ce qu'il permet : `EventInPreparation` ajoute, modifie et retire des articles (`addMenuItem`, `reviseMenuItem`, `removeMenuItem`) ; `OpenEvent` marque un article en rupture et le remet en vente (`markItemSoldOut`, `putItemBackOnSale`, idempotents) et garde les articles en rupture dans `soldOut`. Les extensions de `MenuComposition.kt`, sur `Event`, aiguillent selon l'état et renvoient `MenuNoLongerRevisable` ou `BarNotOpen` dans les autres.
+- Agrégat `Event` (`@AggregateRoot`), une `sealed interface` avec un type par état ; seul `EventInPreparation` existe pour l'instant, les états ouvert et clôturé viendront avec les use cases qui y mènent. `EventInPreparation` naît par la fabrique `EventInPreparation.prepare()`, avec une carte vide.
+- `EventInPreparation` ajoute, modifie et retire des articles (`addMenuItem`, `reviseMenuItem`, `removeMenuItem`). Les use cases de la carte passent par `EventRepository.change()` (`EventChanges.kt`), qui relit l'événement, exige qu'il soit en préparation (un `when` exhaustif sur les états) et le sauve.
 - Objets valeur : `EventId`, `EventName`, `EventDate`, `CashFloat`, `Money`, `VolunteerAccessCode`, `MenuItemId`, `MenuItemName`, `Price`, `Category`, `MenuItem`. Ceux qui ont une règle se créent par `create()`, qui renvoie un `Either`, et se relisent par `hydrate()`. Une règle ArchUnit réserve `hydrate()` au domaine et à `infrastructure.persistence`.
 - `Menu` : objet valeur qui garde les articles par `MenuItemId` dans l'ordre d'ajout ; il refuse un nom déjà pris (`MenuItemName.isSameNameAs`, sans tenir compte de la casse) et un article inconnu. Une modification garde la place de l'article.
 - Erreurs métier : `EventPreparationError`, `EventLookupError` et `MenuError` (`domain.error`) ; `EventNotFound` est à la fois une `EventLookupError` et une `MenuError`.
@@ -23,8 +23,6 @@ Préparation et Encaissement sont deux contextes métier qui partagent l'agréga
 | `AddAMenuItem` (écriture) | `EventRepository` | `Either<NonEmptyList<MenuError>, MenuItemId>`, erreurs de saisie accumulées |
 | `ReviseAMenuItem` (écriture) | `EventRepository` | `Either<NonEmptyList<MenuError>, Unit>`, erreurs de saisie accumulées |
 | `RemoveAMenuItem` (écriture) | `EventRepository` | `Either<MenuError, Unit>` |
-| `MarkAMenuItemSoldOut` (écriture) | `EventRepository` | `Either<MenuError, Unit>` |
-| `PutAMenuItemBackOnSale` (écriture) | `EventRepository` | `Either<MenuError, Unit>` |
 
 Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les déclare comme beans. Les use cases de la carte relisent l'événement entier, appellent l'agrégat puis le sauvent entier : il n'y a pas de repository pour un article seul.
 
@@ -42,8 +40,8 @@ Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les d�
 
 | Table | Colonnes |
 |---|---|
-| `event` | `id` (UUID), `name` (80 caractères), `date`, `cash_float_cents` (≥ 0), `volunteer_access_code` (en clair, 6 caractères au plus), `status` (`IN_PREPARATION`, `OPEN` ou `CLOSED`) |
-| `menu_item` | `id` (UUID), `event_id` (vers `event`), `position` (ordre d'ajout), `name` (40 caractères), `category` (`DRINK` ou `FOOD`), `price_cents` (> 0), `served_in_cup`, `sold_out` (faux par défaut) ; index unique `menu_item_event_name_key` sur `(event_id, lower(name))` |
+| `event` | `id` (UUID), `name` (80 caractères), `date`, `cash_float_cents` (≥ 0), `volunteer_access_code` (en clair, 6 caractères au plus), `status` (`IN_PREPARATION`), `version` (verrouillage optimiste) |
+| `menu_item` | `id` (UUID), `event_id` (vers `event`), `position` (ordre d'ajout), `name` (40 caractères), `category` (`DRINK` ou `FOOD`), `price_cents` (> 0), `served_in_cup` ; index unique `menu_item_event_name_key` sur `(event_id, lower(name))` |
 
 ## Front (`frontend/src`)
 
@@ -55,4 +53,4 @@ Les use cases ne portent pas d'annotation Spring : `UseCaseConfiguration` les d�
 
 Les pages `/admin` passent par `RequireOrganizer`, qui renvoie vers la connexion sans session et ramène ensuite à la page demandée. Le fond de caisse saisi en euros (« 150,50 ») est converti en centimes avant l'envoi (`parseEurosToCents`) ; c'est la seule vérification du front, de format (« Montant invalide »).
 
-La carte (`frontend/src/menu`) se compose dans `MenuSection` : formulaire d'ajout et de modification `MenuItemForm`, ligne d'article `MenuItemRow` (modification dans la ligne, retrait après confirmation). Après chaque écriture, la page relit l'événement auprès de l'API plutôt que de calculer la carte elle-même. `menuRefusals.ts` traduit les codes d'erreur en messages sous les champs. Le prix suit la même conversion que le fond de caisse ; `formatCentsForInput` le réécrit (« 2,50 ») pour la modification. Hors préparation, la carte est en lecture seule et marque les articles en rupture.
+La carte (`frontend/src/menu`) se compose dans `MenuSection` : formulaire d'ajout et de modification `MenuItemForm`, ligne d'article `MenuItemRow` (modification dans la ligne, retrait après confirmation). Après chaque écriture, la page relit l'événement auprès de l'API plutôt que de calculer la carte elle-même. `menuRefusals.ts` traduit les codes d'erreur en messages sous les champs. Le prix suit la même conversion que le fond de caisse ; `formatCentsForInput` le réécrit (« 2,50 ») pour la modification.

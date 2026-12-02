@@ -17,8 +17,6 @@ data class Menu private constructor(
 ) {
     fun isEmpty(): Boolean = items.isEmpty()
 
-    operator fun contains(id: MenuItemId): Boolean = id in items
-
     fun add(
         id: MenuItemId,
         item: MenuItem,

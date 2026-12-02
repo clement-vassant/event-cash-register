@@ -23,38 +23,4 @@ object EventFixtures {
             menu = menu,
             version = version,
         )
-
-    // No use case opens the bar before UC4: an open event can only be rebuilt as if reloaded.
-    fun villageFairOpen(
-        id: EventId = EventId(UUID.randomUUID()),
-        menu: Menu,
-        soldOut: Set<MenuItemId> = emptySet(),
-        version: Long = 0,
-    ): OpenEvent =
-        OpenEvent.hydrate(
-            id = id,
-            name = EventName.hydrate("Village fair"),
-            date = EventDate(LocalDate.of(2027, 6, 14)),
-            cashFloat = CashFloat.hydrate(Money.ofCents(15_000)),
-            accessCode = VolunteerAccessCode.hydrate("4821"),
-            menu = menu,
-            soldOut = soldOut,
-            version = version,
-        )
-
-    // No use case closes the bar before UC10: a closed event can only be rebuilt as if reloaded.
-    fun villageFairClosed(
-        id: EventId = EventId(UUID.randomUUID()),
-        menu: Menu,
-        version: Long = 0,
-    ): ClosedEvent =
-        ClosedEvent.hydrate(
-            id = id,
-            name = EventName.hydrate("Village fair"),
-            date = EventDate(LocalDate.of(2027, 6, 14)),
-            cashFloat = CashFloat.hydrate(Money.ofCents(15_000)),
-            accessCode = VolunteerAccessCode.hydrate("4821"),
-            menu = menu,
-            version = version,
-        )
 }

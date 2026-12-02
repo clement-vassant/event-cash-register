@@ -6,7 +6,6 @@ import arrow.core.right
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
-import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
@@ -17,7 +16,6 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.MenuItemName
-import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
@@ -29,8 +27,6 @@ import org.jooq.DSLContext
 import org.springframework.stereotype.Component
 
 internal const val IN_PREPARATION = "IN_PREPARATION"
-internal const val OPEN = "OPEN"
-internal const val CLOSED = "CLOSED"
 
 // The event is saved whole, menu included: there is no repository for a menu item on its own.
 @Component
@@ -107,13 +103,10 @@ class JooqEventRepository(
                     IN_PREPARATION,
                     version,
                 )
-            is OpenEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, OPEN, version)
-            is ClosedEvent -> EventRecord(id.value, name.value, date.value, cashFloat.amount.cents, accessCode.value, CLOSED, version)
         }
 
-    private fun Event.menuItemRecords(): List<MenuItemRecord> {
-        val soldOut = (this as? OpenEvent)?.soldOut.orEmpty()
-        return menu.items.entries.mapIndexed { position, (itemId, item) ->
+    private fun Event.menuItemRecords(): List<MenuItemRecord> =
+        menu.items.entries.mapIndexed { position, (itemId, item) ->
             MenuItemRecord().apply {
                 this.id = itemId.value
                 this.eventId = this@menuItemRecords.id.value
@@ -122,10 +115,8 @@ class JooqEventRepository(
                 this.category = item.category.name
                 this.priceCents = item.price.amount.cents
                 this.servedInCup = item.servedInCup
-                this.soldOut = itemId in soldOut
             }
         }
-    }
 
     private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
         val id = EventId(id!!)
@@ -137,11 +128,6 @@ class JooqEventRepository(
         val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
         return when (status) {
             IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu, version)
-            OPEN -> {
-                val soldOut = items.filter { it.soldOut!! }.map { MenuItemId(it.id!!) }.toSet()
-                OpenEvent.hydrate(id, name, date, cashFloat, accessCode, menu, soldOut, version)
-            }
-            CLOSED -> ClosedEvent.hydrate(id, name, date, cashFloat, accessCode, menu, version)
             else -> error("Unknown event status $status for event $id")
         }
     }

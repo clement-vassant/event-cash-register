@@ -5,16 +5,20 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.MenuError
-import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
 
 // Every change of an event follows the same steps: find it, let the domain change it, save it.
 internal fun EventRepository.change(
     id: EventId,
-    change: (Event) -> Either<MenuError, Event>,
+    change: (EventInPreparation) -> Either<MenuError, EventInPreparation>,
 ): Either<MenuError, Unit> =
     either {
-        val event = ensureNotNull(findBy(id)) { EventNotFound }
-        save(change(event).bind()).bind()
+        val changed =
+            // Exhaustive on purpose: each new state of the event will have to say whether its menu can still change.
+            when (val event = ensureNotNull(findBy(id)) { EventNotFound }) {
+                is EventInPreparation -> change(event).bind()
+            }
+        save(changed).bind()
     }

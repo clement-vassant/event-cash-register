@@ -28,7 +28,6 @@ class JooqEventQueryService(
                         category = item.category!!,
                         priceCents = item.priceCents!!,
                         servedInCup = item.servedInCup!!,
-                        soldOut = item.soldOut!!,
                     )
                 }
         return EventView(

@@ -5,12 +5,9 @@ import arrow.core.NonEmptyList
 import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.AddAMenuItemRequest
-import com.massbath.eventcashregister.application.preparation.MarkAMenuItemSoldOut
-import com.massbath.eventcashregister.application.preparation.PutAMenuItemBackOnSale
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
-import com.massbath.eventcashregister.domain.error.BarNotOpen
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
@@ -19,7 +16,6 @@ import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
-import com.massbath.eventcashregister.domain.error.MenuNoLongerRevisable
 import com.massbath.eventcashregister.domain.event.Category
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -54,8 +50,6 @@ class MenuController(
     private val addAMenuItem: AddAMenuItem,
     private val reviseAMenuItem: ReviseAMenuItem,
     private val removeAMenuItem: RemoveAMenuItem,
-    private val markAMenuItemSoldOut: MarkAMenuItemSoldOut,
-    private val putAMenuItemBackOnSale: PutAMenuItemBackOnSale,
 ) {
     @PostMapping
     fun add(
@@ -87,18 +81,6 @@ class MenuController(
         @PathVariable itemId: UUID,
     ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
 
-    @PutMapping("/{itemId}/sold-out")
-    fun markSoldOut(
-        @PathVariable eventId: UUID,
-        @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = markAMenuItemSoldOut(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
-
-    @DeleteMapping("/{itemId}/sold-out")
-    fun putBackOnSale(
-        @PathVariable eventId: UUID,
-        @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = putAMenuItemBackOnSale(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal()
-
     private fun Either<NonEmptyList<MenuError>, Unit>.noContentOrRefusal(): ResponseEntity<Any> =
         fold(ifLeft = ::refusal, ifRight = { ResponseEntity.noContent().build() })
 
@@ -110,7 +92,7 @@ class MenuController(
         when (this) {
             EmptyMenuItemName, MenuItemNameTooLong, InvalidPrice -> HttpStatus.BAD_REQUEST
             EventNotFound, MenuItemNotFound -> HttpStatus.NOT_FOUND
-            MenuItemNameAlreadyTaken, MenuNoLongerRevisable, BarNotOpen, EventChangedMeanwhile -> HttpStatus.CONFLICT
+            MenuItemNameAlreadyTaken, EventChangedMeanwhile -> HttpStatus.CONFLICT
         }
 
     private fun MenuError.code(): String =
@@ -121,8 +103,6 @@ class MenuController(
             EventNotFound -> "EVENT_NOT_FOUND"
             MenuItemNotFound -> "MENU_ITEM_NOT_FOUND"
             MenuItemNameAlreadyTaken -> "MENU_ITEM_NAME_ALREADY_TAKEN"
-            MenuNoLongerRevisable -> "MENU_NO_LONGER_REVISABLE"
-            BarNotOpen -> "BAR_NOT_OPEN"
             EventChangedMeanwhile -> "EVENT_CHANGED_MEANWHILE"
         }
 }

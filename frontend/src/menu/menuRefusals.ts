@@ -13,7 +13,6 @@ const FIELD_REFUSALS: Record<string, { field: MenuItemField; message: string }> 
 
 export type MenuWriteRefusal =
   | { kind: 'fields'; errors: MenuItemFieldErrors }
-  | { kind: 'noLongerRevisable' }
   | { kind: 'changedMeanwhile' }
   | { kind: 'itemGone' }
   | { kind: 'eventGone' }
@@ -29,7 +28,6 @@ export function refusalOf(response: ApiResponse): MenuWriteRefusal {
   if (response.status === 401) return { kind: 'sessionExpired' }
   const codes = codesOf(response.body)
   if (codes === null || codes.length === 0) return { kind: 'serverUnreachable' }
-  if (response.status === 409 && codes.includes('MENU_NO_LONGER_REVISABLE')) return { kind: 'noLongerRevisable' }
   if (response.status === 409 && codes.includes('EVENT_CHANGED_MEANWHILE')) return { kind: 'changedMeanwhile' }
   if (response.status === 404 && codes.includes('MENU_ITEM_NOT_FOUND')) return { kind: 'itemGone' }
   if (response.status === 404 && codes.includes('EVENT_NOT_FOUND')) return { kind: 'eventGone' }

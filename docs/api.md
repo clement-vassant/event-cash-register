@@ -38,11 +38,11 @@ La protection CSRF suit le mode « SPA » de Spring Security : le back pose le c
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
- "menu": [{"id": "<uuid>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true, "soldOut": false}]}
+ "menu": [{"id": "<uuid>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}]}
 ```
 
-- `status` vaut `IN_PREPARATION`, `OPEN` ou `CLOSED`.
-- `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD` ; `soldOut` n'est vrai que buvette ouverte.
+- `status` vaut `IN_PREPARATION`.
+- `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
 - 404 « Event not found » pour un identifiant inconnu.
 
 ## Carte
@@ -55,8 +55,6 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Un refus re
 | `MENU_ITEM_NAME_TOO_LONG` | 400 | nom de plus de 40 caractères |
 | `INVALID_PRICE` | 400 | prix nul ou négatif |
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | un autre article de la carte porte ce nom, sans tenir compte de la casse |
-| `MENU_NO_LONGER_REVISABLE` | 409 | ajout, modification ou retrait alors que l'événement n'est plus en préparation |
-| `BAR_NOT_OPEN` | 409 | rupture ou remise en vente alors que la buvette n'est pas ouverte |
 | `EVENT_CHANGED_MEANWHILE` | 409 | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 | `EVENT_NOT_FOUND` | 404 | événement inconnu |
 | `MENU_ITEM_NOT_FOUND` | 404 | article inconnu sur la carte de cet événement |
@@ -82,14 +80,4 @@ Même corps que l'ajout : la modification remplace tout l'article, qui garde son
 ### `DELETE /api/events/{eventId}/menu/items/{itemId}` : retirer un article
 
 - 204.
-- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `MENU_NO_LONGER_REVISABLE`.
-
-### `PUT /api/events/{eventId}/menu/items/{itemId}/sold-out` : marquer un article en rupture
-
-- 204, y compris pour un article déjà en rupture.
-- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `BAR_NOT_OPEN`.
-
-### `DELETE /api/events/{eventId}/menu/items/{itemId}/sold-out` : remettre un article en vente
-
-- 204, y compris pour un article déjà en vente.
-- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `BAR_NOT_OPEN`.
+- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `EVENT_CHANGED_MEANWHILE`.

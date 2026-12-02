@@ -10,7 +10,7 @@ export type EventView = {
   menu: MenuItemView[]
 }
 
-export type EventStatus = 'IN_PREPARATION' | 'OPEN' | 'CLOSED'
+export type EventStatus = 'IN_PREPARATION'
 
 export type Category = 'DRINK' | 'FOOD'
 
@@ -20,7 +20,6 @@ export type MenuItemView = {
   category: Category
   priceCents: number
   servedInCup: boolean
-  soldOut: boolean
 }
 
 export type MenuItemBody = {

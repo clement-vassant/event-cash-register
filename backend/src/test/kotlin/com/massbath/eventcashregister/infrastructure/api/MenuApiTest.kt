@@ -1,16 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
-import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
-import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
-import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
-import com.massbath.eventcashregister.domain.event.MenuItemId
 import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
-import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.mock.web.MockHttpSession
 import org.springframework.test.json.JsonCompareMode
@@ -24,10 +16,6 @@ import tools.jackson.databind.json.JsonMapper
 private const val UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 
 class MenuApiTest : ApiTest() {
-    // No endpoint opens or closes the bar before UC4 and UC10: those events are stored directly.
-    @Autowired
-    private lateinit var events: EventRepository
-
     private val villageFair =
         """{"name": "Village fair", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}"""
 
@@ -102,26 +90,6 @@ class MenuApiTest : ApiTest() {
             session?.let { this.session = it }
         }
 
-    private fun markAMenuItemSoldOut(
-        eventId: String,
-        itemId: String,
-        session: MockHttpSession? = null,
-    ): ResultActionsDsl =
-        mockMvc.put("/api/events/$eventId/menu/items/$itemId/sold-out") {
-            with(xsrfToken())
-            session?.let { this.session = it }
-        }
-
-    private fun putAMenuItemBackOnSale(
-        eventId: String,
-        itemId: String,
-        session: MockHttpSession? = null,
-    ): ResultActionsDsl =
-        mockMvc.delete("/api/events/$eventId/menu/items/$itemId/sold-out") {
-            with(xsrfToken())
-            session?.let { this.session = it }
-        }
-
     private fun menuOf(
         eventId: String,
         organizer: MockHttpSession,
@@ -154,7 +122,7 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
-        fun `should show the added item on the event page, on sale`() {
+        fun `should show the added item on the event page`() {
             // Given
             val organizer = logInAsOrganizer()
             val eventId = givenAnEventInPreparation(organizer)
@@ -169,14 +137,14 @@ class MenuApiTest : ApiTest() {
                     json(
                         """
                         {"menu": [
-                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true, "soldOut": false}
+                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}
                         ]}
                         """,
                         JsonCompareMode.LENIENT,
                     )
                 }
                 jsonPath("$.menu.length()") { value(1) }
-                jsonPath("$.menu[0].length()") { value(6) }
+                jsonPath("$.menu[0].length()") { value(5) }
             }
         }
 
@@ -231,22 +199,6 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
-        fun `should refuse to add an item once the bar is open with its error code`() {
-            val organizer = logInAsOrganizer()
-            val event = villageFairOpen(menu = menuOf(MenuItemId.generate() to coffee)).also(events::save)
-
-            addAMenuItem(event.id.value.toString(), item(), organizer).andExpectErrors(409, "MENU_NO_LONGER_REVISABLE")
-        }
-
-        @Test
-        fun `should refuse to add an item once the bar is closed with its error code`() {
-            val organizer = logInAsOrganizer()
-            val event = villageFairClosed(menu = menuOf(MenuItemId.generate() to coffee)).also(events::save)
-
-            addAMenuItem(event.id.value.toString(), item(), organizer).andExpectErrors(409, "MENU_NO_LONGER_REVISABLE")
-        }
-
-        @Test
         fun `should refuse to add an item to an unknown event`() {
             addAMenuItem(UNKNOWN_ID, item(), logInAsOrganizer()).andExpectErrors(404, "EVENT_NOT_FOUND")
         }
@@ -276,7 +228,7 @@ class MenuApiTest : ApiTest() {
                     json(
                         """
                         {"menu": [
-                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 250, "servedInCup": true, "soldOut": false}
+                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 250, "servedInCup": true}
                         ]}
                         """,
                         JsonCompareMode.LENIENT,
@@ -320,16 +272,6 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
-        fun `should lock prices once the bar is open`() {
-            val organizer = logInAsOrganizer()
-            val coffeeId = MenuItemId.generate()
-            val event = villageFairOpen(menu = menuOf(coffeeId to coffee)).also(events::save)
-
-            reviseAMenuItem(event.id.value.toString(), coffeeId.value.toString(), item(name = "Coffee", priceCents = 200), organizer)
-                .andExpectErrors(409, "MENU_NO_LONGER_REVISABLE")
-        }
-
-        @Test
         fun `should refuse to revise an item without an organizer session`() {
             reviseAMenuItem(UNKNOWN_ID, UNKNOWN_ID, item()).andExpect { status { isUnauthorized() } }
         }
@@ -365,119 +307,8 @@ class MenuApiTest : ApiTest() {
         }
 
         @Test
-        fun `should refuse to remove an item once the bar is open with its error code`() {
-            val organizer = logInAsOrganizer()
-            val coffeeId = MenuItemId.generate()
-            val event = villageFairOpen(menu = menuOf(coffeeId to coffee)).also(events::save)
-
-            removeAMenuItem(event.id.value.toString(), coffeeId.value.toString(), organizer)
-                .andExpectErrors(409, "MENU_NO_LONGER_REVISABLE")
-        }
-
-        @Test
         fun `should refuse to remove an item without an organizer session`() {
             removeAMenuItem(UNKNOWN_ID, UNKNOWN_ID).andExpect { status { isUnauthorized() } }
-        }
-    }
-
-    @Nested
-    inner class SoldOutEndpoint {
-        @Test
-        fun `should show a sold out item on the event page`() {
-            // Given
-            val organizer = logInAsOrganizer()
-            val coffeeId = MenuItemId.generate()
-            val crepeId = MenuItemId.generate()
-            val event = villageFairOpen(menu = menuOf(coffeeId to coffee, crepeId to crepe)).also(events::save)
-            val eventId = event.id.value.toString()
-
-            // When
-            markAMenuItemSoldOut(eventId, crepeId.value.toString(), organizer).andExpect { status { isNoContent() } }
-
-            // Then
-            menuOf(eventId, organizer).andExpect {
-                content {
-                    json(
-                        """
-                        {"status": "OPEN", "menu": [
-                          {"id": "${coffeeId.value}", "name": "Coffee", "category": "DRINK", "priceCents": 150, "servedInCup": false, "soldOut": false},
-                          {"id": "${crepeId.value}", "name": "Crêpe", "category": "FOOD", "priceCents": 300, "servedInCup": false, "soldOut": true}
-                        ]}
-                        """,
-                        JsonCompareMode.LENIENT,
-                    )
-                }
-                jsonPath("$.menu.length()") { value(2) }
-            }
-        }
-
-        @Test
-        fun `should put a sold out item back on sale`() {
-            // Given
-            val organizer = logInAsOrganizer()
-            val crepeId = MenuItemId.generate()
-            val event = villageFairOpen(menu = menuOf(crepeId to crepe), soldOut = setOf(crepeId)).also(events::save)
-            val eventId = event.id.value.toString()
-
-            // When
-            putAMenuItemBackOnSale(eventId, crepeId.value.toString(), organizer).andExpect { status { isNoContent() } }
-
-            // Then
-            menuOf(eventId, organizer).andExpect {
-                jsonPath("$.menu[0].soldOut") { value(false) }
-                jsonPath("$.menu[0].priceCents") { value(300) }
-            }
-        }
-
-        @Test
-        fun `should accept marking a sold out item sold out again`() {
-            val organizer = logInAsOrganizer()
-            val crepeId = MenuItemId.generate()
-            val event = villageFairOpen(menu = menuOf(crepeId to crepe), soldOut = setOf(crepeId)).also(events::save)
-
-            markAMenuItemSoldOut(event.id.value.toString(), crepeId.value.toString(), organizer)
-                .andExpect { status { isNoContent() } }
-        }
-
-        @Test
-        fun `should refuse to mark an item sold out before the bar opens with its error code`() {
-            val organizer = logInAsOrganizer()
-            val eventId = givenAnEventInPreparation(organizer)
-            val itemId = givenAnItem(eventId, organizer)
-
-            markAMenuItemSoldOut(eventId, itemId, organizer).andExpectErrors(409, "BAR_NOT_OPEN")
-        }
-
-        @Test
-        fun `should refuse to put an item back on sale before the bar opens with its error code`() {
-            val organizer = logInAsOrganizer()
-            val eventId = givenAnEventInPreparation(organizer)
-            val itemId = givenAnItem(eventId, organizer)
-
-            putAMenuItemBackOnSale(eventId, itemId, organizer).andExpectErrors(409, "BAR_NOT_OPEN")
-        }
-
-        @Test
-        fun `should refuse to mark an unknown item sold out with its error code`() {
-            val organizer = logInAsOrganizer()
-            val event = villageFairOpen(menu = menuOf(MenuItemId.generate() to crepe)).also(events::save)
-
-            markAMenuItemSoldOut(event.id.value.toString(), UNKNOWN_ID, organizer).andExpectErrors(404, "MENU_ITEM_NOT_FOUND")
-        }
-
-        @Test
-        fun `should refuse to mark an item sold out on an unknown event with its error code`() {
-            markAMenuItemSoldOut(UNKNOWN_ID, UNKNOWN_ID, logInAsOrganizer()).andExpectErrors(404, "EVENT_NOT_FOUND")
-        }
-
-        @Test
-        fun `should refuse to mark an item sold out without an organizer session`() {
-            markAMenuItemSoldOut(UNKNOWN_ID, UNKNOWN_ID).andExpect { status { isUnauthorized() } }
-        }
-
-        @Test
-        fun `should refuse to put an item back on sale without an organizer session`() {
-            putAMenuItemBackOnSale(UNKNOWN_ID, UNKNOWN_ID).andExpect { status { isUnauthorized() } }
         }
     }
 

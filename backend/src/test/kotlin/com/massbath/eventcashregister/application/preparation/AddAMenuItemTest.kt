@@ -8,11 +8,8 @@ import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
-import com.massbath.eventcashregister.domain.error.MenuNoLongerRevisable
 import com.massbath.eventcashregister.domain.event.Category
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.Menu
@@ -22,7 +19,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.event.addMenuItem
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.shouldBeLeft
@@ -59,7 +55,7 @@ class AddAMenuItemTest {
         // When
         val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200, servedInCup = true)).shouldBeRight()
 
-        // Then an event in preparation has no sold out item: the added item is on sale
+        // Then
         assertThat(menuOf(event.id).items)
             .containsExactly(entry(itemId, menuItem("Lemonade 25 cl", Category.DRINK, priceCents = 200, servedInCup = true)))
     }
@@ -270,37 +266,14 @@ class AddAMenuItemTest {
         }
     }
 
-    @Nested
-    inner class EventStates {
-        @Test
-        fun `should refuse to add an item once the bar is open`() {
-            val event = villageFairOpen(menu = menuOf(colaId to cola)).also(events::save)
+    @Test
+    fun `should refuse to add an item to an unknown event`() {
+        val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-            val result = addAMenuItem(addLemonade(event.id))
+        val result = addAMenuItem(addLemonade(unknownEventId))
 
-            result shouldBeLeft nonEmptyListOf(MenuNoLongerRevisable)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
-        }
-
-        @Test
-        fun `should refuse to add an item once the bar is closed`() {
-            val event = villageFairClosed(menu = menuOf(colaId to cola)).also(events::save)
-
-            val result = addAMenuItem(addLemonade(event.id))
-
-            result shouldBeLeft nonEmptyListOf(MenuNoLongerRevisable)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
-        }
-
-        @Test
-        fun `should refuse to add an item to an unknown event`() {
-            val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
-
-            val result = addAMenuItem(addLemonade(unknownEventId))
-
-            result shouldBeLeft nonEmptyListOf(EventNotFound)
-            assertThat(events.all()).isEmpty()
-        }
+        result shouldBeLeft nonEmptyListOf(EventNotFound)
+        assertThat(events.all()).isEmpty()
     }
 
     @Test
@@ -309,7 +282,7 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
         val crepeId = MenuItemId.generate()
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> read.addMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addMenuItem(crepeId, crepe).getOrNull()!! }
 
         // When
         val result = AddAMenuItem(changedMeanwhile)(addLemonade(event.id))

@@ -129,8 +129,4 @@ test.describe('ComposeTheMenu', () => {
     await organizer.noLongerSeesTheMenuItem('Limonade 25 cl');
     await captureEvidence(page, 'then after reloading the menu still shows Café crème and Crêpe sucre/beurre, without the lemonade');
   });
-
-  test.fixme('A2.4 organizer marks an item sold out during service', async () => {
-    // Pending: needs UC4 (open the stand) and the sales screen, neither built yet. See e2e/coverage.md.
-  });
 });

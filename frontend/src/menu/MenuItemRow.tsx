@@ -9,8 +9,6 @@ export type RowMode = 'idle' | 'revising' | 'confirmingRemoval'
 
 type Props = {
   item: MenuItemView
-  editable: boolean
-  showSoldOut: boolean
   mode: RowMode
   onRevise: () => void
   onAskToRemove: () => void
@@ -21,8 +19,6 @@ type Props = {
 
 export function MenuItemRow({
   item,
-  editable,
-  showSoldOut,
   mode,
   onRevise,
   onAskToRemove,
@@ -71,18 +67,15 @@ export function MenuItemRow({
       <div className="menu-item-tags">
         <span>{CATEGORY_LABELS[item.category]}</span>
         {item.servedInCup && <span className="tag tag--cup">Gobelet</span>}
-        {showSoldOut && item.soldOut && <span className="tag tag--sold-out">En rupture</span>}
       </div>
-      {editable && (
-        <div className="menu-item-actions">
-          <button type="button" className="secondary" data-focus={`edit-${item.id}`} onClick={onRevise}>
-            Modifier<span className="visually-hidden"> {item.name}</span>
-          </button>
-          <button type="button" className="secondary" data-focus={`remove-${item.id}`} onClick={onAskToRemove}>
-            Retirer<span className="visually-hidden"> {item.name}</span>
-          </button>
-        </div>
-      )}
+      <div className="menu-item-actions">
+        <button type="button" className="secondary" data-focus={`edit-${item.id}`} onClick={onRevise}>
+          Modifier<span className="visually-hidden"> {item.name}</span>
+        </button>
+        <button type="button" className="secondary" data-focus={`remove-${item.id}`} onClick={onAskToRemove}>
+          Retirer<span className="visually-hidden"> {item.name}</span>
+        </button>
+      </div>
     </li>
   )
 }

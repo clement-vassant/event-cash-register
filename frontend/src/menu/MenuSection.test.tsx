@@ -52,7 +52,6 @@ const itemsPath = menuItemsPath(villageFair.id)
 
 const EMPTY_MENU = "Aucun article sur la carte pour l'instant."
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
-const NO_LONGER_REVISABLE = "La carte n'est plus modifiable : la buvette n'est plus en préparation."
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
@@ -86,8 +85,8 @@ const coffee = menuItem({
   servedInCup: false,
 })
 
-function villageFairWith(menu: EventView['menu'], status: EventView['status'] = 'IN_PREPARATION'): EventView {
-  return { ...villageFair, status, menu }
+function villageFairWith(menu: EventView['menu']): EventView {
+  return { ...villageFair, menu }
 }
 
 function eventReads() {
@@ -145,41 +144,6 @@ describe('Menu of the event page', () => {
 
       expect(editButton('Lemonade 25 cl')).toBeInTheDocument()
       expect(removeButton('Lemonade 25 cl')).toBeInTheDocument()
-    })
-
-    it('shows the menu read only once the bar is open', async () => {
-      server.use(eventFound(villageFairWith([coffee, { ...crepe, soldOut: true }], 'OPEN')))
-      renderAppAt(eventPage)
-
-      await findMenuRegion()
-
-      expect(screen.getByText('Buvette ouverte')).toBeInTheDocument()
-      expect(screen.queryByRole('form', { name: 'Ajouter un article' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument()
-    })
-
-    it('marks a sold out item once the bar is open', async () => {
-      server.use(eventFound(villageFairWith([coffee, { ...crepe, soldOut: true }], 'OPEN')))
-      renderAppAt(eventPage)
-
-      await findMenuRegion()
-
-      const [coffeeRow, crepeRow] = menuItems()
-      expect(crepeRow).toHaveTextContent('En rupture')
-      expect(coffeeRow).not.toHaveTextContent('En rupture')
-    })
-
-    it('shows the menu read only once the bar is closed', async () => {
-      server.use(eventFound(villageFairWith([coffee, crepe], 'CLOSED')))
-      renderAppAt(eventPage)
-
-      await findMenuRegion()
-
-      expect(screen.getByText('Buvette clôturée')).toBeInTheDocument()
-      expect(menuItems()).toHaveLength(2)
-      expect(screen.queryByRole('form', { name: 'Ajouter un article' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument()
     })
   })
 
@@ -804,44 +768,19 @@ describe('Menu of the event page', () => {
       [
         'adding an item',
         (user) => addMenuItem(user, { name: 'Coffee' }),
-        () => menuItemAddRefused(409, ['MENU_NO_LONGER_REVISABLE']),
+        () => menuItemAddRefused(409, ['EVENT_CHANGED_MEANWHILE']),
       ],
       [
         'revising an item',
         (user) => reviseMenuItem(user, 'Lemonade 25 cl', { price: '2,50' }),
-        () => menuItemRevisionRefused(LEMONADE_ID, 409, ['MENU_NO_LONGER_REVISABLE']),
+        () => menuItemRevisionRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE']),
       ],
       [
         'removing an item',
         (user) => removeMenuItem(user, 'Lemonade 25 cl'),
-        () => menuItemRemovalRefused(LEMONADE_ID, 409, ['MENU_NO_LONGER_REVISABLE']),
+        () => menuItemRemovalRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE']),
       ],
     ]
-
-    it.each(writes)('tells the organizer the menu can no longer be changed when %s', async (_, write, refusal) => {
-      server.use(...eventWithMenu(villageFairWith([lemonade])))
-      const { user } = renderAppAt(eventPage)
-      await findMenuRegion()
-      server.use(refusal(), eventFound(villageFairWith([lemonade], 'OPEN')))
-
-      await write(user)
-
-      expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(NO_LONGER_REVISABLE)
-    })
-
-    it('shows the menu read only once the API says it can no longer be changed', async () => {
-      server.use(...eventWithMenu(villageFairWith([lemonade])))
-      const { user } = renderAppAt(eventPage)
-      await findMenuRegion()
-      server.use(menuItemAddRefused(409, ['MENU_NO_LONGER_REVISABLE']), eventFound(villageFairWith([lemonade], 'OPEN')))
-
-      await addMenuItem(user, { name: 'Coffee' })
-
-      expect(await screen.findByText('Buvette ouverte')).toBeInTheDocument()
-      expect(screen.queryByRole('form', { name: 'Ajouter un article' })).not.toBeInTheDocument()
-      expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument()
-      await waitFor(() => expect(menuTitle()).toHaveFocus())
-    })
 
     const itemWrites: [string, (user: UserEvent) => Promise<void>, () => HttpHandler][] = [
       [
@@ -874,19 +813,13 @@ describe('Menu of the event page', () => {
       },
     )
 
-    it.each(writes.map(([name, write]) => [name, write] as const))(
+    it.each(writes)(
       'shows the menu as another organizer left it when %s after their change',
-      async (name, write) => {
+      async (_, write, refusal) => {
         server.use(...eventWithMenu(villageFairWith([lemonade])))
         const { user } = renderAppAt(eventPage)
         await findMenuRegion()
-        const refusal =
-          name === 'adding an item'
-            ? menuItemAddRefused(409, ['EVENT_CHANGED_MEANWHILE'])
-            : name === 'revising an item'
-              ? menuItemRevisionRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE'])
-              : menuItemRemovalRefused(LEMONADE_ID, 409, ['EVENT_CHANGED_MEANWHILE'])
-        server.use(refusal, eventFound(villageFairWith([lemonade, crepe])))
+        server.use(refusal(), eventFound(villageFairWith([lemonade, crepe])))
 
         await write(user)
 

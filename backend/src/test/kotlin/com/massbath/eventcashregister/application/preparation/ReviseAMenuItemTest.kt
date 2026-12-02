@@ -8,11 +8,8 @@ import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
-import com.massbath.eventcashregister.domain.error.MenuNoLongerRevisable
 import com.massbath.eventcashregister.domain.event.Category
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.Menu
@@ -191,35 +188,6 @@ class ReviseAMenuItemTest {
 
             result shouldBeLeft nonEmptyListOf(EventNotFound)
             assertThat(events.all()).isEmpty()
-        }
-    }
-
-    @Nested
-    inner class EventStates {
-        @Test
-        fun `should lock prices once the bar is open`() {
-            // Given
-            val event = villageFairOpen(menu = menuOf(lemonadeId to lemonade)).also(events::save)
-
-            // When
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = 250))
-
-            // Then
-            result shouldBeLeft nonEmptyListOf(MenuNoLongerRevisable)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
-        }
-
-        @Test
-        fun `should refuse any menu change once the bar is closed`() {
-            // Given
-            val event = villageFairClosed(menu = menuOf(lemonadeId to lemonade)).also(events::save)
-
-            // When
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = 250))
-
-            // Then
-            result shouldBeLeft nonEmptyListOf(MenuNoLongerRevisable)
-            assertThat(events.findBy(event.id)).isEqualTo(event)
         }
     }
 }

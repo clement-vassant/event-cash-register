@@ -8,7 +8,6 @@ import { refusalOf } from './menuRefusals'
 
 export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'failed' } | { kind: 'handled' }
 
-const NO_LONGER_REVISABLE = "La carte n'est plus modifiable : la buvette n'est plus en préparation."
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
@@ -29,7 +28,6 @@ export function MenuSection({ event, reload }: Props) {
   const [regionAlert, setRegionAlert] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
   const sectionRef = useRef<HTMLElement>(null)
-  const editable = event.status === 'IN_PREPARATION'
 
   useEffect(() => {
     if (focusTarget !== null) sectionRef.current?.querySelector<HTMLElement>(focusTarget.selector)?.focus()
@@ -68,12 +66,6 @@ export function MenuSection({ event, reload }: Props) {
         return refusal
       case 'sessionExpired':
         sessionExpired()
-        return { kind: 'handledElsewhere' }
-      case 'noLongerRevisable':
-        setOpenRow(null)
-        setRegionAlert(NO_LONGER_REVISABLE)
-        await reloadSafely()
-        focus('#menu-title')
         return { kind: 'handledElsewhere' }
       case 'changedMeanwhile':
         setOpenRow(null)
@@ -170,9 +162,7 @@ export function MenuSection({ event, reload }: Props) {
             <MenuItemRow
               key={item.id}
               item={item}
-              editable={editable}
-              showSoldOut={!editable}
-              mode={editable && openRow?.id === item.id ? openRow.mode : 'idle'}
+              mode={openRow?.id === item.id ? openRow.mode : 'idle'}
               onRevise={() => open(item.id, 'revising')}
               onAskToRemove={() => open(item.id, 'confirmingRemoval')}
               onCancel={(from) => cancel(item.id, from)}
@@ -182,17 +172,15 @@ export function MenuSection({ event, reload }: Props) {
           ))}
         </ul>
       )}
-      {editable && (
-        <MenuItemForm
-          idPrefix="new-item"
-          title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
-          initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
-          submitLabel="Ajouter à la carte"
-          pendingLabel="Ajout…"
-          afterSave="clearNameAndPrice"
-          onSubmit={add}
-        />
-      )}
+      <MenuItemForm
+        idPrefix="new-item"
+        title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
+        initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
+        submitLabel="Ajouter à la carte"
+        pendingLabel="Ajout…"
+        afterSave="clearNameAndPrice"
+        onSubmit={add}
+      />
     </section>
   )
 }

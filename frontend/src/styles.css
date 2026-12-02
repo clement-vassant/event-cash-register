@@ -12,10 +12,6 @@
   --muted-surface: #f9fafb;
   --row-border: #e5e7eb;
   --danger-surface: #fef3f2;
-  --open-text: #14532d;
-  --open-surface: #dcfce7;
-  --closed-text: #374151;
-  --closed-surface: #e5e7eb;
   --cup-text: #1e3a8a;
   font-family: Inter, system-ui, sans-serif;
   color: var(--text);
@@ -174,16 +170,6 @@ button {
   border: 0;
 }
 
-.badge--open {
-  background: var(--open-surface);
-  color: var(--open-text);
-}
-
-.badge--closed {
-  background: var(--closed-surface);
-  color: var(--closed-text);
-}
-
 .menu-items {
   margin: 0 0 16px;
   padding: 0;
@@ -236,11 +222,6 @@ button {
 .tag--cup {
   background: var(--code-surface);
   color: var(--cup-text);
-}
-
-.tag--sold-out {
-  background: var(--badge-surface);
-  color: var(--badge-text);
 }
 
 .menu-item-actions,

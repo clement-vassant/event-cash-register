@@ -3,10 +3,7 @@ package com.massbath.eventcashregister.application.preparation
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.addLemonade
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
-import com.massbath.eventcashregister.domain.error.MenuNoLongerRevisable
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.Menu
@@ -81,26 +78,6 @@ class RemoveAMenuItemTest {
         val result = removeAMenuItem(event.id.value, UUID.randomUUID())
 
         result shouldBeLeft MenuItemNotFound
-        assertThat(events.findBy(event.id)).isEqualTo(event)
-    }
-
-    @Test
-    fun `should refuse to remove an item once the bar is open`() {
-        val event = villageFairOpen(menu = menuOf(lemonadeId to lemonade)).also(events::save)
-
-        val result = removeAMenuItem(event.id.value, lemonadeId.value)
-
-        result shouldBeLeft MenuNoLongerRevisable
-        assertThat(events.findBy(event.id)).isEqualTo(event)
-    }
-
-    @Test
-    fun `should refuse to remove an item once the bar is closed`() {
-        val event = villageFairClosed(menu = menuOf(lemonadeId to lemonade)).also(events::save)
-
-        val result = removeAMenuItem(event.id.value, lemonadeId.value)
-
-        result shouldBeLeft MenuNoLongerRevisable
         assertThat(events.findBy(event.id)).isEqualTo(event)
     }
 

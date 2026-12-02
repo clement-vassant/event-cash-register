@@ -2,10 +2,7 @@ package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Category
-import com.massbath.eventcashregister.domain.event.ClosedEvent
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
-import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairOpen
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
@@ -16,8 +13,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.event.OpenEvent
-import com.massbath.eventcashregister.domain.event.addMenuItem
 import com.massbath.eventcashregister.testing.shouldBeLeft
 import com.massbath.eventcashregister.testing.shouldBeRight
 import org.assertj.core.api.Assertions.assertThat
@@ -77,18 +72,13 @@ interface EventRepositoryContract {
 
     // Map equality ignores order: the order of the menu is checked on its keys.
     private fun menuOrderOf(id: EventId): List<MenuItemId> =
-        when (val event = events.findBy(id)) {
-            is EventInPreparation ->
-                event.menu.items.keys
-                    .toList()
-            is OpenEvent ->
-                event.menu.items.keys
-                    .toList()
-            is ClosedEvent ->
-                event.menu.items.keys
-                    .toList()
-            null -> emptyList()
-        }
+        events
+            .findBy(id)
+            ?.menu
+            ?.items
+            ?.keys
+            .orEmpty()
+            .toList()
 
     @Test
     fun `should reload an event with its menu in order`() {
@@ -210,64 +200,13 @@ interface EventRepositoryContract {
     }
 
     @Test
-    fun `should reload an open event with its sold out items`() {
-        // Given
-        val coffeeId = MenuItemId.generate()
-        val crepeId = MenuItemId.generate()
-        val event = villageFairOpen(menu = menuOf(coffeeId to coffee, crepeId to crepe), soldOut = setOf(crepeId))
-
-        // When
-        events.save(event)
-
-        // Then
-        assertThat(events.findBy(event.id)).isEqualTo(event)
-        assertThat(menuOrderOf(event.id)).containsExactly(coffeeId, crepeId)
-    }
-
-    @Test
-    fun `should reload an item put back on sale`() {
-        val crepeId = MenuItemId.generate()
-        val event = villageFairOpen(menu = menuOf(crepeId to crepe), soldOut = setOf(crepeId))
-        events.save(event)
-        val backOnSale = villageFairOpen(id = event.id, menu = menuOf(crepeId to crepe), soldOut = emptySet(), version = 1)
-
-        events.save(backOnSale)
-
-        assertThat(events.findBy(event.id)).isEqualTo(backOnSale)
-    }
-
-    @Test
-    fun `should reload an event that moved from preparation to open`() {
-        val coffeeId = MenuItemId.generate()
-        val inPreparation = villageFairInPreparation(menu = menuOf(coffeeId to coffee))
-        events.save(inPreparation)
-        val open = villageFairOpen(id = inPreparation.id, menu = menuOf(coffeeId to coffee), version = 1)
-
-        events.save(open)
-
-        assertThat(events.findBy(inPreparation.id)).isEqualTo(open)
-    }
-
-    @Test
-    fun `should reload a closed event`() {
-        val coffeeId = MenuItemId.generate()
-        val crepeId = MenuItemId.generate()
-        val event = villageFairClosed(menu = menuOf(coffeeId to coffee, crepeId to crepe))
-
-        events.save(event)
-
-        assertThat(events.findBy(event.id)).isEqualTo(event)
-        assertThat(menuOrderOf(event.id)).containsExactly(coffeeId, crepeId)
-    }
-
-    @Test
     fun `should refuse to save an event changed since it was read`() {
         // Given two organizers who read the same menu
         val coffeeId = MenuItemId.generate()
         val event = villageFairInPreparation(menu = menuOf(coffeeId to coffee))
         events.save(event)
-        val readByFirst = events.findBy(event.id)!!
-        val readBySecond = events.findBy(event.id)!!
+        val readByFirst = events.findBy(event.id) as EventInPreparation
+        val readBySecond = events.findBy(event.id) as EventInPreparation
         val withLemonade = readByFirst.addMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
         events.save(withLemonade).shouldBeRight()
 

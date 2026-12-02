@@ -5,7 +5,6 @@ import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.event.removeMenuItem
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.util.UUID
 

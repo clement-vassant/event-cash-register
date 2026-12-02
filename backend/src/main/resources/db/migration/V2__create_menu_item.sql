@@ -1,4 +1,4 @@
-ALTER TABLE event ADD CONSTRAINT event_status_check CHECK (status IN ('IN_PREPARATION', 'OPEN', 'CLOSED'));
+ALTER TABLE event ADD CONSTRAINT event_status_check CHECK (status IN ('IN_PREPARATION'));
 
 -- Optimistic locking: each saved change of an event increments its version.
 ALTER TABLE event ADD COLUMN version BIGINT NOT NULL DEFAULT 0;
@@ -10,8 +10,7 @@ CREATE TABLE menu_item (
     name VARCHAR(40) NOT NULL,
     category VARCHAR(10) NOT NULL CHECK (category IN ('DRINK', 'FOOD')),
     price_cents BIGINT NOT NULL CHECK (price_cents > 0),
-    served_in_cup BOOLEAN NOT NULL,
-    sold_out BOOLEAN NOT NULL DEFAULT FALSE
+    served_in_cup BOOLEAN NOT NULL
 );
 
 -- [jooq ignore start]
