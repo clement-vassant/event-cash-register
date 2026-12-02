@@ -6,7 +6,7 @@ on:
   pull_request:
 
 permissions:
-  # contents: write publishes the test book's screenshots and videos to the e2e-evidence branch.
+  # contents: write publishes the test book's videos to the e2e-evidence branch.
   contents: write
   pull-requests: write
 
@@ -58,7 +58,7 @@ jobs:
       # The test book: kept on the e2e-evidence branch (never deleted), so it stays
       # readable on the pull request after the merge, unlike the artifact (30 days).
       # Same-repository pull requests only: a fork gets a read-only token.
-      - name: Install ffmpeg (videos to animated GIFs)
+      - name: Install ffmpeg (videos to animated WebP and MP4)
         if: always() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('e2e/e2e-results.json') != ''
         run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg > /dev/null
 
