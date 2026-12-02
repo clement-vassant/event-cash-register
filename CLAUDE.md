@@ -3,7 +3,7 @@
 App web responsive pour les bénévoles d'une buvette d'événement : encaissement en espèces ou par CB (SumUp, montant saisi à la main), consigne gobelets, puis total de caisse et détail des ventes en fin d'événement.
 Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMolecules, ArchUnit) et `frontend/` (React, TypeScript, Vite, Vitest). Outils et tâches dans `mise.toml`.
 
-Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit. Exception : `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et parcours, chacun avec son test), est en anglais, dans le langage ubiquitaire du code ; seuls les libellés d'écran y restent en français, entre guillemets (« Nouvel événement »).
+Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit. Exception : `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans lien vers les tests), est en anglais, dans le langage ubiquitaire du code ; seuls les libellés d'écran y restent en français, entre guillemets (« Nouvel événement »).
 
 ## Règles de travail
 
