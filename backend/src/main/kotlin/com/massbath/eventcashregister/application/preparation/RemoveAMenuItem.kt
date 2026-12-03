@@ -14,7 +14,7 @@ class RemoveAMenuItem(
         eventId: UUID,
         itemId: UUID,
     ) {
-        val event = events.findInPreparation(EventId(eventId))
+        val event = events.getInPreparation(EventId(eventId))
         val changed = event.removeAMenuItem(MenuItemId(itemId))
         events.save(changed)
     }

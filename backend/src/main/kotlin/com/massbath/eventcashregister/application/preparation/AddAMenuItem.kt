@@ -23,7 +23,7 @@ class AddAMenuItem(
     operator fun invoke(request: AddAMenuItemRequest): MenuItemId {
         val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
         val id = MenuItemId.generate()
-        val event = events.findInPreparation(EventId(request.eventId))
+        val event = events.getInPreparation(EventId(request.eventId))
         val changed = event.addAMenuItem(id, item)
         events.save(changed)
         return id

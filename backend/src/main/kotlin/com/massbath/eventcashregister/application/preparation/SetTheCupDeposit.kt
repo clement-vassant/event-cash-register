@@ -16,7 +16,7 @@ class SetTheCupDeposit(
     private val events: EventRepository,
 ) {
     operator fun invoke(request: SetTheCupDepositRequest) {
-        val event = events.findInPreparation(EventId(request.eventId))
+        val event = events.getInPreparation(EventId(request.eventId))
         val changed = event.setTheCupDeposit(Money.ofCents(request.cupDepositCents))
         events.save(changed)
     }

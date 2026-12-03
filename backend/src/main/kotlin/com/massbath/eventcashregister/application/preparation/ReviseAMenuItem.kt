@@ -24,7 +24,7 @@ class ReviseAMenuItem(
 ) {
     operator fun invoke(request: ReviseAMenuItemRequest) {
         val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
-        val event = events.findInPreparation(EventId(request.eventId))
+        val event = events.getInPreparation(EventId(request.eventId))
         val changed = event.reviseAMenuItem(MenuItemId(request.itemId), item)
         events.save(changed)
     }

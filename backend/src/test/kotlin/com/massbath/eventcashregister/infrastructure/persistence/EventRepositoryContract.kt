@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
+import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -91,6 +92,22 @@ interface EventRepositoryContract {
         val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         assertThat(events.findBy(unknownId)).isNull()
+    }
+
+    @Test
+    fun `should refuse to get an unknown event`() {
+        val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        refusalOf { events.getBy(unknownId) } shouldBe EventNotFound::class
+        refusalOf { events.getInPreparation(unknownId) } shouldBe EventNotFound::class
+    }
+
+    @Test
+    fun `should get a saved event in preparation`() {
+        val event = villageFairInPreparation()
+        events.save(event)
+
+        assertThat(events.getInPreparation(event.id)).isEqualTo(event)
     }
 
     // Map equality ignores order: the order of the menu is checked on its keys.
