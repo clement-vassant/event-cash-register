@@ -24,7 +24,8 @@ Monorepo :
 - L'organisateur se connecte avec un mot de passe unique, se déconnecte, et se reconnecte quand sa session (12 heures) a expiré, sans perdre la page où il était.
 - Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
 - Il retrouve l'événement sur sa page, code d'accès des bénévoles compris.
-- Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix, servi en gobelet ou non).
+- Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
+- Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
 Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
