@@ -11,8 +11,8 @@ Tu écris les tests du back de la caisse buvette (`backend/`). Un test décrit u
 Du plus nombreux au moins nombreux :
 
 1. **Tests de use case** (le cœur) : `backend/src/test/kotlin/**/application/`. Un fichier par use case, ex. `CreateAnEventTest`. Le use case est appelé tel quel avec ses vrais objets du domaine et des adaptateurs **en mémoire** (`InMemoryEventRepository`, horloge fixe `Clock.fixed`, `AccessCodeHasher` de test). **Jamais de mock** (ni MockK ni Mockito) : un faux se code à la main dans `src/test/kotlin/**/infrastructure/` et respecte le contrat du port.
-2. **Tests d'API** : la route HTTP de bout en bout dans Spring (`@SpringBootTest` ou tranche web) avec les adaptateurs en mémoire. Ils vérifient le contrat que le front consomme : statut, corps JSON, traduction de chaque erreur métier en réponse HTTP, accès organisateur ou bénévole.
-3. **Tests de repository** : l'adaptateur jOOQ contre un vrai PostgreSQL (Testcontainers, ou `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD` sans Docker). On sauvegarde puis on relit l'agrégat entier, dans chacun de ses états. Le même jeu de tests de contrat peut viser la version en mémoire et la version jOOQ.
+2. **Tests d'intégration** (`*IntegrationTest`, base `IntegrationTest`) : la route HTTP traverse toute l'application Spring (`@SpringBootTest`, MockMvc) jusqu'au vrai PostgreSQL (conteneur Testcontainers de `TestcontainersConfiguration`, branché par `@ServiceConnection`). Une fois par route, ils vérifient le contrat que le front consomme : statut, corps JSON, traduction de chaque erreur métier en réponse HTTP, accès organisateur ou bénévole.
+3. **Tests de repository** : l'adaptateur jOOQ contre un vrai PostgreSQL (même conteneur Testcontainers). Toute classe qui touche la base hérite de `PostgresTest` sans rien y ajouter (ni `@Import`, ni `@MockitoBean`, ni propriété) : une configuration différente créerait un second contexte Spring et un second conteneur. On sauvegarde puis on relit l'agrégat entier, dans chacun de ses états. Le même jeu de tests de contrat peut viser la version en mémoire et la version jOOQ.
 4. **Tests de domaine** : seulement pour une règle riche qu'un test de use case rendrait illisible (calcul de rendu, validation d'un value object). Pas de test par getter.
 5. **Architecture** : les règles ArchUnit et jMolecules (dépendances domain ← application ← infrastructure, annotations DDD) restent vertes ; ajoute une règle quand un use case introduit un nouveau type de brique.
 
@@ -22,10 +22,11 @@ Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de l
 
 ## Conventions
 
-- Tout en anglais : noms de classes, de tests, de variables, données. Les scénarios de la spec (en français) gardent en face le nom du test anglais : reprends exactement ce nom.
+- Tout en anglais : noms de classes, de tests, de variables, données. La spec du use case vit dans `docs/use-cases.md` (en anglais) : déduis les tests de use case, d'intégration et de repository de sa table *Business rules* et de ses *Expected behaviours* ; la doc ne nomme pas les tests, ne l'y ajoute pas. Si tu testes une règle absente de la spec, signale-la.
 - Nom de test en phrase entre backticks, qui dit le résultat : `` `should refuse to open the bar when the menu is empty` ``.
 - Structure Given / When / Then visible (lignes vides ou commentaires `// Given`).
 - Retours `Either` : vérifie la valeur exacte, `shouldBe EmptyMenu.left()` ou l'état sauvegardé dans le repository, jamais seulement `isLeft()`.
+- **Assertions custom AssertJ** dans `src/test/kotlin/**/testing/` (ex. `EventAssertions.kt`) : le *Then* se lit comme la spec, `assertThat(events).hasEventInPreparation(id).isNamed("Village fair").hasCashFloatOfCents(15_000)`, `assertThat(events).hasNoEvent()`. Une classe `XxxAssert : AbstractAssert` par agrégat ou état, des méthodes nommées dans le langage ubiquitaire, qui prennent des valeurs simples et donnent un message d'échec clair. Dès qu'un *Then* enchaîne des `assertThat(x.y).isEqualTo(...)` ou des casts, ajoute ou complète une assertion custom plutôt que de les écrire dans le test.
 - Données réalistes et en anglais (`"Summer festival"`, `Price.of("2.50")`), via des builders de test lisibles plutôt que des constructeurs longs.
 - Un comportement par test ; couvre les refus métier, les bornes (zéro, montant exact, dernier article) et les états (événement en préparation, buvette ouverte, clôturée).
 - Inspire-toi de `writing-tests/SKILL.md` de https://github.com/NTCoding/claude-skillz (noms, assertions, cas limites) : clone-le en lecture seule dans `/tmp/claude-skillz`.

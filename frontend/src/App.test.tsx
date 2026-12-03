@@ -1,17 +1,27 @@
-import { render, screen, within } from '@testing-library/react'
-import { App } from './App'
-import { AppThemeProvider } from './theme/AppThemeProvider'
+import { screen, within } from '@testing-library/react'
+import { organizerSession } from './test/organizerApi'
+import { currentPath, renderAppAt } from './test/renderApp'
+import { server } from './test/server'
 
-test('shows the application name', () => {
-  render(<App />)
-  expect(screen.getByRole('heading', { name: 'Caisse buvette' })).toBeInTheDocument()
-})
+describe('Routes', () => {
+  it('opens the new event form at the root address', async () => {
+    server.use(...organizerSession({ signedIn: true }))
 
-test('shows the application name in the top app bar', () => {
-  render(
-    <AppThemeProvider>
-      <App />
-    </AppThemeProvider>,
-  )
-  expect(within(screen.getByRole('banner')).getByText('Caisse buvette')).toBeInTheDocument()
+    renderAppAt('/')
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/admin/events/new')
+  })
+
+  it('shows "Page introuvable" for an unknown address', async () => {
+    renderAppAt('/somewhere/else')
+
+    expect(await screen.findByText('Page introuvable')).toBeInTheDocument()
+  })
+
+  it.each(['/admin/login', '/somewhere/else'])('shows the application name in the top app bar at %s', async (address) => {
+    renderAppAt(address)
+
+    expect(within(await screen.findByRole('banner')).getByText('Caisse buvette')).toBeInTheDocument()
+  })
 })

@@ -1,32 +1,34 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.testing.TestClock
 import org.springframework.boot.test.context.SpringBootTest
-import org.springframework.test.context.DynamicPropertyRegistry
-import org.springframework.test.context.DynamicPropertySource
-import org.testcontainers.postgresql.PostgreSQLContainer
+import org.springframework.boot.test.context.TestConfiguration
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import org.springframework.context.annotation.Primary
 
-@SpringBootTest
+const val ORGANIZER_PASSWORD = "summer-festival-2027"
+const val ORGANIZER_TOKEN_SECRET = "fake-organizer-token-secret-for-tests-only"
+
+/**
+ * Starts the whole application on a PostgreSQL container, declared in [TestcontainersConfiguration].
+ * Every test against the database shares this exact configuration, so Spring caches a single
+ * application context, and so starts a single container, for the whole test run.
+ */
+@SpringBootTest(
+    properties = [
+        "organizer.password=$ORGANIZER_PASSWORD",
+        "organizer.token-secret=$ORGANIZER_TOKEN_SECRET",
+    ],
+)
+@AutoConfigureMockMvc
+@Import(TestcontainersConfiguration::class, PostgresTest.FixedClock::class)
 abstract class PostgresTest {
-    companion object {
-        private val externalDatabaseUrl: String? = System.getenv("TEST_DATABASE_URL")
-
-        private val container: PostgreSQLContainer? by lazy {
-            PostgreSQLContainer("postgres:17-alpine").apply { start() }
-        }
-
-        @JvmStatic
-        @DynamicPropertySource
-        fun databaseProperties(registry: DynamicPropertyRegistry) {
-            if (externalDatabaseUrl != null) {
-                registry.add("spring.datasource.url") { externalDatabaseUrl }
-                registry.add("spring.datasource.username") { System.getenv("TEST_DATABASE_USERNAME") }
-                registry.add("spring.datasource.password") { System.getenv("TEST_DATABASE_PASSWORD") }
-            } else {
-                val postgres = requireNotNull(container)
-                registry.add("spring.datasource.url", postgres::getJdbcUrl)
-                registry.add("spring.datasource.username", postgres::getUsername)
-                registry.add("spring.datasource.password", postgres::getPassword)
-            }
-        }
+    @TestConfiguration(proxyBeanMethods = false)
+    class FixedClock {
+        @Bean
+        @Primary
+        fun testClock() = TestClock()
     }
 }

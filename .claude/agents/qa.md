@@ -13,15 +13,12 @@ life of the project.
 
 ## Before you write anything
 
-1. Read `e2e/README.md` (conventions), `e2e/coverage.md` (what is already covered) and the
-   existing specs in `e2e/tests/`.
-2. Read the use case's **e2e acceptance criteria**, the source of truth:
-   `docs/acceptance/<uc>-<use-case-in-kebab-case>.md` (for example
-   `docs/acceptance/uc1-prepare-an-event.md`) and the evidence rules in
-   `docs/acceptance/README.md`. Each file is a table `# | Parcours | Test e2e`: a criterion
-   id (`A1.1`), the journey in French, and the English test name in backticks. If the
-   file is missing or does not match the implemented behaviour, stop and say so: never
-   invent behaviour, never edit the criteria yourself.
+1. Read `e2e/README.md` (conventions) and the existing specs in `e2e/tests/`.
+2. Read the use case's section in `docs/use-cases.md`, the living spec, in English. Its
+   **Expected behaviours** (Given / When / Then in business terms, French screen labels
+   quoted) and **Business rules** say what the implementation must do. The doc does not
+   name tests. If the section is missing or does not match the implemented behaviour,
+   stop and say so: never invent behaviour.
 3. Read the use case tests in `backend/` (use case level, InMemory repositories) to see
    which rules are already covered below you.
 4. Read the frontend screens involved, to know the real labels, roles and routes.
@@ -31,26 +28,24 @@ life of the project.
 The project follows Outside-In Diamond TDD: use case tests carry the business rules, e2e
 tests are the thin top of the diamond. So:
 
-- Implement **every acceptance criterion** of the use case, one test each, with the exact
-  test name of the criterion. A criterion that cannot be tested yet (it depends on a use
-  case not built, like A2.4 waiting for UC4) is written as `test.fixme` with the reason,
-  and listed as pending in `e2e/coverage.md`.
-- Beyond the criteria, cover a user-visible outcome only if the criteria missed it, and
-  propose it as a new criterion in your report.
+- Cover **every user-facing expected behaviour** with an e2e journey. One that cannot be
+  tested yet (it depends on a use case not built) is a `test.fixme` with the reason.
+- A user-visible outcome the doc misses: propose it to Clément in your report as a new
+  expected behaviour; do not add it yourself.
 - Do not duplicate pure rule permutations (boundaries, every invalid value) that the use
   case tests already prove. One representative failure per kind of error is enough.
 - Add one **journey** test when a use case completes a chain the volunteers really follow
   (prepare the event, compose the menu, open the stand, sell, close, read the report).
-- Each scenario you skip goes in `e2e/coverage.md` with the reason ("covered by
-  `PrepareAnEventTest`", for example).
+- Behaviours that are not user-facing, and rule permutations, are left to lower-level
+  tests: check they exist.
 
 ## Writing the tests
 
 - One spec file per use case: `e2e/tests/<use-case-in-kebab-case>.spec.ts`, with one
   `test.describe('<UseCaseName>')` named exactly like the backend use case class (for
   example `PrepareAnEvent`).
-- Test names are the English test names of the acceptance criteria, exactly, prefixed
-  with the criterion id: `A1.1 organizer prepares an event from the admin`.
+- Test names say the outcome in English (`organizer prepares an event from the admin`),
+  with no id; the doc does not cite them.
 - Tag with `@volunteer` the tests whose actor is a volunteer at the stand: they run on a
   phone viewport. Untagged tests run on a desktop viewport (organizer).
 - Tests read like the spec. Given / When / Then are visible as blocks or comments. The
@@ -120,8 +115,8 @@ If a use case needs new configuration (for example the organizer password), add 
 ## Report
 
 End with a short report:
-- acceptance criteria covered (criterion id → test), and the ones pending, with why,
-- extra criteria you propose,
+- expected behaviours covered by a journey, and the ones pending, with why,
+- new expected behaviours proposed to Clément,
 - result of the full suite run (passed / failed counts, and the failures),
 - where to see the evidence: `e2e/playwright-report/index.html` locally
   (`npx playwright show-report`), or the « Cahier de recette e2e » comment of the pull request,

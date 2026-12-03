@@ -1,0 +1,56 @@
+import { expect, type APIRequestContext, type Page } from '@playwright/test';
+import { organizerPassword } from '../environment';
+
+export type EventToPrepare = {
+  name: string;
+  date: string;
+  cashFloatCents: number;
+  volunteerAccessCode: string;
+};
+
+type OrganizerSession = { token: string; expiresAt: string };
+
+/**
+ * Arranges data through the public HTTP API, for the tests whose subject is not the form itself.
+ * It goes through the frontend origin (`/api`, proxied to the backend). The session token it gets is
+ * sent as a bearer token, and handed to the page the way the login page keeps it (sessionStorage).
+ */
+export class OrganizerApi {
+  private session: OrganizerSession | undefined;
+
+  constructor(private readonly page: Page) {}
+
+  private get request(): APIRequestContext {
+    return this.page.context().request;
+  }
+
+  /** Opens a session for the API calls only: the page stays logged out. */
+  async openSession(): Promise<OrganizerSession> {
+    const response = await this.request.post('/api/organizer/session', { data: { password: organizerPassword } });
+    expect(response.status(), 'organizer login through the API').toBe(200);
+    const session = (await response.json()) as OrganizerSession;
+    this.session = session;
+    return session;
+  }
+
+  async logIn(): Promise<void> {
+    const session = await this.openSession();
+    // sessionStorage belongs to the origin of the open page: any page of the app gives access to it.
+    await this.page.goto('/admin/login');
+    await this.page.evaluate(
+      (stored) => sessionStorage.setItem('organizerSession', stored),
+      JSON.stringify({ token: session.token }),
+    );
+  }
+
+  /** Returns the id of the prepared event. */
+  async prepareAnEvent(event: EventToPrepare): Promise<string> {
+    const response = await this.request.post('/api/events', {
+      data: event,
+      headers: this.session === undefined ? {} : { Authorization: `Bearer ${this.session.token}` },
+    });
+    expect(response.status(), 'event preparation through the API').toBe(201);
+    const body = (await response.json()) as { id: string };
+    return body.id;
+  }
+}

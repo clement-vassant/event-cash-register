@@ -21,6 +21,14 @@ Le détail, par rôle, et ce qui n'est pas encore possible : [guide des fonction
 - [Conventions d'API : orientée métier et HATEOAS](docs/api-conventions.md)
 - [Contribuer](CONTRIBUTING.md)
 
+## Ce que l'app sait faire
+
+- L'organisateur se connecte avec un mot de passe unique, se déconnecte, et se reconnecte quand sa session (12 heures) a expiré, sans perdre la page où il était.
+- Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
+- Il retrouve l'événement sur sa page, code d'accès des bénévoles compris.
+
+Le guide de chaque tâche, écran par écran et rôle par rôle, est dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
+
 ## Démarrer
 
 Les outils (Java 21, Node 22) et les commandes du projet passent par [mise](https://mise.jdx.dev) :
@@ -32,6 +40,12 @@ mise run check     # avant de pousser : mêmes vérifications que la CI
 mise tasks         # toutes les tâches
 ```
 
+L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session ; `mise run dev` prend par défaut `organizer` et un secret local factice, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
+
+```bash
+ORGANIZER_PASSWORD=mon-mot-de-passe mise run dev   # puis http://localhost:5173, connexion avec ce mot de passe
+```
+
 Le détail est dans [CONTRIBUTING.md](CONTRIBUTING.md). Les commandes sans mise :
 
 ## Backend
@@ -40,11 +54,11 @@ Le détail est dans [CONTRIBUTING.md](CONTRIBUTING.md). Les commandes sans mise 
 cd backend
 ./gradlew test          # tests (PostgreSQL via Testcontainers)
 ./gradlew ktlintCheck   # style
-./gradlew bootRun       # API sur http://localhost:8080
+ORGANIZER_PASSWORD=mon-mot-de-passe ORGANIZER_TOKEN_SECRET=$(openssl rand -base64 48) ./gradlew bootRun   # API sur http://localhost:8080
 ```
 
-Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
-Sans Docker, les tests peuvent viser un PostgreSQL existant avec `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD`.
+Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
+Les tests du back démarrent leur propre PostgreSQL avec Testcontainers : Docker doit tourner.
 
 ## Frontend
 

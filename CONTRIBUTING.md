@@ -21,13 +21,27 @@ mise tasks        # liste toutes les tâches
 | `mise run front:test`, `front:lint`, `front:typecheck`, `front:build`, `front:dev` | front seul |
 | `mise run e2e` | tests Playwright dans Docker, sur l'app lancée par `up` |
 
-Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existant avec `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME` et `TEST_DATABASE_PASSWORD`.
+L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur) ni `ORGANIZER_TOKEN_SECRET` (secret de 32 octets au moins qui signe les jetons de session) : `mise run dev` et `mise run back:run` prennent par défaut `organizer` et un secret local factice, exportez les vôtres pour les changer. Les tests du back fixent les leurs.
+
+Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
+
+## Tests
+
+- Back : surtout des tests de use case avec des adaptateurs en mémoire (jamais de mock), des tests d'intégration (`*IntegrationTest`, de la requête HTTP au vrai PostgreSQL), des tests de repository sur PostgreSQL (Testcontainers, `TestcontainersConfiguration`) et `ArchitectureTest` pour les règles d'architecture. Les vérifications s'écrivent avec les assertions métier de `testing/EventAssertions.kt`.
+- Front : des tests d'écran Vitest et Testing Library, l'API simulée par MSW (`frontend/src/test`).
+- Bout en bout : les parcours Playwright de `e2e/`, décrits dans [e2e/README.md](e2e/README.md).
+
+Les comportements à couvrir sont ceux de la spec vivante, [docs/use-cases.md](docs/use-cases.md).
+
+## CI
+
+Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:build` si le back a changé, `mise run front:check` si le front a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
 
 ## Règles
 
 - Une branche et une pull request par demande, jamais de push sur `main` ; Clément merge une fois la CI verte.
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
-- Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français.
+- Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français, sauf `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans nom de test), écrite en anglais dans le langage ubiquitaire du code (les libellés d'écran y restent en français, entre guillemets).
 - Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
 - L'API est orientée métier et HATEOAS : l'agrégat expose ses actions disponibles, le controller les traduit en `_links`, le front suit les liens. Voir [docs/api-conventions.md](docs/api-conventions.md).
 
