@@ -13,9 +13,12 @@ Du plus nombreux au moins nombreux :
 1. **Tests de use case** (le cœur) : `backend/src/test/kotlin/**/application/`. Un fichier par use case, ex. `CreateAnEventTest`. Le use case est appelé tel quel avec ses vrais objets du domaine et des adaptateurs **en mémoire** (`InMemoryEventRepository`, horloge fixe `Clock.fixed`, `AccessCodeHasher` de test). **Jamais de mock** (ni MockK ni Mockito) : un faux se code à la main dans `src/test/kotlin/**/infrastructure/` et respecte le contrat du port.
 2. **Tests d'API** : la route HTTP de bout en bout dans Spring (`@SpringBootTest` ou tranche web) avec les adaptateurs en mémoire. Ils vérifient le contrat que le front consomme : statut, corps JSON, traduction de chaque erreur métier en réponse HTTP, accès organisateur ou bénévole.
 3. **Tests de repository** : l'adaptateur jOOQ contre un vrai PostgreSQL (Testcontainers, ou `TEST_DATABASE_URL`, `TEST_DATABASE_USERNAME`, `TEST_DATABASE_PASSWORD` sans Docker). On sauvegarde puis on relit l'agrégat entier, dans chacun de ses états. Le même jeu de tests de contrat peut viser la version en mémoire et la version jOOQ.
-4. **Actions et liens** (`docs/api-conventions.md`) : pour chaque état, un test de domaine vérifie qu'une action est dans `availableActions` si et seulement si sa commande est acceptée ; le test de use case vérifie les `actions` de la vue ; le test d'API vérifie la présence et l'absence de chaque lien de `_links` (`href` et `method`) et suit les liens reçus au lieu de construire les URL.
-5. **Tests de domaine** : seulement pour une règle riche qu'un test de use case rendrait illisible (calcul de rendu, validation d'un value object). Pas de test par getter.
-6. **Architecture** : les règles ArchUnit et jMolecules (dépendances domain ← application ← infrastructure, annotations DDD) restent vertes ; ajoute une règle quand un use case introduit un nouveau type de brique.
+4. **Tests de domaine** : seulement pour une règle riche qu'un test de use case rendrait illisible (calcul de rendu, validation d'un value object). Pas de test par getter.
+5. **Architecture** : les règles ArchUnit et jMolecules (dépendances domain ← application ← infrastructure, annotations DDD) restent vertes ; ajoute une règle quand un use case introduit un nouveau type de brique.
+
+## Actions et liens HATEOAS
+
+Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de la vue pour chaque état, et que chaque écriture est acceptée avec une entrée valide là où son action est disponible, refusée par son erreur métier là où elle ne l'est pas ; le test d'API vérifie la présence et l'absence de chaque lien de `_links` (`href` et `method`) et suit les liens reçus au lieu de construire les URL.
 
 ## Conventions
 

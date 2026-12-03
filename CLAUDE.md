@@ -21,7 +21,7 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMo
 - **Use cases** nommés `VerbArticleNoun` (ex. `CreateAnEvent`) avec `operator fun invoke`, retour `Either<XxxError, T>` ; erreurs métier en `sealed interface`, pas d'exception pour un refus attendu. Lectures via QueryService → `*View`, sauf une vue qui porte des actions : son use case charge l'agrégat.
 - **Langage ubiquitaire** : chaque nom de code suit le glossaire (`docs/glossary.md`).
 - **API orientée métier et HATEOAS** ([docs/api-conventions.md](docs/api-conventions.md)) : l'agrégat dit quelles actions sont disponibles (`availableActions`), le controller les traduit en `_links` `{ href, method }` ; une route par action métier.
-- **Front sans logique métier** : il affiche ce que l'API calcule (totaux, rendu de monnaie, consigne) et suit les `_links` reçus au lieu de construire les URL ; un bouton d'action n'existe que si son lien est présent.
+- **Front sans logique métier** : il affiche ce que l'API calcule (totaux, rendu de monnaie, consigne) et suit les `_links` reçus au lieu de construire les URL (hors points d'entrée) ; un bouton d'action n'existe que si son lien est présent.
 - Montants en centimes ou `BigDecimal`, jamais en `Double`. Commentaires réservés au *pourquoi*.
 
 ## Tests (Outside-In Diamond)

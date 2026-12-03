@@ -35,9 +35,9 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 - Chaque racine d'agrégat a son `enum class` d'actions dans son package du domaine, sans dépendance à Spring : `EventAction` pour `Event`, plus tard une enum par nouvelle racine.
 - `val availableActions: Set<EventAction>` est une propriété abstraite de la `sealed interface Event` : chaque état est obligé d'y répondre.
-- Les états sont des types : une commande n'existe que sur l'état qui la permet (`addAMenuItem()` seulement sur `EventInPreparation`), c'est le compilateur qui garde. Les commandes ne relisent donc pas `availableActions` ; elles partagent avec lui la même règle :
+- Les états sont des types : une méthode d'écriture n'existe que sur l'état qui la permet (`addAMenuItem()` seulement sur `EventInPreparation`), c'est le compilateur qui garde. Les méthodes d'écriture ne relisent donc pas `availableActions` ; elles partagent avec lui la même règle :
   - ce qui dépend de l'état vient du type ;
-  - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la commande et par `availableActions` ;
+  - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la méthode d'écriture et par `availableActions` ;
   - le passage d'un état à l'autre est une fonction du domaine (par exemple `Event.inPreparation(): Either<EventNotInPreparation, EventInPreparation>`), pas un `when` dans le use case.
 - Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
 - Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
@@ -53,11 +53,16 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 - Un petit utilitaire maison dans `infrastructure/api/hateoas` construit les `_links` : `self`, puis un lien par action présente dans la vue.
 - Les URL viennent des controllers cibles (méthodes du controller via `MvcUriComponentsBuilder`, ou fonction `path(id)` du controller), jamais d'une chaîne recopiée.
-- Le domaine et l'application ne connaissent ni URL, ni méthode HTTP.
+- Le domaine et l'application ne connaissent ni URL, ni méthode HTTP (déjà garanti par ArchUnit : ils n'importent pas Spring). La règle ArchUnit qui réserve `infrastructure.api.hateoas` à `infrastructure.api` arrive avec l'utilitaire.
+- Une réponse de création (201) garde l'en-tête `Location` et porte dans son corps les `_links` de la ressource créée, `self` compris : le front suit `_links.self`.
 
 ## Front : il suit les liens
 
-- Seul le point d'entrée (`GET /api/events`) est écrit en dur. Toute autre URL d'API vient d'un `href` reçu.
+- Les URL d'API écrites en dur dans le front se limitent aux points d'entrée, listés dans `api/` :
+  - la connexion (`POST /api/organizer/session`) ;
+  - la liste des événements de l'organisateur (`GET /api/events`, ajoutée avec « Mes événements ») ;
+  - le chargement de la ressource d'un écran ouvert par son adresse (`/admin/events/:eventId` → `GET /api/events/{id}`), car après un rechargement ou un lien partagé l'écran n'a que l'identifiant de son adresse.
+- Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
 - Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
 - Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode.
 - Un composant `LinkButton` reçoit `link: Link | undefined` et ne rend rien quand le lien manque. Afficher un bouton selon l'état revient donc à lui passer le lien reçu, sans condition écrite dans l'écran.
@@ -65,12 +70,9 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - Les refus (problem details avec codes) s'affichent comme aujourd'hui, d'après leurs codes.
 - Les routes de l'application (`/admin/events/:eventId`) restent celles du front ; l'URL d'API de la ressource vient de son `self`.
 
-C'est la façon de faire du client 42 (`Link` en schéma zod, `useHandleLink` et `performServerAction` qui aiguillent sur `method`, `LinkButton` qui ne rend rien sans lien), en plus simple.
-
 ## Tests
 
-- **Domaine** : pour chaque état, une action est dans `availableActions` si et seulement si sa commande est acceptée.
-- **Use case** : la vue rend les actions attendues pour chaque état.
+- **Use case** : la vue rend les actions attendues pour chaque état ; pour chaque action, l'écriture est acceptée avec une entrée valide dans un état où l'action est disponible, et refusée (erreur métier nommée) dans un état où elle ne l'est pas. Pas de test de domaine dédié, sauf règle riche.
 - **API** : présence et absence de chaque lien selon l'état ; les tests suivent les liens reçus au lieu de construire les URL.
 - **Front** : les réponses simulées par MSW portent leurs `_links` ; un test vérifie qu'un bouton disparaît quand son lien manque.
 
