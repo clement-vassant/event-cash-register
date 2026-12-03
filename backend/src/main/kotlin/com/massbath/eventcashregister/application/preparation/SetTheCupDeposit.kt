@@ -22,5 +22,8 @@ class SetTheCupDeposit(
     operator fun invoke(request: SetTheCupDepositRequest): Either<CupDepositError, Unit> =
         CupDeposit
             .create(Money.ofCents(request.cupDepositCents))
-            .flatMap { cupDeposit -> events.change(EventId(request.eventId)) { it.setTheCupDeposit(cupDeposit) } }
+            .flatMap { cupDeposit ->
+                events.findInPreparation(EventId(request.eventId)).map { it.setTheCupDeposit(cupDeposit) }
+            }
+            .flatMap(events::save)
 }

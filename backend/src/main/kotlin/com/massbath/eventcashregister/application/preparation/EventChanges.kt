@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.preparation
 
 import arrow.core.Either
 import arrow.core.left
+import arrow.core.right
 import com.massbath.eventcashregister.domain.error.EventChangeError
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.EventId
@@ -23,4 +24,13 @@ internal inline fun EventRepository.change(
             is EventInPreparation -> change(event)
         }
     return save(changed)
+}
+
+/** The event to change, as long as it can still be prepared. */
+internal fun EventRepository.findInPreparation(id: EventId): Either<EventNotFound, EventInPreparation> {
+    val event = findBy(id) ?: return EventNotFound.left()
+    // Exhaustive on purpose: each new state of the event will have to say whether it can still be prepared.
+    return when (event) {
+        is EventInPreparation -> event.right()
+    }
 }
