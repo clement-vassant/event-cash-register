@@ -12,7 +12,7 @@ function volunteerTheme(outer: Theme): Theme {
       MuiButton: {
         ...outer.components?.MuiButton,
         styleOverrides: {
-          root: { borderRadius: 28, minHeight: TOUCH_TARGET, paddingInline: 24, fontSize: '1.0625rem' },
+          root: { borderRadius: 20, minHeight: TOUCH_TARGET, paddingInline: 24, fontSize: '1.0625rem' },
         },
       },
       MuiIconButton: { styleOverrides: { root: { width: TOUCH_TARGET, height: TOUCH_TARGET } } },

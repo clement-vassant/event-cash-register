@@ -8,6 +8,9 @@ function paletteFrom(tokens: ColorTokens) {
     background: { default: tokens.surface, paper: tokens.surfaceContainerLow },
     text: { primary: tokens.onSurface, secondary: tokens.onSurfaceVariant },
     divider: tokens.outlineVariant,
+    preparation: { main: tokens.preparation, contrastText: tokens.onPreparation },
+    // The top app bar sits on surfaceContainer in both modes (MUI would use grey or background.paper).
+    AppBar: { defaultBg: tokens.surfaceContainer, darkBg: tokens.surfaceContainer, darkColor: tokens.onSurface },
     m3: tokens,
   }
 }
@@ -40,6 +43,12 @@ export const appTheme = createTheme({
           style: ({ theme }) => ({
             backgroundColor: m3(theme).secondaryContainer,
             color: m3(theme).onSecondaryContainer,
+            '&:hover': { backgroundColor: m3(theme).secondaryContainer, filter: 'brightness(0.95)' },
+            '&.Mui-focusVisible': { outline: `2px solid ${m3(theme).primary}`, outlineOffset: 2 },
+            '&.Mui-disabled': {
+              backgroundColor: (theme.vars ?? theme).palette.action.disabledBackground,
+              color: (theme.vars ?? theme).palette.action.disabled,
+            },
           }),
         },
       ],
@@ -83,12 +92,6 @@ export const appTheme = createTheme({
     },
     MuiAppBar: {
       defaultProps: { elevation: 0, color: 'default', position: 'sticky' },
-      styleOverrides: {
-        root: ({ theme }) => ({
-          backgroundColor: m3(theme).surfaceContainer,
-          color: m3(theme).onSurface,
-        }),
-      },
     },
     MuiToolbar: { styleOverrides: { root: { minHeight: 64 } } },
     MuiDialog: {

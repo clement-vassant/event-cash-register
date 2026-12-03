@@ -42,3 +42,14 @@ test('keeps the message displayed over time', () => {
 
   expect(screen.getByRole('status')).toHaveTextContent('Article ajouté à la carte.')
 })
+
+test('announces an information message politely', () => {
+  render(
+    <AppThemeProvider>
+      <Banner tone="info">Votre session a expiré. Reconnectez-vous.</Banner>
+    </AppThemeProvider>,
+  )
+
+  expect(screen.getByRole('status')).toHaveTextContent('Votre session a expiré. Reconnectez-vous.')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})

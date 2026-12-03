@@ -19,7 +19,7 @@ Le front s'appuie sur [MUI](https://mui.com/material-ui/) (`@mui/material`), ave
 
 ## Couleurs
 
-`colorTokens.ts` contient les rôles Material 3 générés une fois depuis `#1D4ED8`, avec deux ajustements : `primary` en clair est forcé à `#1D4ED8`, et `preparation` / `onPreparation` est une teinte ambre propre à l'app.
+`colorTokens.ts` contient les rôles Material 3 générés une fois depuis `#1D4ED8`, avec deux ajustements : `primary` en clair est forcé à `#1D4ED8`, et `preparation` / `onPreparation` est une teinte ambre propre à l’app, exposée aussi en `palette.preparation` (par exemple `<Chip color="preparation">` pour la puce « En préparation »).
 
 `theme.ts` les branche sur la palette MUI :
 

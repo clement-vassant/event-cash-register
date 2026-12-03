@@ -1,5 +1,5 @@
-import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined'
-import ErrorOutline from '@mui/icons-material/ErrorOutlineOutlined'
+import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined'
+import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined'
 import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import Alert from '@mui/material/Alert'
 import type { ReactNode } from 'react'
@@ -11,9 +11,9 @@ type BannerProps = {
 }
 
 const icons = {
-  success: <CheckCircleOutline aria-hidden />,
+  success: <CheckCircleOutlineOutlined aria-hidden />,
   info: <InfoOutlined aria-hidden />,
-  error: <ErrorOutline aria-hidden />,
+  error: <ErrorOutlineOutlined aria-hidden />,
 }
 
 // Stays on screen until the page replaces it: a volunteer in a hurry must not miss it.

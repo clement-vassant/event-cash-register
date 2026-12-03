@@ -93,17 +93,42 @@ test('starts in light mode when the stored choice is unreadable', async () => {
   expect(displayedColorScheme()).toBe('light')
 })
 
-test('starts in light mode when the browser refuses access to storage', async () => {
+function refuseStorageAccess() {
   vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
     throw new Error('SecurityError')
   })
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('SecurityError')
   })
+}
+
+test('starts in light mode when the browser refuses access to storage', async () => {
+  refuseStorageAccess()
 
   renderApp()
+
+  expect(await screen.findByRole('button', { name: 'Activer le thème sombre' })).toBeInTheDocument()
+  expect(displayedColorScheme()).toBe('light')
+})
+
+test('still switches to dark mode when the browser refuses access to storage', async () => {
+  refuseStorageAccess()
+  renderApp()
+
   fireEvent.click(await screen.findByRole('button', { name: 'Activer le thème sombre' }))
 
   expect(await screen.findByRole('button', { name: 'Activer le thème clair' })).toBeInTheDocument()
   expect(displayedColorScheme()).toBe('dark')
+})
+
+test('starts in light mode when the stored choice is to follow the device', async () => {
+  localStorage.setItem(COLOR_MODE_STORAGE_KEY, 'system')
+  vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+    mediaQueryList(query, query === '(prefers-color-scheme: dark)'),
+  )
+
+  renderApp()
+
+  expect(await screen.findByRole('button', { name: 'Activer le thème sombre' })).toBeInTheDocument()
+  expect(displayedColorScheme()).toBe('light')
 })
