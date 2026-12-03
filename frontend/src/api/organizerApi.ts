@@ -8,8 +8,10 @@ export type EventView = {
   cashFloatCents: number
   volunteerAccessCode: string
   status: EventStatus
+  cupDepositCents: number
+  lendsCups: boolean
   menu: MenuItemView[]
-  _links: { self: Link; addAMenuItem?: Link }
+  _links: { self: Link; addAMenuItem?: Link; setTheCupDeposit?: Link }
 }
 
 export type EventStatus = 'IN_PREPARATION'
@@ -29,6 +31,8 @@ export type MenuItemBody = {
   category: Category
   priceCents: number
 }
+
+export type CupDepositBody = { cupDepositCents: number }
 
 export type PrepareAnEventBody = {
   name: string
