@@ -11,6 +11,7 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, Arrow, jMo
 - **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier et comportements attendus Given / When / Then, dans `docs/use-cases.md`, sans nom de test) est validée.
 - **Pas de changement sans test**, écrit avant le code (outside-in).
 - **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
+- **Quand l'environnement bloque une vérification** (réseau qui refuse les téléchargements, pas de Docker pour Testcontainers, comme dans le conteneur cloud) : pas plus de deux essais. Vérifier ce qui peut l'être (compilation hors ligne, tests qui ne demandent ni réseau ni Docker), dire ce qui n'a pas tourné et pourquoi, puis pousser sur la branche de la PR et s'appuyer sur la CI GitHub. Un sous-agent rend la main au lieu de relancer en boucle.
 - **Ne jamais affaiblir un garde-fou** pour passer la CI : pas de test désactivé, pas de `@Suppress` ni de règle ktlint ou ArchUnit désactivée sans commentaire qui explique pourquoi.
 - Commits et titres de PR en anglais, au format [Conventional Commits](https://www.conventionalcommits.org/fr/) (`feat:`, `fix:`, `docs:`, `test:`, `ci:`…). Description de PR selon `.github/pull_request_template.md`, case « Doc » comprise.
 

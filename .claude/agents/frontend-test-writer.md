@@ -27,4 +27,4 @@ Les parcours qui traversent tout le système (navigateur, front, back et base r�
 
 ## Avant de rendre la main
 
-`mise run front:test` et `mise run front:typecheck`. Termine par la liste des tests ajoutés et le comportement que chacun protège, et signale les comportements du plan restés sans test.
+`mise run front:test` et `mise run front:typecheck`. Si une commande échoue pour une raison d'environnement (réseau, navigateur absent), ne la relance pas plus de deux fois : rends la main en disant ce qui n'a pas tourné. Termine par la liste des tests ajoutés et le comportement que chacun protège, et signale les comportements du plan restés sans test.

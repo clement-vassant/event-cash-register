@@ -95,6 +95,10 @@ docker compose --profile e2e run --rm e2e          # whole suite, in a container
 cd e2e && npm ci && npx playwright test
 ```
 
+If the suite cannot run because of the environment (no Docker, a registry that refuses
+downloads, as in the cloud container), try at most twice, then hand back: say what did not
+run and why, and let the `e2e` job of the GitHub CI play it once the branch is pushed.
+
 If a use case needs new configuration (for example the organizer password), add it to
 `docker-compose.yml` with a local default and to the e2e environment, and document it in
 `docs/running-locally.md`.
