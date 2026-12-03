@@ -9,7 +9,6 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
 
-// Every change of an event follows the same steps: find it, let the domain change it, save it.
 internal fun EventRepository.change(
     id: EventId,
     change: (EventInPreparation) -> Either<MenuError, EventInPreparation>,

@@ -148,7 +148,7 @@ class ReviseAMenuItemTest {
     inner class InputRules {
         @ParameterizedTest
         @ValueSource(longs = [0, -1])
-        fun `should refuse a revision priced at zero`(priceCents: Long) {
+        fun `should refuse a revision priced at zero or below`(priceCents: Long) {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = priceCents))

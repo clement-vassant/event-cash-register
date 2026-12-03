@@ -17,6 +17,7 @@ import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -57,7 +58,7 @@ class MenuController(
             ifLeft = { errors -> refusal(errors, eventId) },
             ifRight = { id ->
                 ResponseEntity
-                    .created(URI.create("/api/events/$eventId/menu/items/${id.value}"))
+                    .created(URI.create(linkTo(MenuController::revise, eventId, id.value).href))
                     .body(AddedMenuItemResponse(id.value))
             },
         )

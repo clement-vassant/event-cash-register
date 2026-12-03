@@ -15,6 +15,7 @@ data class EventView(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
+    // Items in order of addition.
     val menu: List<MenuItemView>,
     // Actions on the event itself; those on a menu item are on the item.
     val actions: Set<EventAction>,
@@ -48,7 +49,6 @@ data class EventView(
 
 enum class EventStatus { IN_PREPARATION }
 
-// Items in order of addition.
 data class MenuItemView(
     val id: UUID,
     val name: String,

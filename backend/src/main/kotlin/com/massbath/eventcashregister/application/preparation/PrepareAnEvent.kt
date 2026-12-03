@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.preparation
 
 import arrow.core.Either
 import arrow.core.NonEmptyList
+import arrow.core.getOrElse
 import com.massbath.eventcashregister.domain.error.EventPreparationError
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
@@ -25,7 +26,6 @@ class PrepareAnEvent(
     operator fun invoke(request: PrepareAnEventRequest): Either<NonEmptyList<EventPreparationError>, EventId> =
         EventInPreparation
             .prepare(request.name, EventDate(request.date), Money.ofCents(request.cashFloatCents), request.volunteerAccessCode)
-            // A newly prepared event has a fresh id: its save cannot meet a change made meanwhile.
-            .onRight(events::save)
+            .onRight { event -> events.save(event).getOrElse { error("Event ${event.id.value} is new, yet it changed meanwhile") } }
             .map { it.id }
 }

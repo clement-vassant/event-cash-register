@@ -74,21 +74,18 @@ class JooqEventRepository(
         return written == 1
     }
 
-    override fun findBy(id: EventId): Event? {
-        val record =
-            dsl
-                .selectFrom(EVENT)
-                .where(EVENT.ID.eq(id.value))
-                .forUpdate()
-                .fetchOne() ?: return null
-        val items =
-            dsl
-                .selectFrom(MENU_ITEM)
-                .where(MENU_ITEM.EVENT_ID.eq(id.value))
-                .orderBy(MENU_ITEM.POSITION)
-                .fetch()
-        return record.toEvent(items)
-    }
+    override fun findBy(id: EventId): Event? =
+        dsl.transactionResult { configuration ->
+            val tx = configuration.dsl()
+            val record = tx.selectFrom(EVENT).where(EVENT.ID.eq(id.value)).fetchOne() ?: return@transactionResult null
+            val items =
+                tx
+                    .selectFrom(MENU_ITEM)
+                    .where(MENU_ITEM.EVENT_ID.eq(id.value))
+                    .orderBy(MENU_ITEM.POSITION)
+                    .fetch()
+            record.toEvent(items)
+        }
 
     private fun Event.toRecord(): EventRecord =
         when (this) {

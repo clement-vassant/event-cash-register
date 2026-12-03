@@ -96,7 +96,7 @@ class AddAMenuItemTest {
     inner class PriceRules {
         @ParameterizedTest
         @ValueSource(longs = [0, -1])
-        fun `should refuse an item priced at zero`(priceCents: Long) {
+        fun `should refuse an item priced at zero or below`(priceCents: Long) {
             val event = givenAnEventInPreparation()
 
             val result = addAMenuItem(addLemonade(event.id, priceCents = priceCents))

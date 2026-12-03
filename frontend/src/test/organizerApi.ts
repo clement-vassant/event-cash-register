@@ -228,7 +228,7 @@ export function eventLoadPending(id: string) {
 
 export const LEMONADE_ID = '3c9a1f52-7d4e-4b8a-9f61-2e5d7c8b4a10'
 export const COLA_ID = '8e2b6d14-5a3f-4c7e-b9d2-6f1a3e5c7b20'
-export const CREPE_ID = 'b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30'
+export const PANCAKE_ID = 'b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30'
 export const COFFEE_ID = 'f1a5c9e3-6b2d-4f8a-a7c1-3d9e5b2f8c40'
 
 export function menuItem(overrides: Partial<MenuItemView> = {}): MenuItemView {

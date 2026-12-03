@@ -4,7 +4,7 @@ import type { HttpHandler } from 'msw'
 import {
   COFFEE_ID,
   COLA_ID,
-  CREPE_ID,
+  PANCAKE_ID,
   eventLoadFailsOnce,
   eventFound,
   eventNotFound,
@@ -73,9 +73,9 @@ const cola = menuItem({
   priceCents: 250,
   servedInCup: true,
 })
-const crepe = menuItem({
-  id: CREPE_ID,
-  name: 'Crêpe',
+const pancake = menuItem({
+  id: PANCAKE_ID,
+  name: 'Pancake',
   category: 'FOOD',
   priceCents: 300,
   servedInCup: false,
@@ -119,14 +119,14 @@ describe('Menu of the event page', () => {
     })
 
     it('lists the menu items in the order the API returns them', async () => {
-      server.use(...eventWithMenu(villageFairWith([crepe, coffee, lemonade])))
+      server.use(...eventWithMenu(villageFairWith([pancake, coffee, lemonade])))
       renderAppAt(eventPage)
 
       await findMenuRegion()
 
       const [first, second, third] = menuItems()
       expect(menuItems()).toHaveLength(3)
-      expect(first).toHaveTextContent('Crêpe')
+      expect(first).toHaveTextContent('Pancake')
       expect(first).toHaveTextContent('Nourriture')
       expect(first).toHaveTextContent(/3,00\s€/)
       expect(first).not.toHaveTextContent('Gobelet')
@@ -301,15 +301,15 @@ describe('Menu of the event page', () => {
       const { user } = renderAppAt(eventPage)
 
       await addMenuItem(user, {
-        name: 'Crêpe',
+        name: 'Pancake',
         category: 'FOOD',
         price: '3',
         servedInCup: false,
       })
 
-      await announcement('« Crêpe » ajouté à la carte.')
+      await announcement('« Pancake » ajouté à la carte.')
       expect(await lastRequestTo('POST', addHref).json()).toEqual({
-        name: 'Crêpe',
+        name: 'Pancake',
         category: 'FOOD',
         priceCents: 300,
         servedInCup: false,
@@ -490,7 +490,7 @@ describe('Menu of the event page', () => {
       const { user } = renderAppAt(eventPage)
 
       await addMenuItem(user, {
-        name: 'Crêpe',
+        name: 'Pancake',
         category: 'FOOD',
         price: '3,00',
         servedInCup: false,
@@ -498,7 +498,7 @@ describe('Menu of the event page', () => {
 
       await within(addItemForm()).findByRole('alert')
       const fields = menuItemFields(addItemForm())
-      expect(fields.name).toHaveValue('Crêpe')
+      expect(fields.name).toHaveValue('Pancake')
       expect(fields.food).toBeChecked()
       expect(fields.price).toHaveValue('3,00')
       expect(fields.servedInCup).not.toBeChecked()
@@ -877,13 +877,13 @@ describe('Menu of the event page', () => {
         server.use(...eventWithMenu(villageFairWith([lemonade])))
         const { user } = renderAppAt(eventPage)
         await findMenuRegion()
-        server.use(refusal(), ...eventFound(villageFairWith([lemonade, crepe])))
+        server.use(refusal(), ...eventFound(villageFairWith([lemonade, pancake])))
 
         await write(user)
 
         expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(CHANGED_MEANWHILE)
         await waitFor(() => expect(menuItems()).toHaveLength(2))
-        expect(menuItems()[1]).toHaveTextContent('Crêpe')
+        expect(menuItems()[1]).toHaveTextContent('Pancake')
         expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
         expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
       },
