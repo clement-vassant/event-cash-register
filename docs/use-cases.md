@@ -108,7 +108,7 @@ An item sold out during service comes with opening the stand (UC4).
 
 | Rule | Refusal (error type) |
 |---|---|
-| The cup deposit is an amount in cents, 0 or more | `NegativeCupDeposit` |
+| The cup deposit is 0 or more. It is usually a round amount (1 € or 2 €), typed in euros (« 1 » or « 1,00 »); it is kept in cents, like every amount | `NegativeCupDeposit` |
 | A new event has a cup deposit of 0: the stand does not lend cups | — |
 | A cup deposit of 0 means the stand does not lend cups (`lendsCups()` is false); above 0, it lends them. The screen shows « aucune » from `lendsCups`, it never compares the amount to 0 itself | — |
 | Setting the cup deposit replaces it, whatever its previous amount; setting the same amount again is accepted and counts as a change | — |
@@ -121,9 +121,8 @@ An item sold out during service comes with opening the stand (UC4).
 - Given a new event in preparation, when the organizer shows it, then its cup deposit is 0, the event offers `SET_THE_CUP_DEPOSIT`, and the event page shows « Consigne gobelet : aucune » under « Carte », with « Modifier ».
 - Given an event whose `SET_THE_CUP_DEPOSIT` action is not offered, when the organizer opens its page, then « Consigne gobelet » has no « Modifier » button.
 - Given an event in preparation with a cup deposit of 0, when the organizer sets it to « 1,00 », then the event page shows « Consigne gobelet : 1,00 € », also once the page is reloaded, and the screen confirms « Consigne gobelet enregistrée. ».
-- Given a cup deposit of « 1,00 », when the organizer sets it to « 0,50 », then it shows « 0,50 € ».
+- Given a cup deposit of « 1,00 », when the organizer sets it to « 2 », then it shows « 2,00 € ».
 - Given a cup deposit of « 1,00 », when the organizer sets it to « 0 », then the stand no longer lends cups: the page shows « Consigne gobelet : aucune ».
-- Given an event in preparation, when the organizer sets the cup deposit to « 0,01 », then it is accepted.
 - Given an event in preparation, when the organizer sets the cup deposit to « -1,00 », then it is refused (`NegativeCupDeposit`) with « La consigne ne peut pas être négative. » and the cup deposit is unchanged.
 - Given the organizer leaves the amount empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
 - Given the organizer is changing the cup deposit, when they cancel, then nothing changes.
