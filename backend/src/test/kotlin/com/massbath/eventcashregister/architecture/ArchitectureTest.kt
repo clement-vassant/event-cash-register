@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.architecture
 
+import com.massbath.eventcashregister.domain.error.DomainException
 import com.tngtech.archunit.core.domain.JavaCall.Predicates.target
 import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
 import com.tngtech.archunit.core.importer.ImportOption
@@ -56,6 +57,15 @@ class ArchitectureTest {
             .should()
             .callMethodWhere(target(nameMatching("hydrate(-.+)?")))
             .because("hydrate() rebuilds a stored object without validation, create() or a factory is the way in")
+
+    @ArchTest
+    val refusalsAreDeclaredByTheDomain: ArchRule =
+        classes()
+            .that()
+            .areAssignableTo(DomainException::class.java)
+            .should()
+            .resideInAPackage("..domain.error..")
+            .because("a refusal is a business concept, and the API answers it by its category alone")
 
     @ArchTest
     val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =

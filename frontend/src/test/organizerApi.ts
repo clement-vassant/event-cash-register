@@ -80,19 +80,36 @@ export function eventPrepared(id: string) {
   )
 }
 
+// As DomainExceptionHandler answers a broken business rule: one refusal gives its own title and detail,
+// several refusals of the same form share a generic one, and every code goes in `errors`.
+const REJECTION_DETAILS: Record<string, string> = {
+  EMPTY_EVENT_NAME: 'The name of the event cannot be empty.',
+  EVENT_NAME_TOO_LONG: 'The name of the event cannot be longer than 80 characters.',
+  NEGATIVE_CASH_FLOAT: 'The cash float cannot be negative.',
+  INVALID_VOLUNTEER_ACCESS_CODE: 'The volunteer access code must have 4 to 6 digits.',
+  EMPTY_MENU_ITEM_NAME: 'The name of a menu item cannot be empty.',
+  MENU_ITEM_NAME_TOO_LONG: 'The name of a menu item cannot be longer than 40 characters.',
+  INVALID_PRICE: 'The price of a menu item must be above zero.',
+}
+
+function titleOf(code: string): string {
+  const words = code.toLowerCase().replaceAll('_', ' ')
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+function rejection(errors: string[]): [title: string, detail: string] {
+  return errors.length === 1
+    ? [titleOf(errors[0]), REJECTION_DETAILS[errors[0]] ?? '']
+    : ['Request rejected', 'Every listed error must be fixed.']
+}
+
 export function eventPreparationRefused(errors: string[]) {
   return http.post(
     '/api/events',
     withSessionToken(() =>
-      problem(
-        400,
-        'Event preparation refused',
-        'The event cannot be prepared until every listed error is fixed.',
-        '/api/events',
-        {
-          errors,
-        },
-      ),
+      problem(400, ...rejection(errors), '/api/events', {
+        errors,
+      }),
     ),
     { once: true },
   )
@@ -213,7 +230,7 @@ export function eventNotFound(id: string) {
   return eventReadPaths(id).map((path) =>
     http.get(
       path,
-      withSessionToken(() => problem(404, 'Event not found', `No event has the id ${id}.`, path)),
+      withSessionToken(() => problem(404, 'Event not found', `No event has the id ${id}.`, path, { errors: ['EVENT_NOT_FOUND'] })),
     ),
   )
 }
@@ -321,7 +338,7 @@ export function eventWithMenu(
   ]
 }
 
-// As MenuController answers: the first code gives the problem, and every code goes in `errors`.
+// As DomainExceptionHandler answers a refusal on the menu.
 function menuRefusal(status: number, errors: string[], request: Request) {
   const instance = new URL(request.url).pathname
   const [, , , , , eventId, , itemId] = instance.split('/')
@@ -334,10 +351,7 @@ function menuRefusal(status: number, errors: string[], request: Request) {
     EVENT_NOT_FOUND: ['Event not found', `No event has the id ${eventId}.`],
     MENU_ITEM_NOT_FOUND: ['Menu item not found', `The menu has no item with the id ${itemId}.`],
   }
-  const [title, detail] = problems[errors[0]] ?? [
-    'Menu item refused',
-    'The menu item cannot be saved until every listed error is fixed.',
-  ]
+  const [title, detail] = problems[errors[0]] ?? rejection(errors)
   return problem(status, title, detail, instance, { errors })
 }
 
@@ -404,7 +418,7 @@ const ANY_SET_THE_CUP_DEPOSIT = setTheCupDepositHref(':eventId')
 // As CupDepositController answers: one code, in `errors`.
 export function cupDepositRefused(status: 400 | 404 | 409, code: CupDepositErrorCode) {
   const problems: Record<CupDepositErrorCode, [title: string, detail: string]> = {
-    NEGATIVE_CUP_DEPOSIT: ['Cup deposit refused', 'The cup deposit cannot be negative.'],
+    NEGATIVE_CUP_DEPOSIT: ['Negative cup deposit', 'The cup deposit cannot be negative.'],
     EVENT_NOT_FOUND: ['Event not found', 'No event has this id.'],
     EVENT_CHANGED_MEANWHILE: [
       'Event changed meanwhile',

@@ -32,7 +32,7 @@ Pour chaque concept que le use case touche :
 - **Value objects** : immuables, auto-validés (`create()` lève un refus, `hydrate()` pour la relecture), extraits dès qu'une règle porte sur une valeur (montant, quantité, code d'accès, date).
 - **Use cases** : ils orchestrent (charger, appeler le domaine, sauvegarder) sans porter de règle ; nom `VerbArticleNoun` ; lectures via QueryService → `*View`, sauf une vue qui porte des actions (elle part de l'agrégat).
 - **Actions disponibles** (`docs/api-conventions.md`) : chaque nouvelle écriture a son action dans l'enum de sa racine (`EventAction`), au nom mécaniquement dérivé du use case ; `availableActions` et la méthode d'écriture de l'agrégat partagent la même règle (type de l'état, ou prédicat nommé du domaine), jamais deux règles qui peuvent diverger ; chaque refus a son nom métier ; aucune action prévue d'avance.
-- **Erreurs** : chaque refus métier a son cas nommé ; pas d'exception pour un cas attendu.
+- **Erreurs** : chaque refus métier est une exception nommée du domaine, dans une seule catégorie (`RejectedException`, `NotFoundException`, `ConflictException`) ; jamais d'exception générique.
 - **Langage** : chaque nom Kotlin correspond au glossaire ; l'implicite devient explicite.
 - **Annotations jMolecules** adaptées (`@AggregateRoot`, `@ValueObject`, `@Entity`, `@Repository`…).
 
