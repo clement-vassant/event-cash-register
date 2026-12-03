@@ -9,8 +9,7 @@ import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
-import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
-import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventChangeError
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
@@ -88,10 +87,7 @@ class MenuController(
         errors: NonEmptyList<MenuError>,
         eventId: UUID,
         itemId: UUID? = null,
-    ): ResponseEntity<Any> {
-        val problem = errors.head.problem(eventId, itemId).apply { setProperty("errors", errors.map { it.code() }) }
-        return ResponseEntity.of(problem).build()
-    }
+    ): ResponseEntity<Any> = ResponseEntity.of(errors.head.problem(eventId, itemId).withErrors(errors.map { it.code() })).build()
 
     private fun MenuError.problem(
         eventId: UUID,
@@ -102,30 +98,17 @@ class MenuController(
                 problem(HttpStatus.BAD_REQUEST, "Menu item refused", "The menu item cannot be saved until every listed error is fixed.")
             MenuItemNameAlreadyTaken ->
                 problem(HttpStatus.CONFLICT, "Menu item name already taken", "Another item of the menu already has this name.")
-            EventChangedMeanwhile ->
-                problem(
-                    HttpStatus.CONFLICT,
-                    "Event changed meanwhile",
-                    "Another change of the event was saved after it was read: read it again, then retry.",
-                )
-            EventNotFound -> problem(HttpStatus.NOT_FOUND, "Event not found", "No event has the id $eventId.")
             MenuItemNotFound -> problem(HttpStatus.NOT_FOUND, "Menu item not found", "The menu has no item with the id $itemId.")
+            is EventChangeError -> toProblem(eventId)
         }
-
-    private fun problem(
-        status: HttpStatus,
-        title: String,
-        detail: String,
-    ): ProblemDetail = ProblemDetail.forStatusAndDetail(status, detail).apply { this.title = title }
 
     private fun MenuError.code(): String =
         when (this) {
             EmptyMenuItemName -> "EMPTY_MENU_ITEM_NAME"
             MenuItemNameTooLong -> "MENU_ITEM_NAME_TOO_LONG"
             InvalidPrice -> "INVALID_PRICE"
-            EventNotFound -> "EVENT_NOT_FOUND"
             MenuItemNotFound -> "MENU_ITEM_NOT_FOUND"
             MenuItemNameAlreadyTaken -> "MENU_ITEM_NAME_ALREADY_TAKEN"
-            EventChangedMeanwhile -> "EVENT_CHANGED_MEANWHILE"
+            is EventChangeError -> toCode()
         }
 }

@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
+import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventRepository
 import org.springframework.context.annotation.Bean
@@ -25,4 +26,7 @@ class UseCaseConfiguration {
 
     @Bean
     fun removeAMenuItem(events: EventRepository) = RemoveAMenuItem(events)
+
+    @Bean
+    fun setTheCupDeposit(events: EventRepository) = SetTheCupDeposit(events)
 }

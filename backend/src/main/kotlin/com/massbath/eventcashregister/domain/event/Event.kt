@@ -31,10 +31,17 @@ data class EventInPreparation private constructor(
     val cashFloat: CashFloat,
     val accessCode: VolunteerAccessCode,
     override val menu: Menu,
+    val cupDeposit: CupDeposit,
     override val version: Long,
 ) : Event {
     override val availableActions: Set<EventAction>
-        get() = setOf(EventAction.ADD_A_MENU_ITEM, EventAction.REVISE_A_MENU_ITEM, EventAction.REMOVE_A_MENU_ITEM)
+        get() =
+            setOf(
+                EventAction.ADD_A_MENU_ITEM,
+                EventAction.REVISE_A_MENU_ITEM,
+                EventAction.REMOVE_A_MENU_ITEM,
+                EventAction.SET_THE_CUP_DEPOSIT,
+            )
 
     fun addAMenuItem(
         id: MenuItemId,
@@ -48,6 +55,9 @@ data class EventInPreparation private constructor(
 
     fun removeAMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
         menu.remove(id).map { copy(menu = it, version = version + 1) }
+
+    // Setting the same amount again is still a change: it makes a new version.
+    fun setTheCupDeposit(cupDeposit: CupDeposit): EventInPreparation = copy(cupDeposit = cupDeposit, version = version + 1)
 
     companion object {
         // Every refusal is reported at once, so that the organizer can fix the whole form in one go.
@@ -63,7 +73,16 @@ data class EventInPreparation private constructor(
                     { CashFloat.create(cashFloat).bind() },
                     { VolunteerAccessCode.create(accessCode).bind() },
                 ) { validName, validCashFloat, validAccessCode ->
-                    EventInPreparation(EventId.generate(), validName, date, validCashFloat, validAccessCode, Menu.empty(), version = 0)
+                    EventInPreparation(
+                        EventId.generate(),
+                        validName,
+                        date,
+                        validCashFloat,
+                        validAccessCode,
+                        Menu.empty(),
+                        CupDeposit.NONE,
+                        version = 0,
+                    )
                 }
             }
 
@@ -74,7 +93,8 @@ data class EventInPreparation private constructor(
             cashFloat: CashFloat,
             accessCode: VolunteerAccessCode,
             menu: Menu,
+            cupDeposit: CupDeposit,
             version: Long,
-        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu, version)
+        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu, cupDeposit, version)
     }
 }

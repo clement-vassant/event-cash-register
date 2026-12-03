@@ -47,16 +47,19 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
+ "cupDepositCents": 100, "lendsCups": true,
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200,
            "_links": {"reviseAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "PUT"},
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
-            "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"}}}
+            "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"},
+            "setTheCupDeposit": {"href": "/api/events/<uuid>/cup-deposit", "method": "PUT"}}}
 ```
 
 - `status` vaut `IN_PREPARATION`.
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
-- `_links` de l'événement : `self`, et `addAMenuItem` tant que l'événement est en préparation.
+- `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
+- `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » pour un identifiant inconnu.
 
@@ -102,3 +105,26 @@ Même corps que l'ajout : la modification remplace tout l'article, qui garde son
 
 - 204.
 - 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `EVENT_CHANGED_MEANWHILE`.
+
+## Consigne gobelet
+
+### `PUT /api/events/{eventId}/cup-deposit` : fixer la consigne gobelet
+
+Le front l'atteint par le lien `setTheCupDeposit` de `GET /api/events/{id}`.
+
+```json
+{"cupDepositCents": 100}
+```
+
+La consigne remplace la précédente, quel que soit son montant ; 0 veut dire que la buvette ne prête pas de gobelets. Renvoyer le même montant est accepté et compte comme un changement de l'événement.
+
+- 204.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte. Une saisie négative est vérifiée avant l'événement : une consigne négative sur un événement inconnu reçoit donc 400.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `NEGATIVE_CUP_DEPOSIT` | 400 | Cup deposit refused | consigne négative |
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
+
+Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».

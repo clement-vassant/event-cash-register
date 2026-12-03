@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventDate
@@ -62,6 +63,16 @@ class EventInPreparationAssert(
         check("cash float", actual.cashFloat, CashFloat.hydrate(Money.ofCents(cents)))
 
     fun hasVolunteerAccessCode(code: String): EventInPreparationAssert = check("volunteer access code", actual.accessCode.value, code)
+
+    fun hasCupDepositOfCents(cents: Long): EventInPreparationAssert =
+        check("cup deposit", actual.cupDeposit, CupDeposit.hydrate(Money.ofCents(cents)))
+
+    fun lendsCups(): EventInPreparationAssert = check("lending of cups", actual.cupDeposit.lendsCups(), true)
+
+    fun doesNotLendCups(): EventInPreparationAssert = check("lending of cups", actual.cupDeposit.lendsCups(), false)
+
+    // The version counts the changes saved since the event was prepared.
+    fun hasBeenChangedTimes(changes: Long): EventInPreparationAssert = check("number of saved changes", actual.version, changes)
 
     fun hasAnEmptyMenu(): EventInPreparationAssert = hasMenuItemsInOrder(emptyList())
 
@@ -145,6 +156,12 @@ class EventViewAssert(
     fun hasCashFloatOfCents(cents: Long): EventViewAssert = check("cash float", actual.cashFloatCents, cents)
 
     fun hasVolunteerAccessCode(code: String): EventViewAssert = check("volunteer access code", actual.volunteerAccessCode, code)
+
+    fun hasCupDepositOfCents(cents: Long): EventViewAssert = check("cup deposit", actual.cupDepositCents, cents)
+
+    fun lendsCups(): EventViewAssert = check("lending of cups", actual.lendsCups, true)
+
+    fun doesNotLendCups(): EventViewAssert = check("lending of cups", actual.lendsCups, false)
 
     fun hasAnEmptyMenu(): EventViewAssert = hasMenuItemsInOrder(emptyList())
 

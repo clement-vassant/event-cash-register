@@ -39,6 +39,13 @@ class PrepareAnEventTest {
     }
 
     @Test
+    fun `should prepare an event whose stand does not lend cups`() {
+        val id = prepareAnEvent(villageFair()).shouldBeRight()
+
+        assertThat(events).hasEventInPreparation(id).hasCupDepositOfCents(0).doesNotLendCups()
+    }
+
+    @Test
     fun `should give each prepared event its own id`() {
         val firstId = prepareAnEvent(villageFair()).shouldBeRight()
         val secondId = prepareAnEvent(villageFair().copy(name = "Summer festival")).shouldBeRight()

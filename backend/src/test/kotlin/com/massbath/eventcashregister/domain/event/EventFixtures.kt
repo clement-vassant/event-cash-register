@@ -12,6 +12,7 @@ object EventFixtures {
         cashFloatCents: Long = 15_000,
         volunteerAccessCode: String = "4821",
         menu: Menu = Menu.empty(),
+        cupDepositCents: Long = 0,
         version: Long = 0,
     ): EventInPreparation =
         EventInPreparation.hydrate(
@@ -21,6 +22,7 @@ object EventFixtures {
             cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents)),
             accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode),
             menu = menu,
+            cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
             version = version,
         )
 }

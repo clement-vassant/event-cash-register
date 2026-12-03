@@ -64,6 +64,29 @@ interface EventRepositoryContract {
     }
 
     @Test
+    fun `should reload an event with its cup deposit`() {
+        val event = villageFairInPreparation(cupDepositCents = 100)
+
+        events.save(event)
+
+        assertThat(events.findBy(event.id)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should reload a changed cup deposit`() {
+        // Given
+        val event = villageFairInPreparation(cupDepositCents = 100)
+        events.save(event)
+        val withoutCups = villageFairInPreparation(id = event.id, cupDepositCents = 0, version = 1)
+
+        // When
+        events.save(withoutCups)
+
+        // Then
+        assertThat(events.findBy(event.id)).isEqualTo(withoutCups)
+    }
+
+    @Test
     fun `should find no event for an unknown id`() {
         val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 

@@ -6,6 +6,7 @@ import arrow.core.right
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
@@ -90,15 +91,16 @@ class JooqEventRepository(
     private fun Event.toRecord(): EventRecord =
         when (this) {
             is EventInPreparation ->
-                EventRecord(
-                    id.value,
-                    name.value,
-                    date.value,
-                    cashFloat.amount.cents,
-                    accessCode.value,
-                    IN_PREPARATION,
-                    version,
-                )
+                EventRecord().apply {
+                    this.id = this@toRecord.id.value
+                    this.name = this@toRecord.name.value
+                    this.date = this@toRecord.date.value
+                    this.cashFloatCents = cashFloat.amount.cents
+                    this.volunteerAccessCode = accessCode.value
+                    this.status = IN_PREPARATION
+                    this.cupDepositCents = cupDeposit.amount.cents
+                    this.version = this@toRecord.version
+                }
         }
 
     private fun Event.menuItemRecords(): List<MenuItemRecord> =
@@ -119,10 +121,11 @@ class JooqEventRepository(
         val date = EventDate(date!!)
         val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
         val accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!)
+        val cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!))
         val version = version!!
         val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
         return when (status) {
-            IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu, version)
+            IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu, cupDeposit, version)
             else -> error("Unknown event status $status for event $id")
         }
     }
