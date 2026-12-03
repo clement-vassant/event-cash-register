@@ -1,8 +1,13 @@
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { organizerApi } from '../api/organizerApi'
 import { parseEurosToCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
+import { Banner } from '../ui/Banner'
 
 type Field = 'name' | 'date' | 'cashFloat' | 'volunteerAccessCode'
 type FieldErrors = Partial<Record<Field, string>>
@@ -97,75 +102,48 @@ export function NewEventPage() {
     setPending(false)
   }
 
-  function inputProps(field: Field, extraDescription?: string) {
-    const errorId = `${field}-error`
-    const describedBy = [errors[field] !== undefined ? errorId : undefined, extraDescription]
-      .filter((id) => id !== undefined)
-      .join(' ')
+  function fieldProps(field: Field, label: string) {
     return {
       id: field,
-      ref: (element: HTMLInputElement | null) => {
+      label,
+      inputRef: (element: HTMLInputElement | null) => {
         fields.current[field] = element
       },
       value: values[field],
       onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
         setValues((current) => ({ ...current, [field]: event.target.value })),
-      'aria-invalid': errors[field] !== undefined || undefined,
-      'aria-describedby': describedBy === '' ? undefined : describedBy,
+      error: errors[field] !== undefined,
+      helperText: errors[field],
     }
   }
 
-  function errorOf(field: Field) {
-    return (
-      errors[field] !== undefined && (
-        <p id={`${field}-error`} className="field-error">
-          {errors[field]}
-        </p>
-      )
-    )
-  }
-
   return (
-    <>
-      <h1>Nouvel événement</h1>
-      {serverError && (
-        <p role="alert" className="alert">
-          {SERVER_UNREACHABLE}
-        </p>
-      )}
-      <form onSubmit={prepare} noValidate>
-        <div className="field">
-          <label htmlFor="name">Nom de l'événement</label>
-          <input type="text" autoComplete="off" {...inputProps('name')} />
-          {errorOf('name')}
-        </div>
-        <div className="field">
-          <label htmlFor="date">Date</label>
-          <input type="date" {...inputProps('date')} />
-          {errorOf('date')}
-        </div>
-        <div className="field">
-          <label htmlFor="cashFloat">Fond de caisse (€)</label>
-          <input type="text" inputMode="decimal" autoComplete="off" {...inputProps('cashFloat')} />
-          {errorOf('cashFloat')}
-        </div>
-        <div className="field">
-          <label htmlFor="volunteerAccessCode">Code d'accès bénévoles</label>
-          <input
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            {...inputProps('volunteerAccessCode', 'volunteerAccessCode-help')}
-          />
-          {errorOf('volunteerAccessCode')}
-          <p id="volunteerAccessCode-help" className="field-help">
-            {ACCESS_CODE_HELP}
-          </p>
-        </div>
-        <button type="submit" className="primary" disabled={pending}>
+    <Stack spacing={3} sx={{ maxWidth: 480 }}>
+      <Typography variant="h1">Nouvel événement</Typography>
+      {serverError && <Banner tone="error">{SERVER_UNREACHABLE}</Banner>}
+      <Stack component="form" spacing={3} onSubmit={prepare} noValidate>
+        <TextField autoComplete="off" {...fieldProps('name', "Nom de l'événement")} />
+        <TextField type="date" slotProps={{ inputLabel: { shrink: true } }} {...fieldProps('date', 'Date')} />
+        <TextField
+          autoComplete="off"
+          slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+          {...fieldProps('cashFloat', 'Fond de caisse (€)')}
+        />
+        <TextField
+          autoComplete="off"
+          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+          {...fieldProps('volunteerAccessCode', "Code d'accès bénévoles")}
+          helperText={
+            <>
+              {errors.volunteerAccessCode !== undefined && <span>{errors.volunteerAccessCode} </span>}
+              {ACCESS_CODE_HELP}
+            </>
+          }
+        />
+        <Button type="submit" variant="contained" disabled={pending} sx={{ alignSelf: 'flex-start' }}>
           {pending ? 'Création…' : "Préparer l'événement"}
-        </button>
-      </form>
-    </>
+        </Button>
+      </Stack>
+    </Stack>
   )
 }

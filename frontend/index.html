@@ -3,6 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#FAF8FF" />
+    <script>
+      // Applies the remembered color mode before React mounts, so a reload in dark mode does not flash light.
+      try {
+        if (localStorage.getItem('cash-register-color-mode') === 'dark') {
+          document.documentElement.setAttribute('data-color-scheme', 'dark')
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1E1F25')
+        }
+      } catch {}
+    </script>
     <title>Caisse buvette</title>
   </head>
   <body>

@@ -3,6 +3,7 @@ import { OrganizerApi, type EventToPrepare } from '../api/organizerApi';
 import { OrganizerSessionStorage } from '../browser/OrganizerSessionStorage';
 import { organizerPassword } from '../environment';
 import { AdminBanner } from '../screens/AdminBanner';
+import { AppShellScreen } from '../screens/AppShellScreen';
 import { EventScreen } from '../screens/EventScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
@@ -13,6 +14,7 @@ export class Organizer {
   private readonly newEventScreen: NewEventScreen;
   private readonly eventScreen: EventScreen;
   private readonly adminBanner: AdminBanner;
+  private readonly appShell: AppShellScreen;
   private readonly api: OrganizerApi;
   private readonly sessionStorage: OrganizerSessionStorage;
 
@@ -21,6 +23,7 @@ export class Organizer {
     this.newEventScreen = new NewEventScreen(page);
     this.eventScreen = new EventScreen(page);
     this.adminBanner = new AdminBanner(page);
+    this.appShell = new AppShellScreen(page);
     this.api = new OrganizerApi(page);
     this.sessionStorage = new OrganizerSessionStorage(page);
   }
@@ -57,6 +60,18 @@ export class Organizer {
   }
 
   // --- When ----------------------------------------------------------------
+
+  async opensTheApp(): Promise<void> {
+    await this.appShell.open();
+  }
+
+  async switchesToDarkMode(): Promise<void> {
+    await this.appShell.switchToDarkTheme();
+  }
+
+  async reloadsTheApp(): Promise<void> {
+    await this.appShell.reload();
+  }
 
   async logsInWith(password: string): Promise<void> {
     await this.loginScreen.logIn(password);
@@ -143,5 +158,13 @@ export class Organizer {
 
   async seesWhatTheyTyped(field: NewEventField, value: string): Promise<void> {
     await this.newEventScreen.expectValue(field, value);
+  }
+
+  async seesTheLightTheme(): Promise<void> {
+    await this.appShell.expectLightTheme();
+  }
+
+  async seesTheDarkTheme(): Promise<void> {
+    await this.appShell.expectDarkTheme();
   }
 }

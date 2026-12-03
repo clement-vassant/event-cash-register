@@ -5,7 +5,20 @@ Caisse de buvette pour bénévoles : encaissement en espèces ou par carte, tota
 Monorepo :
 
 - `backend/` : API Kotlin, Spring Boot, architecture hexagonale et DDD (jMolecules, ArchUnit), jOOQ, Flyway, PostgreSQL.
-- `frontend/` : React, TypeScript, Vite, sans logique métier.
+- `frontend/` : React, TypeScript, Vite, MUI (thème Material 3), sans logique métier.
+
+## Ce que l'app sait faire
+
+- Passer en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
+
+Le détail, par rôle, et ce qui n'est pas encore possible : [guide des fonctionnalités](docs/features.md).
+
+## Documentation
+
+- [Guide des fonctionnalités](docs/features.md)
+- [Lancer l'app en local](docs/running-locally.md)
+- [Thème et composants d'interface du front](docs/frontend-theme.md)
+- [Contribuer](CONTRIBUTING.md)
 
 ## Ce que l'app sait faire
 

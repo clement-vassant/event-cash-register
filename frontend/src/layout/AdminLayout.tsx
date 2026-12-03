@@ -1,5 +1,7 @@
+import Button from '@mui/material/Button'
 import { Outlet, useNavigate } from 'react-router-dom'
 import { clearSession, LOGIN_PATH } from '../auth/session'
+import { AppShell } from './AppShell'
 
 export function AdminLayout() {
   const navigate = useNavigate()
@@ -11,16 +13,14 @@ export function AdminLayout() {
   }
 
   return (
-    <>
-      <header className="banner">
-        <span className="brand">Caisse buvette</span>
-        <button type="button" className="link-button" onClick={logOut}>
+    <AppShell
+      actions={
+        <Button variant="text" onClick={logOut}>
           Se déconnecter
-        </button>
-      </header>
-      <main className="page">
-        <Outlet />
-      </main>
-    </>
+        </Button>
+      }
+    >
+      <Outlet />
+    </AppShell>
   )
 }

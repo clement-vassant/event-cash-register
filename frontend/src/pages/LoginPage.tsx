@@ -1,8 +1,13 @@
+import Button from '@mui/material/Button'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { organizerApi } from '../api/organizerApi'
 import { safeReturnPath, storeSessionToken, type LoginState } from '../auth/session'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
+import { Banner } from '../ui/Banner'
 
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
@@ -49,42 +54,26 @@ export function LoginPage() {
   }
 
   return (
-    <main className="page page--narrow">
-      <p className="brand">Caisse buvette</p>
-      <h1>Connexion organisateur</h1>
-      {state.sessionExpired === true && (
-        <p role="status" className="notice">
-          Votre session a expiré, reconnectez-vous
-        </p>
-      )}
-      {serverError && (
-        <p role="alert" className="alert">
-          {SERVER_UNREACHABLE}
-        </p>
-      )}
-      <form onSubmit={logIn} noValidate>
-        <div className="field">
-          <label htmlFor="password">Mot de passe</label>
-          <input
-            id="password"
-            ref={passwordRef}
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            aria-invalid={wrongPassword || undefined}
-            aria-describedby={wrongPassword ? 'password-error' : undefined}
-          />
-          {wrongPassword && (
-            <p id="password-error" className="field-error">
-              Mot de passe incorrect
-            </p>
-          )}
-        </div>
-        <button type="submit" className="primary" disabled={pending}>
+    <Stack spacing={3} sx={{ maxWidth: 400, mx: 'auto' }}>
+      <Typography variant="h1">Connexion organisateur</Typography>
+      {state.sessionExpired === true && <Banner tone="info">Votre session a expiré, reconnectez-vous</Banner>}
+      {serverError && <Banner tone="error">{SERVER_UNREACHABLE}</Banner>}
+      <Stack component="form" spacing={3} onSubmit={logIn} noValidate>
+        <TextField
+          id="password"
+          label="Mot de passe"
+          inputRef={passwordRef}
+          type="password"
+          autoComplete="current-password"
+          value={password}
+          onChange={(event) => setPassword(event.target.value)}
+          error={wrongPassword}
+          helperText={wrongPassword ? 'Mot de passe incorrect' : undefined}
+        />
+        <Button type="submit" variant="contained" disabled={pending}>
           {pending ? 'Connexion…' : 'Se connecter'}
-        </button>
-      </form>
-    </main>
+        </Button>
+      </Stack>
+    </Stack>
   )
 }
