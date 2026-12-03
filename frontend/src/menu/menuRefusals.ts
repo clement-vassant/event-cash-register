@@ -10,15 +10,17 @@ const FIELD_REFUSALS: Record<string, { field: MenuItemField; message: string }> 
   INVALID_PRICE: { field: 'price', message: 'Le prix doit être supérieur à 0,00 €.' },
 }
 
-export type MenuWriteRefusal =
-  | { kind: 'fields'; errors: MenuItemFieldErrors }
+// The refusals the menu section answers the same way, whatever the write.
+export type SharedRefusal =
   | { kind: 'changedMeanwhile' }
   | { kind: 'itemGone' }
   | { kind: 'eventGone' }
   | { kind: 'sessionExpired' }
   | { kind: 'serverUnreachable' }
 
-function codesOf(body: unknown): string[] | null {
+export type MenuWriteRefusal = { kind: 'fields'; errors: MenuItemFieldErrors } | SharedRefusal
+
+export function codesOf(body: unknown): string[] | null {
   const codes = (body as { errors?: unknown } | null)?.errors
   return Array.isArray(codes) && codes.every((code) => typeof code === 'string') ? codes : null
 }
