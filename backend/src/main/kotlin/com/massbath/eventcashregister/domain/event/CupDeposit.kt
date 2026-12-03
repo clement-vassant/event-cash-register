@@ -12,7 +12,6 @@ import org.jmolecules.ddd.annotation.ValueObject
 value class CupDeposit private constructor(
     val amount: Money,
 ) {
-    // A cup deposit of 0 is how an event says its stand does not lend cups.
     fun lendsCups(): Boolean = amount.isPositive()
 
     companion object {

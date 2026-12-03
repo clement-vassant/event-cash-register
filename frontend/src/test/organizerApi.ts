@@ -314,7 +314,6 @@ export function eventWithMenu(
       setTheCupDepositHref(event.id),
       withSessionToken(async ({ request }) => {
         const { cupDepositCents } = (await request.json()) as { cupDepositCents: number }
-        // As the back: a cup deposit of 0 means the stand does not lend cups.
         current = { ...current, cupDepositCents, lendsCups: cupDepositCents > 0 }
         return new HttpResponse(null, { status: 204 })
       }),

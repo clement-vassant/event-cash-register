@@ -57,7 +57,6 @@ data class EventInPreparation private constructor(
     fun removeAMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
         menu.remove(id).map { copy(menu = it, version = version + 1) }
 
-    // Setting the same amount again is still a change: it makes a new version.
     fun setTheCupDeposit(amount: Money): Either<NegativeCupDeposit, EventInPreparation> =
         CupDeposit.create(amount).map { copy(cupDeposit = it, version = version + 1) }
 

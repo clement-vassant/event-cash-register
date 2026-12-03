@@ -112,7 +112,4 @@ test.describe('SetTheCupDeposit', () => {
       await organizer.seesTheCupDeposit('1,00 €');
     });
   });
-
-  // Needs OpenTheStand (UC4): only an event that left the preparation stops offering SET_THE_CUP_DEPOSIT.
-  test.fixme('organizer cannot change the cup deposit once the event no longer offers it', async () => {});
 });
