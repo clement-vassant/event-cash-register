@@ -28,6 +28,7 @@ Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existan
 - Une branche et une pull request par demande, jamais de push sur `main` ; Clément merge une fois la CI verte.
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
 - Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français.
+- Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
 
 ## Agents Claude
 
