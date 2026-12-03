@@ -44,15 +44,29 @@ data class EventInPreparation private constructor(
                 EventAction.SET_THE_CUP_DEPOSIT,
             )
 
+    // The item as typed is checked before the names already on the menu.
     fun addAMenuItem(
         id: MenuItemId,
-        item: MenuItem,
-    ): Either<MenuError, EventInPreparation> = menu.add(id, item).map { copy(menu = it, version = version + 1) }
+        name: String,
+        category: Category,
+        price: Money,
+    ): Either<MenuError, EventInPreparation> =
+        either {
+            val item = MenuItem.create(name, category, price).bind()
+            copy(menu = menu.add(id, item).bind(), version = version + 1)
+        }
 
+    // A revision replaces the whole item: the form always sends every field.
     fun reviseAMenuItem(
         id: MenuItemId,
-        item: MenuItem,
-    ): Either<MenuError, EventInPreparation> = menu.revise(id, item).map { copy(menu = it, version = version + 1) }
+        name: String,
+        category: Category,
+        price: Money,
+    ): Either<MenuError, EventInPreparation> =
+        either {
+            val item = MenuItem.create(name, category, price).bind()
+            copy(menu = menu.revise(id, item).bind(), version = version + 1)
+        }
 
     fun removeAMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
         menu.remove(id).map { copy(menu = it, version = version + 1) }

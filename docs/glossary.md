@@ -27,7 +27,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Retirer un article | use case `RemoveAMenuItem`, action `REMOVE_A_MENU_ITEM`, `removeAMenuItem()` | Enlever un article de la carte, en préparation ; son nom redevient libre |
 | Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
 
-Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), et `EventNotFound`.
+Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `InvalidMenuItem` (l'article saisi est refusé ; il liste toutes ses raisons, des `MenuItemInputError` : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`), `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), et `EventNotFound`.
 
 On dit « écriture » pour un use case qui modifie un agrégat, plutôt que « commande », mot réservé à la commande du client.
 

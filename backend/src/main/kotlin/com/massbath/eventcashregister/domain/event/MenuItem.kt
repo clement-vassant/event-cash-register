@@ -1,10 +1,10 @@
 package com.massbath.eventcashregister.domain.event
 
 import arrow.core.Either
-import arrow.core.NonEmptyList
 import arrow.core.raise.either
+import arrow.core.raise.withError
 import arrow.core.raise.zipOrAccumulate
-import com.massbath.eventcashregister.domain.error.MenuError
+import com.massbath.eventcashregister.domain.error.InvalidMenuItem
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.ValueObject
 
@@ -23,12 +23,14 @@ data class MenuItem(
             name: String,
             category: Category,
             price: Money,
-        ): Either<NonEmptyList<MenuError>, MenuItem> =
+        ): Either<InvalidMenuItem, MenuItem> =
             either {
-                zipOrAccumulate(
-                    { MenuItemName.create(name).bind() },
-                    { Price.create(price).bind() },
-                ) { validName, validPrice -> MenuItem(validName, category, validPrice) }
+                withError(::InvalidMenuItem) {
+                    zipOrAccumulate(
+                        { MenuItemName.create(name).bind() },
+                        { Price.create(price).bind() },
+                    ) { validName, validPrice -> MenuItem(validName, category, validPrice) }
+                }
             }
     }
 }

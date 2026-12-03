@@ -4,7 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
-import com.massbath.eventcashregister.domain.error.MenuError
+import com.massbath.eventcashregister.domain.error.MenuItemInputError
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import org.jmolecules.ddd.annotation.ValueObject
 import java.text.Normalizer
@@ -23,7 +23,7 @@ value class MenuItemName private constructor(
 
         private val SPACES = Regex("\\s+")
 
-        fun create(value: String): Either<MenuError, MenuItemName> =
+        fun create(value: String): Either<MenuItemInputError, MenuItemName> =
             either {
                 // NFC first, so that a name typed with a combining accent compares equal to its precomposed form.
                 val normalized = Normalizer.normalize(value, Normalizer.Form.NFC).trim().replace(SPACES, " ")

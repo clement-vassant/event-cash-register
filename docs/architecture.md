@@ -21,8 +21,8 @@ Préparation et Encaissement sont deux contextes métier qui partagent l'agréga
 |---|---|---|
 | `PrepareAnEvent` (écriture) | `EventRepository` | `Either<NonEmptyList<EventPreparationError>, EventId>`, erreurs accumulées |
 | `ShowAnEvent` (lecture) | `EventRepository` | `Either<EventLookupError, EventView>` (`EventNotFound`), carte comprise (`MenuItemView`) et actions disponibles |
-| `AddAMenuItem` (écriture) | `EventRepository` | `Either<NonEmptyList<MenuError>, MenuItemId>`, erreurs de saisie accumulées |
-| `ReviseAMenuItem` (écriture) | `EventRepository` | `Either<NonEmptyList<MenuError>, Unit>`, erreurs de saisie accumulées |
+| `AddAMenuItem` (écriture) | `EventRepository` | `Either<MenuError, MenuItemId>`, erreurs de saisie accumulées dans `InvalidMenuItem` |
+| `ReviseAMenuItem` (écriture) | `EventRepository` | `Either<MenuError, Unit>`, erreurs de saisie accumulées dans `InvalidMenuItem` |
 | `RemoveAMenuItem` (écriture) | `EventRepository` | `Either<MenuError, Unit>` |
 
 Le port secondaire `EventRepository` (`@SecondaryPort`, aussi `@Repository`) vit dans le domaine. `ShowAnEvent` alimente un écran à boutons : plutôt que de passer par un QueryService, il charge l'agrégat et construit la vue par `EventView.from(event)`. La vue porte dans `actions` celles de l'événement lui-même (`ADD_A_MENU_ITEM`), et chaque `MenuItemView` celles qui visent l'article (`REVISE_A_MENU_ITEM`, `REMOVE_A_MENU_ITEM`). Les use cases sont des `@PrimaryPort` sans annotation Spring : `UseCaseConfiguration` les déclare comme beans. Les use cases de la carte relisent l'événement entier, appellent l'agrégat puis le sauvent entier : il n'y a pas de repository pour un article seul.

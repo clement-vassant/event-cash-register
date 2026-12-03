@@ -1,8 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.api
 
 import arrow.core.Either
-import arrow.core.NonEmptyList
-import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.AddAMenuItemRequest
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
@@ -10,8 +8,10 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangeError
+import com.massbath.eventcashregister.domain.error.InvalidMenuItem
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuError
+import com.massbath.eventcashregister.domain.error.MenuItemInputError
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
@@ -53,7 +53,7 @@ class MenuController(
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
         addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents)).fold(
-            ifLeft = { errors -> refusal(errors, eventId) },
+            ifLeft = { error -> refusal(error, eventId) },
             ifRight = { id ->
                 ResponseEntity
                     .created(URI.create(linkTo(MenuController::revise, eventId, id.value).href))
@@ -75,26 +75,25 @@ class MenuController(
     fun remove(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).mapLeft(::nonEmptyListOf).noContentOrRefusal(eventId, itemId)
+    ): ResponseEntity<Any> = removeAMenuItem(eventId, itemId).noContentOrRefusal(eventId, itemId)
 
-    private fun Either<NonEmptyList<MenuError>, Unit>.noContentOrRefusal(
+    private fun Either<MenuError, Unit>.noContentOrRefusal(
         eventId: UUID,
         itemId: UUID,
-    ): ResponseEntity<Any> = fold(ifLeft = { errors -> refusal(errors, eventId, itemId) }, ifRight = { ResponseEntity.noContent().build() })
+    ): ResponseEntity<Any> = fold(ifLeft = { error -> refusal(error, eventId, itemId) }, ifRight = { ResponseEntity.noContent().build() })
 
-    // Input errors are the only ones that come several at once, and they share the same problem.
     private fun refusal(
-        errors: NonEmptyList<MenuError>,
+        error: MenuError,
         eventId: UUID,
         itemId: UUID? = null,
-    ): ResponseEntity<Any> = ResponseEntity.of(errors.head.problem(eventId, itemId).withErrors(errors.map { it.code() })).build()
+    ): ResponseEntity<Any> = ResponseEntity.of(error.problem(eventId, itemId).withErrors(error.codes())).build()
 
     private fun MenuError.problem(
         eventId: UUID,
         itemId: UUID?,
     ): ProblemDetail =
         when (this) {
-            EmptyMenuItemName, MenuItemNameTooLong, InvalidPrice ->
+            is InvalidMenuItem ->
                 problem(HttpStatus.BAD_REQUEST, "Menu item refused", "The menu item cannot be saved until every listed error is fixed.")
             MenuItemNameAlreadyTaken ->
                 problem(HttpStatus.CONFLICT, "Menu item name already taken", "Another item of the menu already has this name.")
@@ -102,13 +101,18 @@ class MenuController(
             is EventChangeError -> toProblem(eventId)
         }
 
-    private fun MenuError.code(): String =
+    private fun MenuError.codes(): List<String> =
+        when (this) {
+            is InvalidMenuItem -> reasons.map { it.code() }
+            MenuItemNotFound -> listOf("MENU_ITEM_NOT_FOUND")
+            MenuItemNameAlreadyTaken -> listOf("MENU_ITEM_NAME_ALREADY_TAKEN")
+            is EventChangeError -> listOf(toCode())
+        }
+
+    private fun MenuItemInputError.code(): String =
         when (this) {
             EmptyMenuItemName -> "EMPTY_MENU_ITEM_NAME"
             MenuItemNameTooLong -> "MENU_ITEM_NAME_TOO_LONG"
             InvalidPrice -> "INVALID_PRICE"
-            MenuItemNotFound -> "MENU_ITEM_NOT_FOUND"
-            MenuItemNameAlreadyTaken -> "MENU_ITEM_NAME_ALREADY_TAKEN"
-            is EventChangeError -> toCode()
         }
 }

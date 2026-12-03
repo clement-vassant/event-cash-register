@@ -1,14 +1,11 @@
 package com.massbath.eventcashregister.application.preparation
 
 import arrow.core.Either
-import arrow.core.NonEmptyList
-import arrow.core.flatMap
-import arrow.core.nonEmptyListOf
+import arrow.core.raise.either
 import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
@@ -25,16 +22,12 @@ data class AddAMenuItemRequest(
 class AddAMenuItem(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: AddAMenuItemRequest): Either<NonEmptyList<MenuError>, MenuItemId> {
-        val id = MenuItemId.generate()
-        return MenuItem
-            .create(request.name, request.category, Money.ofCents(request.priceCents))
-            .flatMap { item ->
-                events
-                    .findInPreparation(EventId(request.eventId))
-                    .flatMap { it.addAMenuItem(id, item) }
-                    .flatMap(events::save)
-                    .mapLeft(::nonEmptyListOf)
-            }.map { id }
-    }
+    operator fun invoke(request: AddAMenuItemRequest): Either<MenuError, MenuItemId> =
+        either {
+            val event = events.findInPreparation(EventId(request.eventId)).bind()
+            val itemId = MenuItemId.generate()
+            val changed = event.addAMenuItem(itemId, request.name, request.category, Money.ofCents(request.priceCents)).bind()
+            events.save(changed).bind()
+            itemId
+        }
 }

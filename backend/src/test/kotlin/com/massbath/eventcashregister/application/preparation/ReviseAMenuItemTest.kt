@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.application.preparation.MenuItemRequestFix
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.InvalidMenuItem
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
@@ -21,6 +22,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -128,7 +130,7 @@ class ReviseAMenuItemTest {
         val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "cola 33 cl  "))
 
         // Then
-        result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+        result shouldBeLeft MenuItemNameAlreadyTaken
         assertThat(events).hasEventUnchanged(event)
     }
 
@@ -138,7 +140,7 @@ class ReviseAMenuItemTest {
 
         val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = " Cola  33 cl "))
 
-        result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+        result shouldBeLeft MenuItemNameAlreadyTaken
         assertThat(events).hasEventUnchanged(event)
     }
 
@@ -151,7 +153,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = priceCents))
 
-            result shouldBeLeft nonEmptyListOf(InvalidPrice)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(InvalidPrice))
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -161,7 +163,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  "))
 
-            result shouldBeLeft nonEmptyListOf(EmptyMenuItemName)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName))
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -171,7 +173,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "A".repeat(41)))
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameTooLong)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(MenuItemNameTooLong))
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -181,7 +183,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "", priceCents = 0))
 
-            result shouldBeLeft nonEmptyListOf(EmptyMenuItemName, InvalidPrice)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName, InvalidPrice))
             assertThat(events).hasEventUnchanged(event)
         }
     }
@@ -194,7 +196,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(event.id, MenuItemId.generate()))
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNotFound)
+            result shouldBeLeft MenuItemNotFound
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -204,7 +206,7 @@ class ReviseAMenuItemTest {
 
             val result = reviseAMenuItem(reviseIntoLemonade(unknownEventId, lemonadeId))
 
-            result shouldBeLeft nonEmptyListOf(EventNotFound)
+            result shouldBeLeft EventNotFound
             assertThat(events).hasNoEvent()
         }
     }
@@ -220,7 +222,7 @@ class ReviseAMenuItemTest {
         val result = ReviseAMenuItem(changedMeanwhile)(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300))
 
         // Then the change of the other organizer is kept, and this revision is refused
-        result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
+        result shouldBeLeft EventChangedMeanwhile
         assertThat(events)
             .hasEventInPreparation(event.id)
             .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))

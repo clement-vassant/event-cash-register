@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.application.preparation.MenuItemRequestFix
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.InvalidMenuItem
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
@@ -19,6 +20,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -87,7 +89,7 @@ class AddAMenuItemTest {
 
         val result = addAMenuItem(addLemonade(event.id, name = "", priceCents = 0))
 
-        result shouldBeLeft nonEmptyListOf(EmptyMenuItemName, InvalidPrice)
+        result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName, InvalidPrice))
         assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
 
@@ -100,7 +102,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, priceCents = priceCents))
 
-            result shouldBeLeft nonEmptyListOf(InvalidPrice)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(InvalidPrice))
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -123,7 +125,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, name = name))
 
-            result shouldBeLeft nonEmptyListOf(EmptyMenuItemName)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName))
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -133,7 +135,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, name = "A".repeat(41)))
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameTooLong)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(MenuItemNameTooLong))
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -206,7 +208,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = "Cola 33 cl"))
 
             // Then
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            result shouldBeLeft MenuItemNameAlreadyTaken
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -216,7 +218,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, name = "cola 33 CL"))
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            result shouldBeLeft MenuItemNameAlreadyTaken
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -226,7 +228,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, name = " Cola  33 cl "))
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            result shouldBeLeft MenuItemNameAlreadyTaken
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -241,7 +243,7 @@ class AddAMenuItemTest {
             val result = addAMenuItem(addLemonade(event.id, name = Normalizer.normalize("Crêpe", Normalizer.Form.NFD)))
 
             // Then
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            result shouldBeLeft MenuItemNameAlreadyTaken
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -261,7 +263,7 @@ class AddAMenuItemTest {
 
             val result = addAMenuItem(addLemonade(event.id, name = "Cola 33 cl", priceCents = 0))
 
-            result shouldBeLeft nonEmptyListOf(InvalidPrice)
+            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(InvalidPrice))
         }
     }
 
@@ -271,7 +273,7 @@ class AddAMenuItemTest {
 
         val result = addAMenuItem(addLemonade(unknownEventId))
 
-        result shouldBeLeft nonEmptyListOf(EventNotFound)
+        result shouldBeLeft EventNotFound
         assertThat(events).hasNoEvent()
     }
 
@@ -287,7 +289,7 @@ class AddAMenuItemTest {
         val result = AddAMenuItem(changedMeanwhile)(addLemonade(event.id))
 
         // Then the change of the other organizer is kept, and this one is refused
-        result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
+        result shouldBeLeft EventChangedMeanwhile
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(crepeId))
     }
 }
