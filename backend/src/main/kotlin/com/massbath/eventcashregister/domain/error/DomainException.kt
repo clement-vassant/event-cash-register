@@ -8,7 +8,13 @@ sealed class DomainException(
     message: String,
 ) : RuntimeException(message) {
     // The front tells one refusal from another by this code, so renaming a refusal changes the API.
-    val code: String get() = this::class.simpleName.orEmpty().replace(WORD_START, "_$1").uppercase()
+    val code: String
+        get() =
+            this::class
+                .simpleName
+                .orEmpty()
+                .replace(WORD_START, "_$1")
+                .uppercase()
 
     // A form reports every refusal at once: see Rejections.
     open val reasons: List<DomainException> get() = listOf(this)

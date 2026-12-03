@@ -21,7 +21,7 @@ fun <A, B, R> checkAll(
 ): R {
     val a = attempt(first)
     val b = attempt(second)
-    rejectIfAnyFailed(a, b)
+    rejectIfAnyFailed(listOf(a, b))
     return combine(a.getOrThrow(), b.getOrThrow())
 }
 
@@ -34,7 +34,7 @@ fun <A, B, C, R> checkAll(
     val a = attempt(first)
     val b = attempt(second)
     val c = attempt(third)
-    rejectIfAnyFailed(a, b, c)
+    rejectIfAnyFailed(listOf(a, b, c))
     return combine(a.getOrThrow(), b.getOrThrow(), c.getOrThrow())
 }
 
@@ -46,7 +46,7 @@ private inline fun <T> attempt(check: () -> T): Result<T> =
         Result.failure(rejection)
     }
 
-private fun rejectIfAnyFailed(vararg checks: Result<*>) {
+private fun rejectIfAnyFailed(checks: List<Result<*>>) {
     val rejections = checks.mapNotNull { it.exceptionOrNull() }.filterIsInstance<RejectedException>()
     if (rejections.isNotEmpty()) throw Rejections.of(rejections)
 }
