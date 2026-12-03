@@ -11,6 +11,8 @@ object EventFixtures {
         date: LocalDate = LocalDate.of(2027, 6, 14),
         cashFloatCents: Long = 15_000,
         volunteerAccessCode: String = "4821",
+        menu: Menu = Menu.empty(),
+        version: Long = 0,
     ): EventInPreparation =
         EventInPreparation.hydrate(
             id = id,
@@ -18,5 +20,7 @@ object EventFixtures {
             date = EventDate(date),
             cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents)),
             accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode),
+            menu = menu,
+            version = version,
         )
 }

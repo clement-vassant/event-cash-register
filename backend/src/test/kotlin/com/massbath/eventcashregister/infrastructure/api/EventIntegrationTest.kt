@@ -54,13 +54,27 @@ class EventIntegrationTest : IntegrationTest() {
     @Nested
     inner class PrepareAnEventEndpoint {
         @Test
-        fun `should prepare an event and return its id`() {
+        fun `should prepare an event and return its id and its link`() {
             val organizer = logInAsOrganizer()
 
-            prepareAnEvent(villageFair, organizer).andExpect {
+            val response = prepareAnEvent(villageFair, organizer)
+
+            val id = idOf(response.andReturn().response.contentAsString)
+            response.andExpect {
                 status { isCreated() }
+                header { string("Location", "/api/events/$id") }
+                content {
+                    json(
+                        """
+                        {
+                          "id": "$id",
+                          "_links": { "self": { "href": "/api/events/$id", "method": "GET" } }
+                        }
+                        """,
+                        JsonCompareMode.STRICT,
+                    )
+                }
                 jsonPath("$.id") { value(matchesPattern("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")) }
-                jsonPath("$.length()") { value(1) }
             }
         }
 
@@ -131,13 +145,14 @@ class EventIntegrationTest : IntegrationTest() {
     @Nested
     inner class ShowAnEventEndpoint {
         @Test
-        fun `should show a prepared event in preparation with its volunteer access code`() {
+        fun `should show a prepared event in preparation with its volunteer access code, an empty menu and its links`() {
             // Given
             val organizer = logInAsOrganizer()
-            val id = idOf(prepareAnEvent(villageFair, organizer).andReturn().response.contentAsString)
+            val prepared = prepareAnEvent(villageFair, organizer).body()
+            val id = prepared.get("id").asString()
 
             // When / Then
-            mockMvc.get("/api/events/$id") { with(bearer(organizer)) }.andExpect {
+            follow(prepared.link("self"), organizer).andExpect {
                 status { isOk() }
                 content {
                     json(
@@ -148,12 +163,53 @@ class EventIntegrationTest : IntegrationTest() {
                           "date": "2027-06-14",
                           "cashFloatCents": 15000,
                           "volunteerAccessCode": "4821",
-                          "status": "IN_PREPARATION"
+                          "status": "IN_PREPARATION",
+                          "menu": [],
+                          "_links": {
+                            "self": { "href": "/api/events/$id", "method": "GET" },
+                            "addAMenuItem": { "href": "/api/events/$id/menu/items", "method": "POST" }
+                          }
                         }
                         """,
                         JsonCompareMode.STRICT,
                     )
                 }
+            }
+        }
+
+        @Test
+        fun `should give each menu item of an event in preparation its links to revise and remove it`() {
+            // Given
+            val organizer = logInAsOrganizer()
+            val self = prepareAnEvent(villageFair, organizer).body().link("self")
+            val addAMenuItem = follow(self, organizer).body().link("addAMenuItem")
+            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+            val itemId = follow(addAMenuItem, organizer, lemonade).body().get("id").asString()
+
+            // When / Then
+            follow(self, organizer).andExpect {
+                status { isOk() }
+                content {
+                    json(
+                        """
+                        {"menu": [
+                          {
+                            "id": "$itemId",
+                            "name": "Lemonade 25 cl",
+                            "category": "DRINK",
+                            "priceCents": 200,
+                            "_links": {
+                              "reviseAMenuItem": { "href": "${self.href}/menu/items/$itemId", "method": "PUT" },
+                              "removeAMenuItem": { "href": "${self.href}/menu/items/$itemId", "method": "DELETE" }
+                            }
+                          }
+                        ]}
+                        """,
+                        JsonCompareMode.LENIENT,
+                    )
+                }
+                jsonPath("$.menu[0].length()") { value(5) }
+                jsonPath("$.menu[0]._links.length()") { value(2) }
             }
         }
 

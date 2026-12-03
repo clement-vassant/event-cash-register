@@ -4,13 +4,15 @@ import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
+import { followLink, type Link as ApiLink } from '../api/links'
 import { organizerApi, type EventView } from '../api/organizerApi'
 import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
+import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
 import { Banner } from '../ui/Banner'
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
@@ -42,6 +44,23 @@ export function EventPage() {
       active = false
     }
   }, [eventId])
+
+  // Read again after a menu change, without going back through the loading state nor moving the focus.
+  const reload = useCallback(async (self: ApiLink): Promise<ReloadOutcome> => {
+    const response = await followLink(self)
+    if (response.status === 200) {
+      const event = response.body as EventView
+      setLoaded({ kind: 'found', event })
+      return { kind: 'reloaded', event }
+    }
+    if (response.status === 404) {
+      setLoaded({ kind: 'notFound' })
+      return { kind: 'handled' }
+    }
+    // On 401, the API layer has already sent the organizer to the login page.
+    if (response.status === 401) return { kind: 'handled' }
+    return { kind: 'failed' }
+  }, [])
 
   useEffect(() => {
     if (loaded.kind === 'found') titleRef.current?.focus()
@@ -97,12 +116,7 @@ export function EventPage() {
               </Typography>
             </Box>
           </Paper>
-          <Stack component="section" aria-labelledby="menu-title" spacing={1}>
-            <Typography variant="h2" id="menu-title">
-              Carte
-            </Typography>
-            <Typography color="text.secondary">Aucun article sur la carte pour l'instant.</Typography>
-          </Stack>
+          <MenuSection event={event} reload={reload} />
         </Stack>
       )
     }

@@ -22,7 +22,7 @@ class PrepareAnEventTest {
     private val prepareAnEvent = PrepareAnEvent(events)
 
     @Test
-    fun `should prepare an event in preparation`() {
+    fun `should prepare an event with an empty menu`() {
         // Given no event
 
         // When
@@ -35,6 +35,7 @@ class PrepareAnEventTest {
             .isOn(LocalDate.of(2027, 6, 14))
             .hasCashFloatOfCents(15_000)
             .hasVolunteerAccessCode("4821")
+            .hasAnEmptyMenu()
     }
 
     @Test

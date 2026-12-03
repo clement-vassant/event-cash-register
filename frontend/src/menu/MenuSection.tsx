@@ -1,0 +1,204 @@
+import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
+import { useEffect, useRef, useState } from 'react'
+import type { ApiResponse } from '../api/http'
+import { followLink, type Link } from '../api/links'
+import type { EventView, MenuItemBody } from '../api/organizerApi'
+import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
+import { MenuItemRow, type RowMode } from './MenuItemRow'
+import { refusalOf } from './menuRefusals'
+import { Banner } from '../ui/Banner'
+import { visuallyHidden } from '../ui/visuallyHidden'
+
+export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'failed' } | { kind: 'handled' }
+
+const ITEM_GONE = "Cet article n'est plus sur la carte."
+const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
+const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
+
+// The open row keeps the link it was opened with, the one its submission follows.
+// A row only submits while it is open: it is, as long as it shows its form or its confirmation.
+const NOT_OPEN: SubmitOutcome = { kind: 'handledElsewhere' }
+
+type OpenRow = { id: string; mode: Exclude<RowMode, 'idle'>; link: Link } | null
+type FocusTarget = { selector: string } | null
+
+type Props = {
+  event: EventView
+  reload: (self: Link) => Promise<ReloadOutcome>
+}
+
+export function MenuSection({ event, reload }: Props) {
+  const [openRow, setOpenRow] = useState<OpenRow>(null)
+  const [announcement, setAnnouncement] = useState('')
+  const [regionAlert, setRegionAlert] = useState<string | null>(null)
+  const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
+  const sectionRef = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    if (focusTarget !== null) sectionRef.current?.querySelector<HTMLElement>(focusTarget.selector)?.focus()
+  }, [focusTarget])
+
+  function focus(selector: string) {
+    setFocusTarget({ selector })
+  }
+
+  function startAction() {
+    setAnnouncement('')
+    setRegionAlert(null)
+  }
+
+  async function settle(
+    write: () => Promise<ApiResponse>,
+    onSaved: (reloaded: EventView | null) => void,
+  ): Promise<SubmitOutcome> {
+    startAction()
+    let response: ApiResponse
+    try {
+      response = await write()
+    } catch {
+      return { kind: 'serverUnreachable' }
+    }
+    if (response.status >= 200 && response.status < 300) {
+      const reloaded = await reloadSafely()
+      if (reloaded.kind === 'failed') setRegionAlert(RELOAD_FAILED)
+      onSaved(reloaded.kind === 'reloaded' ? reloaded.event : null)
+      return { kind: 'saved' }
+    }
+    const refusal = refusalOf(response)
+    switch (refusal.kind) {
+      case 'fields':
+      case 'serverUnreachable':
+        return refusal
+      case 'sessionExpired':
+        // The API layer has already sent the organizer to the login page.
+        return { kind: 'handledElsewhere' }
+      case 'changedMeanwhile':
+        setOpenRow(null)
+        setRegionAlert(CHANGED_MEANWHILE)
+        await reloadSafely()
+        return { kind: 'handledElsewhere' }
+      case 'itemGone':
+        setOpenRow(null)
+        setRegionAlert(ITEM_GONE)
+        await reloadSafely()
+        return { kind: 'handledElsewhere' }
+      case 'eventGone':
+        await reloadSafely()
+        return { kind: 'handledElsewhere' }
+    }
+  }
+
+  async function reloadSafely(): Promise<ReloadOutcome> {
+    try {
+      return await reload(event._links.self)
+    } catch {
+      return { kind: 'failed' }
+    }
+  }
+
+  function nameIn(reloaded: EventView | null, id: string, fallback: string) {
+    return reloaded?.menu.find((item) => item.id === id)?.name ?? fallback
+  }
+
+  function add(link: Link, item: MenuItemBody) {
+    let addedId: string | undefined
+    return settle(
+      async () => {
+        const response = await followLink(link, item)
+        addedId = (response.body as { id?: string } | null)?.id
+        return response
+      },
+      (reloaded) => {
+        if (reloaded !== null) setAnnouncement(`« ${nameIn(reloaded, addedId ?? '', item.name)} » ajouté à la carte.`)
+      },
+    )
+  }
+
+  function revise(link: Link, id: string, item: MenuItemBody) {
+    return settle(
+      () => followLink(link, item),
+      (reloaded) => {
+        setOpenRow(null)
+        if (reloaded !== null) setAnnouncement(`« ${nameIn(reloaded, id, item.name)} » corrigé.`)
+        focus(`[data-focus="edit-${id}"]`)
+      },
+    )
+  }
+
+  function remove(link: Link, name: string) {
+    return settle(
+      () => followLink(link),
+      (reloaded) => {
+        setOpenRow(null)
+        if (reloaded !== null) setAnnouncement(`« ${name} » retiré de la carte.`)
+        focus('#menu-title')
+      },
+    )
+  }
+
+  function open(id: string, mode: Exclude<RowMode, 'idle'>, link: Link) {
+    startAction()
+    setOpenRow({ id, mode, link })
+  }
+
+  function cancel(id: string, from: Exclude<RowMode, 'idle'>) {
+    setOpenRow(null)
+    focus(`[data-focus="${from === 'revising' ? 'edit' : 'remove'}-${id}"]`)
+  }
+
+  const addLink = event._links.addAMenuItem
+
+  return (
+    <Stack component="section" ref={sectionRef} aria-labelledby="menu-title" spacing={2}>
+      <Typography variant="h2" id="menu-title" tabIndex={-1}>
+        Carte
+      </Typography>
+      {regionAlert !== null && <Banner tone="error">{regionAlert}</Banner>}
+      {/* Always rendered, so that screen readers already watch the live region when an announcement arrives. */}
+      <Box sx={announcement === '' ? visuallyHidden : undefined}>
+        <Banner tone="success">{announcement}</Banner>
+      </Box>
+      {event.menu.length === 0 ? (
+        <Typography color="text.secondary">Aucun article sur la carte pour l'instant.</Typography>
+      ) : (
+        <Paper variant="outlined" component="ul" aria-label="Articles de la carte" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {event.menu.map((item) => {
+            const opened = openRow?.id === item.id ? openRow : null
+            return (
+              <MenuItemRow
+                key={item.id}
+                item={item}
+                mode={opened?.mode ?? 'idle'}
+                onRevise={(link) => open(item.id, 'revising', link)}
+                onAskToRemove={(link) => open(item.id, 'confirmingRemoval', link)}
+                onCancel={(from) => cancel(item.id, from)}
+                onSaveRevision={(revised) =>
+                  opened === null ? Promise.resolve(NOT_OPEN) : revise(opened.link, item.id, revised)
+                }
+                onConfirmRemoval={() =>
+                  opened === null ? Promise.resolve(NOT_OPEN) : remove(opened.link, item.name)
+                }
+              />
+            )
+          })}
+        </Paper>
+      )}
+      {addLink !== undefined && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <MenuItemForm
+            idPrefix="new-item"
+            title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
+            initialValues={{ name: '', category: 'DRINK', price: '' }}
+            submitLabel="Ajouter à la carte"
+            pendingLabel="Ajout…"
+            afterSave="clearNameAndPrice"
+            onSubmit={(item) => add(addLink, item)}
+          />
+        </Paper>
+      )}
+    </Stack>
+  )
+}

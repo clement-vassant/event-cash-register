@@ -23,12 +23,19 @@ const val ORGANIZER_TOKEN_SECRET = "fake-organizer-token-secret-for-tests-only"
     ],
 )
 @AutoConfigureMockMvc
-@Import(TestcontainersConfiguration::class, PostgresTest.FixedClock::class)
+@Import(TestcontainersConfiguration::class, PostgresTest.FixedClock::class, PostgresTest.AnotherOrganizer::class)
 abstract class PostgresTest {
     @TestConfiguration(proxyBeanMethods = false)
     class FixedClock {
         @Bean
         @Primary
         fun testClock() = TestClock()
+    }
+
+    @TestConfiguration(proxyBeanMethods = false)
+    class AnotherOrganizer {
+        @Bean
+        @Primary
+        fun anotherOrganizer(events: JooqEventRepository) = AnotherOrganizerEventRepository(events)
     }
 }

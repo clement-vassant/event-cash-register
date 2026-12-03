@@ -77,9 +77,66 @@ La page de l'événement s'ouvre juste après sa préparation. Elle affiche :
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
-- « Carte », vide pour l'instant : « Aucun article sur la carte pour l'instant. »
+- « Carte », avec ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
 
 Gardez l'adresse de cette page (favori ou lien copié) : l'app n'a pas encore de liste des événements, c'est le seul moyen d'y revenir. Si l'adresse ne correspond à aucun événement, la page affiche « Événement introuvable » et propose « Préparer un nouvel événement ». Une adresse inconnue de l'app affiche « Page introuvable ».
+
+### Composer la carte
+
+À quoi ça sert : lister ce que la buvette vend, avec les prix, avant le jour J. Tant que l'événement est « En préparation », la carte se compose librement depuis la page de l'événement, dans la partie « Carte ». Les articles s'affichent dans l'ordre où vous les avez ajoutés : ce sera l'ordre de la caisse.
+
+Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture »), avec deux boutons, « Modifier » et « Retirer ».
+
+Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant.
+
+#### Ajouter un article
+
+1. Sous la carte, dans « Ajouter un article », remplissez :
+   - « Nom », par exemple « Limonade 25 cl », 40 caractères au plus ;
+   - « Catégorie » : « Boissons » (choisie au départ) ou « Nourriture » ;
+   - « Prix (€) », par exemple « 2 » ou « 2,50 » (virgule ou point, deux décimales au plus).
+2. Cliquez sur « Ajouter à la carte » (le bouton affiche « Ajout… » pendant l'enregistrement).
+3. L'article apparaît à la fin de la carte et l'app confirme « « Limonade 25 cl » ajouté à la carte. ». Le nom et le prix se vident pour l'article suivant ; la catégorie reste celle que vous aviez choisie, pratique pour enchaîner les boissons.
+
+Les espaces au début et à la fin du nom sont retirés, et plusieurs espaces à la suite n'en font plus qu'un ; les majuscules sont gardées telles que vous les avez tapées.
+
+#### Modifier un article
+
+1. Cliquez sur « Modifier » dans la ligne de l'article : le formulaire s'ouvre dans la ligne, rempli avec l'article.
+2. Changez ce que vous voulez (nom, catégorie, prix), puis cliquez sur « Enregistrer » (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » pour tout laisser tel quel.
+3. L'article garde sa place sur la carte et l'app confirme « « Café crème » corrigé. ».
+
+Un seul article s'ouvre à la fois.
+
+#### Retirer un article
+
+1. Cliquez sur « Retirer » dans la ligne de l'article.
+2. L'app demande « Retirer « Limonade 25 cl » de la carte ? » : cliquez sur « Retirer » pour confirmer (le bouton affiche « Retrait… » pendant l'enregistrement), ou sur « Annuler ».
+3. L'article quitte la carte et l'app confirme « « Limonade 25 cl » retiré de la carte. ». Son nom peut resservir pour un autre article. Une fois le dernier article retiré, la carte affiche de nouveau « Aucun article sur la carte pour l'instant. ».
+
+#### Ce que l'app refuse
+
+Pour un ajout comme pour une modification, avec le message affiché sous le champ concerné ; ce que vous avez tapé reste en place :
+
+| Saisie | Message |
+|---|---|
+| Nom vide ou fait seulement d'espaces | « Le nom de l'article est obligatoire. » |
+| Nom de plus de 40 caractères | « Le nom ne doit pas dépasser 40 caractères. » |
+| Nom déjà porté par un autre article de la carte | « Un article porte déjà ce nom sur la carte. » |
+| Prix de 0,00 € ou négatif | « Le prix doit être supérieur à 0,00 €. » |
+| Prix vide ou qui n'est pas un montant | « Montant invalide » |
+
+Deux noms qui ne diffèrent que par les majuscules ou les espaces sont le même nom : avec « Limonade 25 cl » sur la carte, « limonade 25 CL » est refusé. Les accents comptent : « Crêpe » et « Crepe » sont deux articles différents. Un article modifié peut garder son nom, ou n'en changer que les majuscules. Deux événements différents peuvent avoir chacun un article du même nom.
+
+Un nom vide et un prix à 0,00 € sont signalés en même temps ; le nom déjà pris n'est signalé qu'une fois le nom et le prix corrects. « Montant invalide » s'affiche seul : une fois le prix corrigé, les autres erreurs éventuelles apparaissent au clic suivant.
+
+D'autres messages peuvent s'afficher en haut de la carte, qui est alors relue telle qu'elle est enregistrée :
+
+- « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil ; votre changement n'est pas enregistré ;
+- « Cet article n'est plus sur la carte. » : l'article que vous modifiez ou retirez a déjà été retiré entre-temps ;
+- « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais la carte n'a pas pu être relue.
+
+Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le formulaire reste rempli. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement (voir [Se reconnecter quand la session a expiré](#se-reconnecter-quand-la-session-a-expiré)) ; le changement en cours n'est pas enregistré.
 
 ## Bénévole
 
@@ -88,7 +145,9 @@ Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès b�
 ## Pas encore possible
 
 - Lister ses événements, modifier ou supprimer un événement préparé.
-- Composer la carte : ajouter des articles, leurs prix et la consigne gobelet.
+- Fixer le montant de la consigne gobelet.
+- Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
+- Marquer un article en rupture pendant le service.
 - Ouvrir la buvette et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
 - Rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.

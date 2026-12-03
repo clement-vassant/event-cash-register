@@ -9,16 +9,25 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Organisateur | jeton de session organisateur (`/api/organizer/session`, JWT de scope `ORGANIZER`) | La personne qui prépare l'événement ; elle se connecte avec le mot de passe unique fixé au déploiement |
 | Bénévole | | La personne qui encaisse pendant l'événement, sur son téléphone |
 | Événement | `Event` | Une soirée ou une journée de buvette, avec son fond de caisse et son code d'accès bénévoles |
-| Événement en préparation | `EventInPreparation`, statut `IN_PREPARATION` (« En préparation » à l'écran) | L'état dans lequel naît un événement, avant l'ouverture de la buvette |
-| Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J ; sa carte est vide tant qu'on ne l'a pas composée |
-| Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès et statut |
+| Événement en préparation | `EventInPreparation`, statut `IN_PREPARATION` (« En préparation » à l'écran) | L'état dans lequel naît un événement, avant l'ouverture de la buvette ; le seul où la carte se compose |
+| Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J, avec une carte vide |
+| Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès, statut et carte |
 | Nom de l'événement | `EventName` | Non vide (espaces autour retirés), 80 caractères au plus |
 | Date de l'événement | `EventDate` | Le jour de l'événement ; une date passée est acceptée |
 | Fond de caisse | `CashFloat` | Espèces présentes dans la caisse à l'ouverture, 0 € ou plus |
 | Montant | `Money` | Un montant en centimes, jamais en flottant ; il peut être négatif, chaque notion bâtie dessus fixe ses bornes |
 | Code d'accès bénévoles | `VolunteerAccessCode` | 4 à 6 chiffres choisis par l'organisateur, que les bénévoles tapent pour ouvrir l'écran de vente ; gardé en clair (zéro initial compris) et retrouvé sur la page de l'événement, jamais écrit dans les journaux |
+| Carte | `Menu` | Les articles proposés à la vente pour un événement, dans l'ordre où ils ont été ajoutés ; c'est l'ordre de la caisse |
+| Article | `MenuItem`, identifié par `MenuItemId` | Une boisson ou un en-cas de la carte : nom, catégorie, prix |
+| Nom de l'article | `MenuItemName` | Non vide, 40 caractères au plus, espaces autour retirés, espaces répétés réduits à un seul, forme Unicode composée (NFC), casse gardée telle que saisie ; deux articles d'une même carte ne peuvent pas porter le même nom, sans tenir compte de la casse (`isSameNameAs`), mais les accents comptent (« Crêpe » et « Crepe » restent deux noms) |
+| Catégorie | `Category` : `DRINK` (« Boissons »), `FOOD` (« Nourriture ») | Le rayon de l'article sur la carte |
+| Prix | `Price` | Le prix de vente d'un article, en centimes, strictement supérieur à 0 € |
+| Ajouter un article | use case `AddAMenuItem`, action `ADD_A_MENU_ITEM`, `addAMenuItem()` | Mettre un article à la suite de la carte, en préparation |
+| Modifier un article | use case `ReviseAMenuItem`, action `REVISE_A_MENU_ITEM`, `reviseAMenuItem()` | Remplacer tout l'article (nom, catégorie, prix), qui garde sa place sur la carte, en préparation |
+| Retirer un article | use case `RemoveAMenuItem`, action `REMOVE_A_MENU_ITEM`, `removeAMenuItem()` | Enlever un article de la carte, en préparation ; son nom redevient libre |
+| Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
 
-Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`.
+Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), et `EventNotFound`.
 
 On dit « écriture » pour un use case qui modifie un agrégat, plutôt que « commande », mot réservé à la commande du client.
 
@@ -28,14 +37,13 @@ Ils viennent du design et peuvent encore changer avec la revue du modèle.
 
 | Terme métier | Dans le code | Définition |
 |---|---|---|
-| Carte | `Menu` (UC2) | Les articles proposés à la vente pour un événement ; l'écran de l'événement l'affiche déjà, vide |
-| Ouvrir la buvette | `open()` | Autoriser les ventes ; les prix sont figés |
-| Clôturer la buvette | `close()` | Compter la caisse ; plus aucune vente possible |
-| Article | `MenuItem` | Une boisson ou un en-cas de la carte, avec un prix |
-| Servi en gobelet | `servedInCup` | L'article déclenche une consigne |
-| En rupture | `soldOut` | Article temporairement retiré de la vente pendant le service |
+| Ouvrir la buvette | `open()` | Faire passer l'événement en préparation à `OpenEvent` : les ventes sont autorisées, les prix figés |
+| Clôturer la buvette | `close()` | Faire passer l'événement ouvert à `ClosedEvent` : compter la caisse ; plus aucune vente possible |
+| Buvette ouverte | `OpenEvent` | L'événement pendant le service : les prix sont figés, seuls les articles en rupture changent |
+| Buvette clôturée | `ClosedEvent` | L'événement après le service : la carte ne change plus |
+| En rupture | `soldOut` | Article temporairement retiré de la vente pendant le service ; il reste sur la carte, à son prix |
 | Commande | `Order` | Ce que le bénévole compose pour un client, avant paiement |
-| Consigne | `CupDeposit` | Montant ajouté pour chaque gobelet servi |
+| Consigne gobelet | `CupDeposit` | Montant payé pour chaque gobelet réutilisable prêté, rendu quand le gobelet revient |
 | Rendre des gobelets | `returnCups()` | Rembourser la consigne de gobelets rapportés |
 | Vente | `Sale` | Une commande payée, figée (prix et libellés recopiés) |
 | Encaisser en espèces / par carte | `payInCash()` / `payByCard()` | Transformer la commande en vente |

@@ -13,13 +13,14 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   "status": "IN_PREPARATION",
   "_links": {
     "self": { "href": "/api/events/4f1c…", "method": "GET" },
-    "addAMenuItem": { "href": "/api/events/4f1c…/menu-items", "method": "POST" }
+    "addAMenuItem": { "href": "/api/events/4f1c…/menu/items", "method": "POST" }
   }
 }
 ```
 
 - `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`.
 - `self` pointe vers la ressource elle-même. Chaque ressource a le sien, y compris chaque élément d'une liste.
+- Exception : un élément sans route de lecture n'a pas de `self` (aujourd'hui un article de la carte, qui se lit avec son événement).
 - Une action disponible donne un lien ; une action indisponible n'en donne pas. L'absence du lien est l'information.
 - Une collection porte les liens qui la concernent, comme la création : `GET /api/events` → `_links.prepareAnEvent`.
 - Les éléments d'une liste portent leurs propres liens (modifier ou retirer un article de la carte se trouve sur l'article).
@@ -29,7 +30,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 - Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). La correspondance est mécanique : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`.
 - `self` est la seule relation technique.
-- Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu-items`), plutôt qu'un `PATCH` générique sur un statut.
+- Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu/items`), plutôt qu'un `PATCH` générique sur un statut.
 
 ## Domaine : l'agrégat expose ses actions
 
@@ -52,9 +53,10 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 ## Infrastructure web : le controller ajoute liens et URL
 
 - Un petit utilitaire maison dans `infrastructure/api/hateoas` construit les `_links` : `self`, puis un lien par action présente dans la vue.
-- Les URL viennent des controllers cibles (méthodes du controller via `MvcUriComponentsBuilder`, ou fonction `path(id)` du controller), jamais d'une chaîne recopiée.
+- Les URL viennent des controllers cibles, jamais d'une chaîne recopiée : `linkTo(MenuController::revise, eventId, itemId)` (`infrastructure/api/hateoas/Links.kt`) lit les annotations de mapping du controller cible et en tire le chemin et la méthode HTTP. Pas de `MvcUriComponentsBuilder` : il appelle la méthode du controller avec `null` pour chaque paramètre hors chemin, ce que la nullité stricte de Kotlin refuse pour un paramètre `@RequestBody` non nullable.
 - Le domaine et l'application ne connaissent ni URL, ni méthode HTTP (déjà garanti par ArchUnit : ils n'importent pas Spring). La règle ArchUnit qui réserve `infrastructure.api.hateoas` à `infrastructure.api` arrive avec l'utilitaire.
 - Une réponse de création (201) garde l'en-tête `Location` et porte dans son corps les `_links` de la ressource créée, `self` compris : le front suit `_links.self`.
+- Exception : la création d'un élément sans route de lecture rend `{ id }` sans `_links` (201 de `POST /api/events/{id}/menu/items`) ; l'écriture recharge alors la ressource parente par son `self`.
 
 ## Front : il suit les liens
 

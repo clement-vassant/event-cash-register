@@ -46,7 +46,7 @@ describe('New event page', () => {
   })
 
   it('prepares an event and sends it to the API with the cash float in cents', async () => {
-    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
+    server.use(eventPrepared(villageFair.id), ...eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user, {
@@ -66,7 +66,7 @@ describe('New event page', () => {
   })
 
   it('opens the page of the event once it is prepared', async () => {
-    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
+    server.use(eventPrepared(villageFair.id), ...eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user)
@@ -81,7 +81,7 @@ describe('New event page', () => {
     ['0', 0],
     ['1 500', 150000],
   ])('converts the French amount "%s" to %i cents', async (cashFloat, cashFloatCents) => {
-    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
+    server.use(eventPrepared(villageFair.id), ...eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user, { cashFloat })
@@ -91,7 +91,7 @@ describe('New event page', () => {
   })
 
   it('sends the name and the access code as typed, leaving the trimming to the API', async () => {
-    server.use(eventPrepared(villageFair.id), eventFound(villageFair))
+    server.use(eventPrepared(villageFair.id), ...eventFound(villageFair))
     const { user } = renderAppAt('/admin/events/new')
 
     await prepareEvent(user, { name: '  Village fair ', volunteerAccessCode: ' 4821' })

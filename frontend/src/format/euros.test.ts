@@ -1,4 +1,4 @@
-import { parseEurosToCents } from './euros'
+import { formatCentsForInput, parseEurosToCents } from './euros'
 
 describe('parseEurosToCents', () => {
   it('converts whole euros to cents', () => {
@@ -58,4 +58,20 @@ describe('parseEurosToCents', () => {
       expect(parseEurosToCents(text)).toBeNull()
     },
   )
+})
+
+describe('formatCentsForInput', () => {
+  it.each([
+    [200, '2,00'],
+    [250, '2,50'],
+    [1999, '19,99'],
+    [5, '0,05'],
+    [100000, '1000,00'],
+  ])('writes %i cents as "%s", ready to be typed over in the price field', (cents, text) => {
+    expect(formatCentsForInput(cents)).toBe(text)
+  })
+
+  it.each([200, 1999, 100000])('gives back a text that parseEurosToCents reads as the same %i cents', (cents) => {
+    expect(parseEurosToCents(formatCentsForInput(cents))).toBe(cents)
+  })
 })

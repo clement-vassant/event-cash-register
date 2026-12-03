@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { ORGANIZER_PASSWORD } from './organizerApi'
 
@@ -76,4 +76,124 @@ export function descriptionListPairs() {
   const terms = screen.getAllByRole('term').map((term) => normalize(term.textContent))
   const definitions = screen.getAllByRole('definition').map((definition) => normalize(definition.textContent))
   return terms.map((term, index) => [term, definitions[index]])
+}
+
+
+export const MENU_ITEM_FIELDS = {
+  name: 'Nom',
+  price: 'Prix (€)',
+} as const
+
+export const CATEGORY_LABELS = { DRINK: 'Boissons', FOOD: 'Nourriture' } as const
+
+export function menuRegion() {
+  return screen.getByRole('region', { name: 'Carte' })
+}
+
+export function findMenuRegion() {
+  return screen.findByRole('region', { name: 'Carte' })
+}
+
+export function menuTitle() {
+  return within(menuRegion()).getByRole('heading', { level: 2, name: 'Carte' })
+}
+
+export function menuItems() {
+  return within(within(menuRegion()).getByRole('list', { name: 'Articles de la carte' })).getAllByRole('listitem')
+}
+
+export function addItemForm() {
+  return screen.getByRole('form', { name: 'Ajouter un article' })
+}
+
+export function findAddItemForm() {
+  return screen.findByRole('form', { name: 'Ajouter un article' })
+}
+
+export function reviseItemForm(name: string) {
+  return screen.getByRole('form', { name: `Corriger ${name}` })
+}
+
+export function removalConfirmation(name: string) {
+  return screen.getByRole('group', { name: `Retirer « ${name} » de la carte ?` })
+}
+
+export function menuItemFields(form: HTMLElement) {
+  const inForm = within(form)
+  return {
+    name: inForm.getByRole('textbox', { name: MENU_ITEM_FIELDS.name }),
+    category: inForm.getByRole('group', { name: 'Catégorie' }),
+    drink: inForm.getByRole('radio', { name: CATEGORY_LABELS.DRINK }),
+    food: inForm.getByRole('radio', { name: CATEGORY_LABELS.FOOD }),
+    price: inForm.getByRole('textbox', { name: MENU_ITEM_FIELDS.price }),
+  }
+}
+
+export function addToMenuButton() {
+  return screen.getByRole('button', { name: 'Ajouter à la carte' })
+}
+
+export function editButton(name: string) {
+  return screen.getByRole('button', { name: `Modifier ${name}` })
+}
+
+export function removeButton(name: string) {
+  return screen.getByRole('button', { name: `Retirer ${name}` })
+}
+
+export type MenuItemInput = {
+  name: string
+  category: 'DRINK' | 'FOOD'
+  price: string
+}
+
+// Only the given fields are touched: the others keep what the form shows (its defaults, or the item being revised).
+export async function fillMenuItemForm(user: UserEvent, form: HTMLElement, input: Partial<MenuItemInput>) {
+  const fields = menuItemFields(form)
+  if (input.name !== undefined) {
+    await user.clear(fields.name)
+    if (input.name !== '') await user.type(fields.name, input.name)
+  }
+  if (input.category !== undefined) {
+    await user.click(input.category === 'DRINK' ? fields.drink : fields.food)
+  }
+  if (input.price !== undefined) {
+    await user.clear(fields.price)
+    if (input.price !== '') await user.type(fields.price, input.price)
+  }
+}
+
+export const lemonadeInput: MenuItemInput = {
+  name: 'Lemonade 25 cl',
+  category: 'DRINK',
+  price: '2,50',
+}
+
+export async function addMenuItem(user: UserEvent, input: Partial<MenuItemInput> = {}) {
+  const form = await findAddItemForm()
+  await fillMenuItemForm(user, form, { ...lemonadeInput, ...input })
+  await user.click(addToMenuButton())
+}
+
+export async function openRevision(user: UserEvent, name: string) {
+  await findMenuRegion()
+  await user.click(editButton(name))
+  return reviseItemForm(name)
+}
+
+export async function reviseMenuItem(user: UserEvent, name: string, input: Partial<MenuItemInput>) {
+  const form = await openRevision(user, name)
+  await fillMenuItemForm(user, form, input)
+  await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+}
+
+export async function askToRemove(user: UserEvent, name: string) {
+  await findMenuRegion()
+  await user.click(removeButton(name))
+  return removalConfirmation(name)
+}
+
+export async function removeMenuItem(user: UserEvent, name: string) {
+  const confirmation = await askToRemove(user, name)
+  await user.click(within(confirmation).getByRole('button', { name: 'Retirer' }))
 }

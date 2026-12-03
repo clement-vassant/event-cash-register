@@ -8,6 +8,12 @@ export type EventToPrepare = {
   volunteerAccessCode: string;
 };
 
+export type MenuItemToAdd = {
+  name: string;
+  category: 'DRINK' | 'FOOD';
+  priceCents: number;
+};
+
 type OrganizerSession = { token: string; expiresAt: string };
 
 /**
@@ -47,10 +53,25 @@ export class OrganizerApi {
   async prepareAnEvent(event: EventToPrepare): Promise<string> {
     const response = await this.request.post('/api/events', {
       data: event,
-      headers: this.session === undefined ? {} : { Authorization: `Bearer ${this.session.token}` },
+      headers: this.authorization(),
     });
     expect(response.status(), 'event preparation through the API').toBe(201);
     const body = (await response.json()) as { id: string };
     return body.id;
+  }
+
+  /** Returns the id of the added item. */
+  async addAMenuItem(eventId: string, item: MenuItemToAdd): Promise<string> {
+    const response = await this.request.post(`/api/events/${encodeURIComponent(eventId)}/menu/items`, {
+      data: item,
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'menu item added through the API').toBe(201);
+    const body = (await response.json()) as { id: string };
+    return body.id;
+  }
+
+  private authorization(): Record<string, string> {
+    return this.session === undefined ? {} : { Authorization: `Bearer ${this.session.token}` };
   }
 }

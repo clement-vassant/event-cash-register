@@ -19,3 +19,10 @@ const euroFormat = new Intl.NumberFormat('fr-FR', { style: 'currency', currency:
 export function formatCents(cents: number): string {
   return euroFormat.format(cents / 100)
 }
+
+// The amount as the organizer would type it back ("2,50"), to fill in the price field of a revision.
+export function formatCentsForInput(cents: number): string {
+  const sign = cents < 0 ? '-' : ''
+  const absolute = Math.abs(cents)
+  return `${sign}${Math.trunc(absolute / 100)},${String(absolute % 100).padStart(2, '0')}`
+}

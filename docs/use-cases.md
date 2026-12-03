@@ -34,6 +34,7 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 - Given the organizer leaves the cash float empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
 - Given the organizer leaves the date empty, when they confirm, then the API cannot read the request (400, no business refusal) and the date field shows « Date invalide ».
 - Given the organizer has prepared an event with the code 4821, when they open the event page, then they find « Code d'accès bénévoles » 4821 there, in clear.
+- Given valid details, when the organizer prepares an event, then the answer carries its `EventId` and the link to show it (`self`), and the event page opens on that event.
 - Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable », with a link « Préparer un nouvel événement ».
 - Given a visitor who is not logged in, when they open « Nouvel événement », then they are sent to the login page.
 
@@ -48,3 +49,51 @@ Not a use case class of its own: the organizer session token guards UC1.
 - Given the organizer is on an event page and their session token is no longer accepted, when they reload it, then they are sent to the login page with « Votre session a expiré, reconnectez-vous »; once logged in again, they are back on the event page.
 - Given the organizer's session token is no longer accepted, when they prepare an event, then they are sent to the login page with « Votre session a expiré, reconnectez-vous »; once logged in again, they are back on « Nouvel événement ».
 - Given the organizer is logged in, when they click « Se déconnecter », then they are on the login page, and opening an event page asks for the password again.
+
+## UC2. Compose the menu (`AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`)
+
+**What it does.** While the `Event` is an `EventInPreparation`, the organizer composes its `Menu` from the event page (« Carte »). They add a `MenuItem` (« Ajouter un article »): its `MenuItemName`, its `Category` (`DRINK` « Boissons » or `FOOD` « Nourriture »), and its `Price`. They revise an item in its row (« Modifier »): a revision replaces the whole item, which keeps its `MenuItemId` and its place on the menu. They remove an item (« Retirer ») after confirming « Retirer « … » de la carte ? ». Items are shown in the order they were added, which will be the order of the till; the add form keeps the category for the next item. The menu is read through `ShowAnEvent` (`EventView`), which loads the `Event` aggregate and carries its `availableActions`: `ADD_A_MENU_ITEM` on the event, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM` on each item. The API turns them into links (`addAMenuItem`, `reviseAMenuItem`, `removeAMenuItem`), and the screen follows them: it shows the add form, « Modifier » and « Retirer » only when their link is there. The menu frozen when the stand opens and items sold out during service come with opening the stand (UC4) and closing it (UC10).
+
+**Who.** The organizer, with a valid organizer session token, as in UC1. Without one, the API answers 401; the front forgets the token, sends the organizer to the login page, then back to the event page.
+
+**Business rules.** Input refusals on the name and the price are reported at once (`MenuError`), and come before the check of the names already on the menu. Every change starts from the menu as it is saved. The front only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](api.md)).
+
+| Rule | Refusal (error type) |
+|---|---|
+| The item name is not blank once trimmed | `EmptyMenuItemName` |
+| The item name is 40 characters at most, counted in characters (not UTF-16 units) | `MenuItemNameTooLong` |
+| The item name is saved trimmed, inner runs of spaces reduced to one, in its composed Unicode form, with the case as typed | — |
+| The price is strictly above 0, in cents | `InvalidPrice` |
+| The item name is unique on the menu, ignoring case, spaces and Unicode form; accents count (« Crêpe » and « Crepe » are two items). A revised item may keep its own name or change only its case; the name of a removed item is free again; two events may each have an item of the same name | `MenuItemNameAlreadyTaken` |
+| An added item goes after the items already on the menu; a revised item keeps its place | — |
+| The item to revise or remove is on the menu | `MenuItemNotFound` |
+| The menu can be composed only while the event is an `EventInPreparation`: only that state offers `ADD_A_MENU_ITEM`, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`, and only that state has `addAMenuItem`, `reviseAMenuItem` and `removeAMenuItem` | — |
+| The event exists | `EventNotFound` |
+| A change is refused if another organizer saved the same event between its read and its save | `EventChangedMeanwhile` |
+
+**Expected behaviours.**
+
+- Given an event in preparation, when the organizer shows it, then the event offers `ADD_A_MENU_ITEM` and each of its items offers `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`; the event page shows « Ajouter un article » and, on each item, « Modifier » and « Retirer ».
+- Given an event whose add action is not offered, when the organizer opens its page, then there is no « Ajouter un article » form; given an item whose revise or remove action is not offered, then its row has no « Modifier » or no « Retirer » button.
+- Given an event in preparation with an empty menu, when the organizer adds « Limonade 25 cl », « Boissons », « 2,00 », then the item appears on the menu at « 2,00 € », tagged « Boissons », and the screen confirms « « Limonade 25 cl » ajouté à la carte. »; the add form keeps « Boissons » for the next item, with an empty name and price.
+- Given a menu that already holds items, when the organizer adds one, then it comes after them, with its own id.
+- Given an empty name and a price of « 0,00 », when the organizer adds the item, then both refusals are shown at once and nothing is saved.
+- Given an empty name and a name already on the menu, when the organizer adds the item, then only the empty name is refused: the input is checked before the names on the menu.
+- Given a name of 40 characters, when the organizer adds the item, then it is accepted; with 41 characters, it is refused (`MenuItemNameTooLong`).
+- Given a price of 0,01 €, when the organizer adds the item, then it is accepted; at « 0,00 », it is refused with « Le prix doit être supérieur à 0,00 €. ».
+- Given a name typed with spaces around it, runs of spaces inside, in decomposed Unicode form, when the organizer adds the item, then it is saved trimmed, with single spaces, composed, in the case typed.
+- Given a menu holding « Limonade 25 cl », when the organizer adds « Limonade 25 cl », « limonade 25 CL » or « Limonade  25 cl », then the name is refused with « Un article porte déjà ce nom sur la carte. » and the menu is unchanged, also once the page is reloaded.
+- Given a menu holding « Crepe », when the organizer adds « Crêpe », then it is accepted.
+- Given a menu holding « Cafe creme » and « Limonade 25 cl », when the organizer revises « Cafe creme » into « Café crème » at « 2,50 », then the item keeps its place and shows the new name and price, also once the page is reloaded.
+- Given an item, when the organizer revises its category, then it changes.
+- Given an item, when the organizer revises it keeping its own name, or changing only its case, then the revision is accepted.
+- Given two items, when the organizer renames one with the name of the other, then the revision is refused (`MenuItemNameAlreadyTaken`); an empty name, a name too long or a price of 0 are refused as when adding.
+- Given an item, when the organizer removes it after confirming, then it leaves the menu; once the last item is removed, the menu is empty; its name can be used again.
+- Given an item, when the organizer cancels a revision or a removal, then nothing changes.
+- Given an item no longer on the menu, when the organizer revises or removes it, then the change is refused (`MenuItemNotFound`): the screen shows « Cet article n'est plus sur la carte. » and reloads the menu.
+- Given an unknown event, when the organizer adds, revises or removes an item, then the change is refused (`EventNotFound`), and the page reads the event again and shows « Événement introuvable ».
+- Given another organizer saved a change of the same event meanwhile, when the organizer adds, revises or removes an item, then the change is refused (`EventChangedMeanwhile`): the screen shows « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » and reloads the menu.
+- Given the server cannot be reached, when the organizer adds, revises or removes an item, then the screen shows « Impossible de joindre le serveur. Réessayez. » and keeps what was typed.
+- Given no valid organizer session, when someone adds, revises or removes an item, then the API answers 401 and the front sends them to the login page.
+
+An item sold out during service comes with opening the stand (UC4).
