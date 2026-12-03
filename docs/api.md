@@ -10,10 +10,12 @@ L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se conne
 
 Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié ou n'a pas été signé avec ce secret. Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403 « Organizer access required ».
 
-Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`. Exemple :
+Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`.
+
+Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel. Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
 
 ```json
-{"title": "Event not found", "status": 404, "detail": "No event has the id 00000000-0000-0000-0000-000000000000.", "instance": "/api/events/00000000-0000-0000-0000-000000000000"}
+{"title": "Event not found", "status": 404, "detail": "No event has the id 00000000-0000-0000-0000-000000000000.", "instance": "/api/events/00000000-0000-0000-0000-000000000000", "errors": ["EVENT_NOT_FOUND"]}
 ```
 
 Pas de protection CSRF : le jeton voyage dans un en-tête que le front pose lui-même, jamais dans un cookie, donc une requête forgée depuis un autre site ne peut pas le porter.
@@ -38,7 +40,7 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 {"id": "<uuid>", "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}
 ```
 
-- 400 « Event preparation refused », avec la liste `errors` : tous les refus à la fois, dans l'ordre nom, fond de caisse, code, parmi `EMPTY_EVENT_NAME`, `EVENT_NAME_TOO_LONG`, `NEGATIVE_CASH_FLOAT`, `INVALID_VOLUNTEER_ACCESS_CODE`.
+- 400, avec la liste `errors` : tous les refus à la fois, dans l'ordre nom, fond de caisse, code, parmi `EMPTY_EVENT_NAME` (« Empty event name »), `EVENT_NAME_TOO_LONG` (« Event name too long »), `NEGATIVE_CASH_FLOAT` (« Negative cash float »), `INVALID_VOLUNTEER_ACCESS_CODE` (« Invalid volunteer access code ») ; « Request rejected » quand il y en a plusieurs.
 - 400 « Bad Request », problem detail de Spring sans liste `errors`, quand la date ou le JSON est mal formé.
 
 ### `GET /api/events/{id}` : afficher un événement
@@ -61,21 +63,21 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 - `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
 - `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
-- 404 « Event not found » pour un identifiant inconnu.
+- 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu.
 
 ## Carte
 
 Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refus est un problem detail qui porte toujours la liste `errors` de ses codes : le `title` dit le refus, le code est ce que le front lit. Seules les erreurs de saisie viennent à plusieurs, dans l'ordre nom puis prix. Exemple :
 
 ```json
-{"title": "Menu item refused", "status": 400, "detail": "The menu item cannot be saved until every listed error is fixed.", "instance": "/api/events/<eventId>/menu/items", "errors": ["EMPTY_MENU_ITEM_NAME", "INVALID_PRICE"]}
+{"title": "Request rejected", "status": 400, "detail": "Every listed error must be fixed.", "instance": "/api/events/<eventId>/menu/items", "errors": ["EMPTY_MENU_ITEM_NAME", "INVALID_PRICE"]}
 ```
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
-| `EMPTY_MENU_ITEM_NAME` | 400 | Menu item refused | nom vide une fois les espaces retirés |
-| `MENU_ITEM_NAME_TOO_LONG` | 400 | Menu item refused | nom de plus de 40 caractères |
-| `INVALID_PRICE` | 400 | Menu item refused | prix nul ou négatif |
+| `EMPTY_MENU_ITEM_NAME` | 400 | Empty menu item name | nom vide une fois les espaces retirés |
+| `MENU_ITEM_NAME_TOO_LONG` | 400 | Menu item name too long | nom de plus de 40 caractères |
+| `INVALID_PRICE` | 400 | Invalid price | prix nul ou négatif |
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | Menu item name already taken | un autre article de la carte porte ce nom, sans tenir compte de la casse |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
@@ -123,7 +125,7 @@ La consigne remplace la précédente, quel que soit son montant ; 0 veut dire qu
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
-| `NEGATIVE_CUP_DEPOSIT` | 400 | Cup deposit refused | consigne négative |
+| `NEGATIVE_CUP_DEPOSIT` | 400 | Negative cup deposit | consigne négative |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 

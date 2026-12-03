@@ -1,16 +1,15 @@
 package com.massbath.eventcashregister.application.preparation
 
-import arrow.core.Either
-import arrow.core.raise.either
-import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.util.UUID
 
+// A revision replaces the whole item: the form always sends every field.
 data class ReviseAMenuItemRequest(
     val eventId: UUID,
     val itemId: UUID,
@@ -23,13 +22,10 @@ data class ReviseAMenuItemRequest(
 class ReviseAMenuItem(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: ReviseAMenuItemRequest): Either<MenuError, Unit> =
-        either {
-            val event = events.findInPreparation(EventId(request.eventId)).bind()
-            val changed =
-                event
-                    .reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
-                    .bind()
-            events.save(changed).bind()
-        }
+    operator fun invoke(request: ReviseAMenuItemRequest) {
+        val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
+        val event = events.findInPreparation(EventId(request.eventId))
+        val changed = event.reviseAMenuItem(MenuItemId(request.itemId), item)
+        events.save(changed)
+    }
 }

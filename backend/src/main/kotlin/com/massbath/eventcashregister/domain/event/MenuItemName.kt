@@ -1,10 +1,6 @@
 package com.massbath.eventcashregister.domain.event
 
-import arrow.core.Either
-import arrow.core.raise.either
-import arrow.core.raise.ensure
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
-import com.massbath.eventcashregister.domain.error.MenuItemInputError
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
 import org.jmolecules.ddd.annotation.ValueObject
 import java.text.Normalizer
@@ -23,14 +19,13 @@ value class MenuItemName private constructor(
 
         private val SPACES = Regex("\\s+")
 
-        fun create(value: String): Either<MenuItemInputError, MenuItemName> =
-            either {
-                // NFC first, so that a name typed with a combining accent compares equal to its precomposed form.
-                val normalized = Normalizer.normalize(value, Normalizer.Form.NFC).trim().replace(SPACES, " ")
-                ensure(normalized.isNotEmpty()) { EmptyMenuItemName }
-                ensure(normalized.codePointCount(0, normalized.length) <= MAX_LENGTH) { MenuItemNameTooLong }
-                MenuItemName(normalized)
-            }
+        fun create(value: String): MenuItemName {
+            // NFC first, so that a name typed with a combining accent compares equal to its precomposed form.
+            val normalized = Normalizer.normalize(value, Normalizer.Form.NFC).trim().replace(SPACES, " ")
+            if (normalized.isEmpty()) throw EmptyMenuItemName()
+            if (normalized.codePointCount(0, normalized.length) > MAX_LENGTH) throw MenuItemNameTooLong(MAX_LENGTH)
+            return MenuItemName(normalized)
+        }
 
         fun hydrate(value: String): MenuItemName = MenuItemName(value)
     }

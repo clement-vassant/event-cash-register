@@ -3,7 +3,6 @@ package com.massbath.eventcashregister.infrastructure.api
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.event.addAMenuItem
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.json.JsonCompareMode
@@ -129,7 +128,7 @@ class CupDepositIntegrationTest : IntegrationTest() {
 
         // When / Then
         setTheCupDeposit(event, cupDeposit(-100), organizer)
-            .andExpectProblem(400, "Cup deposit refused", "The cup deposit cannot be negative.", "NEGATIVE_CUP_DEPOSIT")
+            .andExpectProblem(400, "Negative cup deposit", "The cup deposit cannot be negative.", "NEGATIVE_CUP_DEPOSIT")
         follow(event, organizer).andExpectCupDepositOf(0, lendsCups = false)
     }
 
@@ -152,7 +151,7 @@ class CupDepositIntegrationTest : IntegrationTest() {
         val event = givenAnEventInPreparation(organizer)
         val setTheCupDeposit = setTheCupDepositLinkOf(event, organizer)
         anotherOrganizer.changeTheEventAfterTheNextRead { read ->
-            (read as EventInPreparation).addAMenuItem(MenuItemId.generate(), crepe).getOrNull()!!
+            (read as EventInPreparation).addAMenuItem(MenuItemId.generate(), crepe)
         }
 
         // When / Then

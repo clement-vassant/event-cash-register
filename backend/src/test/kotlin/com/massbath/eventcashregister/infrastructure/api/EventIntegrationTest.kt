@@ -33,15 +33,19 @@ class EventIntegrationTest : IntegrationTest() {
         volunteerAccessCode: String = "4821",
     ) = """{"name": "$name", "date": "2027-06-14", "cashFloatCents": $cashFloatCents, "volunteerAccessCode": "$volunteerAccessCode"}"""
 
-    private fun MockMvcResultMatchersDsl.refusalProblem(vararg codes: String) {
+    private fun MockMvcResultMatchersDsl.refusalProblem(
+        title: String,
+        detail: String,
+        vararg codes: String,
+    ) {
         content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
         content {
             json(
                 """
                 {
-                  "title": "Event preparation refused",
+                  "title": "$title",
                   "status": 400,
-                  "detail": "The event cannot be prepared until every listed error is fixed.",
+                  "detail": "$detail",
                   "instance": "/api/events",
                   "errors": [${codes.joinToString { "\"$it\"" }}]
                 }
@@ -82,7 +86,7 @@ class EventIntegrationTest : IntegrationTest() {
         fun `should refuse an event without a name with its error code`() {
             prepareAnEvent(villageFairWith(name = "   "), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                refusalProblem("EMPTY_EVENT_NAME")
+                refusalProblem("Empty event name", "The name of the event cannot be empty.", "EMPTY_EVENT_NAME")
             }
         }
 
@@ -90,7 +94,11 @@ class EventIntegrationTest : IntegrationTest() {
         fun `should refuse an event name longer than 80 characters with its error code`() {
             prepareAnEvent(villageFairWith(name = "A".repeat(81)), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                refusalProblem("EVENT_NAME_TOO_LONG")
+                refusalProblem(
+                    "Event name too long",
+                    "The name of the event cannot be longer than 80 characters.",
+                    "EVENT_NAME_TOO_LONG",
+                )
             }
         }
 
@@ -98,7 +106,7 @@ class EventIntegrationTest : IntegrationTest() {
         fun `should refuse a negative cash float with its error code`() {
             prepareAnEvent(villageFairWith(cashFloatCents = -1_000), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                refusalProblem("NEGATIVE_CASH_FLOAT")
+                refusalProblem("Negative cash float", "The cash float cannot be negative.", "NEGATIVE_CASH_FLOAT")
             }
         }
 
@@ -106,7 +114,11 @@ class EventIntegrationTest : IntegrationTest() {
         fun `should refuse an invalid volunteer access code with its error code`() {
             prepareAnEvent(villageFairWith(volunteerAccessCode = "ab12"), logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                refusalProblem("INVALID_VOLUNTEER_ACCESS_CODE")
+                refusalProblem(
+                    "Invalid volunteer access code",
+                    "The volunteer access code must have 4 to 6 digits.",
+                    "INVALID_VOLUNTEER_ACCESS_CODE",
+                )
             }
         }
 
@@ -116,7 +128,13 @@ class EventIntegrationTest : IntegrationTest() {
 
             prepareAnEvent(body, logInAsOrganizer()).andExpect {
                 status { isBadRequest() }
-                refusalProblem("EMPTY_EVENT_NAME", "NEGATIVE_CASH_FLOAT", "INVALID_VOLUNTEER_ACCESS_CODE")
+                refusalProblem(
+                    "Request rejected",
+                    "Every listed error must be fixed.",
+                    "EMPTY_EVENT_NAME",
+                    "NEGATIVE_CASH_FLOAT",
+                    "INVALID_VOLUNTEER_ACCESS_CODE",
+                )
             }
         }
 
@@ -230,7 +248,8 @@ class EventIntegrationTest : IntegrationTest() {
                               "title": "Event not found",
                               "status": 404,
                               "detail": "No event has the id 00000000-0000-0000-0000-000000000000.",
-                              "instance": "/api/events/00000000-0000-0000-0000-000000000000"
+                              "instance": "/api/events/00000000-0000-0000-0000-000000000000",
+                              "errors": ["EVENT_NOT_FOUND"]
                             }
                             """,
                             JsonCompareMode.STRICT,

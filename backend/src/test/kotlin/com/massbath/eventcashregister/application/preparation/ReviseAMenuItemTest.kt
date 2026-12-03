@@ -1,11 +1,9 @@
 package com.massbath.eventcashregister.application.preparation
 
-import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.reviseIntoLemonade
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
-import com.massbath.eventcashregister.domain.error.InvalidMenuItem
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
@@ -22,12 +20,12 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
+import com.massbath.eventcashregister.testing.shouldList
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -52,10 +50,9 @@ class ReviseAMenuItemTest {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to typo))
 
         // When
-        val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 25 cl", priceCents = 250))
+        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 25 cl", priceCents = 250))
 
         // Then
-        result.shouldBeRight()
         assertThat(events)
             .hasEventInPreparation(event.id)
             .hasMenuItemsInOrder(listOf(lemonadeId))
@@ -71,7 +68,7 @@ class ReviseAMenuItemTest {
 
         reviseAMenuItem(
             reviseIntoLemonade(event.id, crepeId, name = "Crêpe", category = Category.DRINK, priceCents = 300),
-        ).shouldBeRight()
+        )
 
         assertThat(events)
             .hasEventInPreparation(event.id)
@@ -85,7 +82,7 @@ class ReviseAMenuItemTest {
     fun `should keep the place of a revised item on the menu`() {
         val event = givenAnEventInPreparation(menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe))
 
-        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300)).shouldBeRight()
+        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300))
 
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, lemonadeId, crepeId))
     }
@@ -94,7 +91,7 @@ class ReviseAMenuItemTest {
     fun `should let an item keep its own name when revised`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 25 cl", priceCents = 250)).shouldBeRight()
+        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 25 cl", priceCents = 250))
 
         assertThat(events)
             .hasEventInPreparation(event.id)
@@ -107,7 +104,7 @@ class ReviseAMenuItemTest {
     fun `should let an item change only the case of its name`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "LEMONADE 25 cl", priceCents = 200)).shouldBeRight()
+        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "LEMONADE 25 cl", priceCents = 200))
 
         assertThat(events).hasEventInPreparation(event.id).hasMenuItem(lemonadeId).named("LEMONADE 25 cl")
     }
@@ -116,7 +113,7 @@ class ReviseAMenuItemTest {
     fun `should normalise the revised name like an added one`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  Lemonade   33 cl ")).shouldBeRight()
+        reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  Lemonade   33 cl "))
 
         assertThat(events).hasEventInPreparation(event.id).hasMenuItem(lemonadeId).named("Lemonade 33 cl")
     }
@@ -127,10 +124,10 @@ class ReviseAMenuItemTest {
         val event = givenAnEventInPreparation(menuOf(colaId to cola, lemonadeId to lemonade))
 
         // When
-        val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "cola 33 cl  "))
+        val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "cola 33 cl  ")) }
 
         // Then
-        result shouldBeLeft MenuItemNameAlreadyTaken
+        refusal shouldBe MenuItemNameAlreadyTaken::class
         assertThat(events).hasEventUnchanged(event)
     }
 
@@ -138,9 +135,9 @@ class ReviseAMenuItemTest {
     fun `should refuse a revision to a name that differs only by spaces from another item`() {
         val event = givenAnEventInPreparation(menuOf(colaId to cola, lemonadeId to lemonade))
 
-        val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = " Cola  33 cl "))
+        val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = " Cola  33 cl ")) }
 
-        result shouldBeLeft MenuItemNameAlreadyTaken
+        refusal shouldBe MenuItemNameAlreadyTaken::class
         assertThat(events).hasEventUnchanged(event)
     }
 
@@ -151,9 +148,9 @@ class ReviseAMenuItemTest {
         fun `should refuse a revision priced at zero or below`(priceCents: Long) {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = priceCents))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, priceCents = priceCents)) }
 
-            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(InvalidPrice))
+            refusal shouldBe InvalidPrice::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -161,9 +158,9 @@ class ReviseAMenuItemTest {
         fun `should refuse a revision without a name`() {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  "))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "  ")) }
 
-            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName))
+            refusal shouldBe EmptyMenuItemName::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -171,9 +168,9 @@ class ReviseAMenuItemTest {
         fun `should refuse a revised name longer than 40 characters`() {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "A".repeat(41)))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "A".repeat(41))) }
 
-            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(MenuItemNameTooLong))
+            refusal shouldBe MenuItemNameTooLong::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -181,9 +178,9 @@ class ReviseAMenuItemTest {
         fun `should report an empty name and an invalid price of a revision at once`() {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "", priceCents = 0))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, lemonadeId, name = "", priceCents = 0)) }
 
-            result shouldBeLeft InvalidMenuItem(nonEmptyListOf(EmptyMenuItemName, InvalidPrice))
+            refusal.shouldList(EmptyMenuItemName::class, InvalidPrice::class)
             assertThat(events).hasEventUnchanged(event)
         }
     }
@@ -194,9 +191,9 @@ class ReviseAMenuItemTest {
         fun `should refuse to revise an unknown item`() {
             val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(event.id, MenuItemId.generate()))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(event.id, MenuItemId.generate())) }
 
-            result shouldBeLeft MenuItemNotFound
+            refusal shouldBe MenuItemNotFound::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -204,9 +201,9 @@ class ReviseAMenuItemTest {
         fun `should refuse to revise an item of an unknown event`() {
             val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-            val result = reviseAMenuItem(reviseIntoLemonade(unknownEventId, lemonadeId))
+            val refusal = refusalOf { reviseAMenuItem(reviseIntoLemonade(unknownEventId, lemonadeId)) }
 
-            result shouldBeLeft EventNotFound
+            refusal shouldBe EventNotFound::class
             assertThat(events).hasNoEvent()
         }
     }
@@ -216,13 +213,14 @@ class ReviseAMenuItemTest {
         // Given another organizer adds a crêpe between the read and the save of this revision
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val result = ReviseAMenuItem(changedMeanwhile)(reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300))
+        val revision = reviseIntoLemonade(event.id, lemonadeId, name = "Lemonade 33 cl", priceCents = 300)
+        val refusal = refusalOf { ReviseAMenuItem(changedMeanwhile)(revision) }
 
         // Then the change of the other organizer is kept, and this revision is refused
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events)
             .hasEventInPreparation(event.id)
             .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))

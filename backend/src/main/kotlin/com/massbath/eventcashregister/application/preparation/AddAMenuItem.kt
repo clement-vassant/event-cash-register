@@ -1,11 +1,9 @@
 package com.massbath.eventcashregister.application.preparation
 
-import arrow.core.Either
-import arrow.core.raise.either
-import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
@@ -22,12 +20,12 @@ data class AddAMenuItemRequest(
 class AddAMenuItem(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: AddAMenuItemRequest): Either<MenuError, MenuItemId> =
-        either {
-            val event = events.findInPreparation(EventId(request.eventId)).bind()
-            val itemId = MenuItemId.generate()
-            val changed = event.addAMenuItem(itemId, request.name, request.category, Money.ofCents(request.priceCents)).bind()
-            events.save(changed).bind()
-            itemId
-        }
+    operator fun invoke(request: AddAMenuItemRequest): MenuItemId {
+        val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
+        val id = MenuItemId.generate()
+        val event = events.findInPreparation(EventId(request.eventId))
+        val changed = event.addAMenuItem(id, item)
+        events.save(changed)
+        return id
+    }
 }

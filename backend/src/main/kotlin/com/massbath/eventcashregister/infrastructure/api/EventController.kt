@@ -7,18 +7,11 @@ import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
-import com.massbath.eventcashregister.domain.error.EmptyEventName
-import com.massbath.eventcashregister.domain.error.EventNameTooLong
-import com.massbath.eventcashregister.domain.error.EventPreparationError
-import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
-import com.massbath.eventcashregister.domain.error.NegativeCashFloat
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.api.hateoas.links
-import org.springframework.http.HttpStatus
-import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -73,24 +66,16 @@ class EventController(
     @PostMapping
     fun prepare(
         @RequestBody body: PrepareAnEventBody,
-    ): ResponseEntity<Any> =
-        prepareAnEvent(PrepareAnEventRequest(body.name, body.date, body.cashFloatCents, body.volunteerAccessCode))
-            .fold(
-                ifLeft = { errors -> ResponseEntity.of(preparationRefused(errors.map { it.code() })).build() },
-                ifRight = { id ->
-                    val self = linkTo(EventController::show, id.value)
-                    ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
-                },
-            )
+    ): ResponseEntity<PreparedEventResponse> {
+        val id = prepareAnEvent(PrepareAnEventRequest(body.name, body.date, body.cashFloatCents, body.volunteerAccessCode))
+        val self = linkTo(EventController::show, id.value)
+        return ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
+    }
 
     @GetMapping("/{id}")
     fun show(
         @PathVariable id: UUID,
-    ): ResponseEntity<Any> =
-        showAnEvent(id).fold(
-            ifLeft = { ResponseEntity.of(eventNotFound(id)).build() },
-            ifRight = { ResponseEntity.ok(it.toResponse()) },
-        )
+    ): EventResponse = showAnEvent(id).toResponse()
 
     private fun EventView.toResponse(): EventResponse =
         EventResponse(
@@ -124,20 +109,5 @@ class EventController(
             EventAction.REVISE_A_MENU_ITEM -> linkTo(MenuController::revise, eventId, requireNotNull(itemId))
             EventAction.REMOVE_A_MENU_ITEM -> linkTo(MenuController::remove, eventId, requireNotNull(itemId))
             EventAction.SET_THE_CUP_DEPOSIT -> linkTo(CupDepositController::set, eventId)
-        }
-
-    // The codes let the front show each refusal next to its field.
-    private fun preparationRefused(codes: List<String>): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The event cannot be prepared until every listed error is fixed.").apply {
-            title = "Event preparation refused"
-            setProperty("errors", codes)
-        }
-
-    private fun EventPreparationError.code(): String =
-        when (this) {
-            EmptyEventName -> "EMPTY_EVENT_NAME"
-            EventNameTooLong -> "EVENT_NAME_TOO_LONG"
-            NegativeCashFloat -> "NEGATIVE_CASH_FLOAT"
-            InvalidVolunteerAccessCode -> "INVALID_VOLUNTEER_ACCESS_CODE"
         }
 }

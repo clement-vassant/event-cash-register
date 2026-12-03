@@ -25,7 +25,9 @@ class AnotherOrganizerEventRepository(
         events.findBy(id)?.also { read ->
             changeAfterNextRead?.let { change ->
                 changeAfterNextRead = null
-                events.save(change(read)).onLeft { error("The change of the other organizer could not be saved: $it") }
+                // A failure of this fake must not pass for the refusal under test.
+                runCatching { events.save(change(read)) }
+                    .onFailure { error("The change of the other organizer could not be saved: $it") }
             }
         }
 }
