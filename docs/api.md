@@ -119,7 +119,7 @@ Le front l'atteint par le lien `setTheCupDeposit` de `GET /api/events/{id}`.
 La consigne remplace la précédente, quel que soit son montant ; 0 veut dire que la buvette ne prête pas de gobelets. Renvoyer le même montant est accepté et compte comme un changement de l'événement.
 
 - 204.
-- Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte. Une saisie négative est vérifiée avant l'événement : une consigne négative sur un événement inconnu reçoit donc 400.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte. Le use case charge d'abord l'événement : une consigne négative sur un événement inconnu reçoit donc 404.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
