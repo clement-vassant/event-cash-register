@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.domain.event
 
+import com.massbath.eventcashregister.domain.error.EventNotFound
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.ddd.annotation.Repository
 
@@ -11,4 +12,13 @@ interface EventRepository {
     fun save(event: Event)
 
     fun findBy(id: EventId): Event?
+
+    fun getBy(id: EventId): Event = findBy(id) ?: throw EventNotFound(id)
+
+    /** The event to change, as long as it can still be prepared. */
+    fun getInPreparation(id: EventId): EventInPreparation =
+        // Exhaustive on purpose: each new state of the event will have to say whether it can still be prepared.
+        when (val event = getBy(id)) {
+            is EventInPreparation -> event
+        }
 }

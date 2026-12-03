@@ -22,7 +22,7 @@ class ReviseAMenuItem(
     private val events: EventRepository,
 ) {
     operator fun invoke(request: ReviseAMenuItemRequest) {
-        val event = events.findInPreparation(EventId(request.eventId))
+        val event = events.getInPreparation(EventId(request.eventId))
         val changed = event.reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
     }

@@ -8,6 +8,9 @@ import com.massbath.eventcashregister.domain.event.EventRepository
 class ChangedMeanwhileEventRepository(
     private val events: InMemoryEventRepository,
     private val changeByAnotherOrganizer: (Event) -> Event,
-) : EventRepository by events {
+) : EventRepository {
+    // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
+    override fun save(event: Event) = events.save(event)
+
     override fun findBy(id: EventId): Event? = events.findBy(id)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
 }

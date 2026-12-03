@@ -10,7 +10,7 @@ import com.massbath.eventcashregister.domain.event.EventRepository
  */
 class AnotherOrganizerEventRepository(
     private val events: EventRepository,
-) : EventRepository by events {
+) : EventRepository {
     private var changeAfterNextRead: ((Event) -> Event)? = null
 
     fun changeTheEventAfterTheNextRead(change: (Event) -> Event) {
@@ -20,6 +20,9 @@ class AnotherOrganizerEventRepository(
     fun stayIdle() {
         changeAfterNextRead = null
     }
+
+    // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
+    override fun save(event: Event) = events.save(event)
 
     override fun findBy(id: EventId): Event? =
         events.findBy(id)?.also { read ->
