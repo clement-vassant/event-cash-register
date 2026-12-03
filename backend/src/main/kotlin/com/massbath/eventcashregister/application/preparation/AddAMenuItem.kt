@@ -29,7 +29,13 @@ class AddAMenuItem(
         val id = MenuItemId.generate()
         return MenuItem
             .create(request.name, request.category, Money.ofCents(request.priceCents))
-            .flatMap { item -> events.changeTheMenu(EventId(request.eventId)) { it.addAMenuItem(id, item) }.mapLeft(::nonEmptyListOf) }
+            .flatMap { item ->
+                events
+                    .findInPreparation(EventId(request.eventId))
+                    .flatMap { it.addAMenuItem(id, item) }
+                    .flatMap(events::save)
+                    .mapLeft(::nonEmptyListOf)
+            }
             .map { id }
     }
 }

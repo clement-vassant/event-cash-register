@@ -32,7 +32,9 @@ class ReviseAMenuItem(
             .create(request.name, request.category, Money.ofCents(request.priceCents))
             .flatMap { item ->
                 events
-                    .changeTheMenu(EventId(request.eventId)) { it.reviseAMenuItem(MenuItemId(request.itemId), item) }
+                    .findInPreparation(EventId(request.eventId))
+                    .flatMap { it.reviseAMenuItem(MenuItemId(request.itemId), item) }
+                    .flatMap(events::save)
                     .mapLeft(::nonEmptyListOf)
             }
 }
