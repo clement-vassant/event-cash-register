@@ -38,15 +38,20 @@ data class EventInPreparation private constructor(
                 EventAction.SET_THE_CUP_DEPOSIT,
             )
 
+    // The item as typed is checked before the names already on the menu.
     fun addAMenuItem(
         id: MenuItemId,
-        item: MenuItem,
-    ): EventInPreparation = copy(menu = menu.add(id, item), version = version + 1)
+        name: String,
+        category: Category,
+        price: Money,
+    ): EventInPreparation = copy(menu = menu.add(id, MenuItem.create(name, category, price)), version = version + 1)
 
     fun reviseAMenuItem(
         id: MenuItemId,
-        item: MenuItem,
-    ): EventInPreparation = copy(menu = menu.revise(id, item), version = version + 1)
+        name: String,
+        category: Category,
+        price: Money,
+    ): EventInPreparation = copy(menu = menu.revise(id, MenuItem.create(name, category, price)), version = version + 1)
 
     fun removeAMenuItem(id: MenuItemId): EventInPreparation = copy(menu = menu.remove(id), version = version + 1)
 
