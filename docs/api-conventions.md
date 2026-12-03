@@ -1,0 +1,81 @@
+# Conventions d'API : orientée métier et HATEOAS
+
+L'API dit au front ce qu'il peut faire. Chaque réponse porte ses liens (`_links`) : la ressource elle-même et les actions disponibles maintenant. Le front suit ces liens au lieu de construire les URL, et n'affiche un bouton que si son lien est présent. Les actions disponibles sont une règle métier : c'est l'agrégat qui les donne, la couche web les traduit en liens.
+
+Cette convention s'applique à chaque nouvelle route, et aux routes existantes quand un use case les touche.
+
+## Format des réponses
+
+```json
+{
+  "id": "4f1c…",
+  "name": "Fête du village",
+  "status": "IN_PREPARATION",
+  "_links": {
+    "self": { "href": "/api/events/4f1c…", "method": "GET" },
+    "addAMenuItem": { "href": "/api/events/4f1c…/menu-items", "method": "POST" }
+  }
+}
+```
+
+- `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`.
+- `self` pointe vers la ressource elle-même. Chaque ressource a le sien, y compris chaque élément d'une liste.
+- Une action disponible donne un lien ; une action indisponible n'en donne pas. L'absence du lien est l'information.
+- Une collection porte les liens qui la concernent, comme la création : `GET /api/events` → `_links.prepareAnEvent`.
+- Les éléments d'une liste portent leurs propres liens (modifier ou retirer un article de la carte se trouve sur l'article).
+- Les refus restent en *problem details* (RFC 9457) avec leurs codes, voir [api.md](api.md).
+
+## Noms des relations et des routes
+
+- Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). La correspondance est mécanique : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`.
+- `self` est la seule relation technique.
+- Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu-items`), plutôt qu'un `PATCH` générique sur un statut.
+
+## Domaine : l'agrégat expose ses actions
+
+- Chaque racine d'agrégat a son `enum class` d'actions dans son package du domaine, sans dépendance à Spring : `EventAction` pour `Event`, plus tard une enum par nouvelle racine.
+- `val availableActions: Set<EventAction>` est une propriété abstraite de la `sealed interface Event` : chaque état est obligé d'y répondre.
+- Les états sont des types : une méthode d'écriture n'existe que sur l'état qui la permet (`addAMenuItem()` seulement sur `EventInPreparation`), c'est le compilateur qui garde. Les méthodes d'écriture ne relisent donc pas `availableActions` ; elles partagent avec lui la même règle :
+  - ce qui dépend de l'état vient du type ;
+  - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la méthode d'écriture et par `availableActions` ;
+  - le passage d'un état à l'autre est une fonction du domaine (par exemple `Event.inPreparation(): Either<EventNotInPreparation, EventInPreparation>`), pas un `when` dans le use case.
+- Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
+- Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
+- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Le tri selon la session (organisateur ou bénévole) se fait dans l'infrastructure de sécurité, pas dans le domaine.
+
+## Application : la vue porte les actions
+
+- Une lecture qui alimente un écran à boutons renvoie sa `*View` avec `actions`, calculées par l'agrégat. Pour cela, le use case charge l'agrégat une seule fois par son repository et construit la vue à partir de lui (`EventView.from(event)`).
+- C'est la seule exception à « lectures via QueryService » : les listes et les vues sans action restent sur un QueryService.
+- Condition : l'agrégat reste petit. Ce qui grossit sans fin (les ventes) vit dans son propre agrégat, rattaché par identifiant.
+
+## Infrastructure web : le controller ajoute liens et URL
+
+- Un petit utilitaire maison dans `infrastructure/api/hateoas` construit les `_links` : `self`, puis un lien par action présente dans la vue.
+- Les URL viennent des controllers cibles (méthodes du controller via `MvcUriComponentsBuilder`, ou fonction `path(id)` du controller), jamais d'une chaîne recopiée.
+- Le domaine et l'application ne connaissent ni URL, ni méthode HTTP (déjà garanti par ArchUnit : ils n'importent pas Spring). La règle ArchUnit qui réserve `infrastructure.api.hateoas` à `infrastructure.api` arrive avec l'utilitaire.
+- Une réponse de création (201) garde l'en-tête `Location` et porte dans son corps les `_links` de la ressource créée, `self` compris : le front suit `_links.self`.
+
+## Front : il suit les liens
+
+- Les URL d'API écrites en dur dans le front se limitent aux points d'entrée, listés dans `api/` :
+  - la connexion (`POST /api/organizer/session`) ;
+  - la liste des événements de l'organisateur (`GET /api/events`, ajoutée avec « Mes événements ») ;
+  - le chargement de la ressource d'un écran ouvert par son adresse (`/admin/events/:eventId` → `GET /api/events/{id}`), car après un rechargement ou un lien partagé l'écran n'a que l'identifiant de son adresse.
+- Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
+- Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
+- Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode.
+- Un composant `LinkButton` reçoit `link: Link | undefined` et ne rend rien quand le lien manque. Afficher un bouton selon l'état revient donc à lui passer le lien reçu, sans condition écrite dans l'écran.
+- Une lecture suit un lien `GET` (ex. charger une sous-ressource depuis son `href`) ; une écriture recharge ensuite la ressource par son `self`, qui rapporte les nouveaux liens.
+- Les refus (problem details avec codes) s'affichent comme aujourd'hui, d'après leurs codes.
+- Les routes de l'application (`/admin/events/:eventId`) restent celles du front ; l'URL d'API de la ressource vient de son `self`.
+
+## Tests
+
+- **Use case** : la vue rend les actions attendues pour chaque état ; pour chaque action, l'écriture est acceptée avec une entrée valide dans un état où l'action est disponible, et refusée (erreur métier nommée) dans un état où elle ne l'est pas. Pas de test de domaine dédié, sauf règle riche.
+- **API** : présence et absence de chaque lien selon l'état ; les tests suivent les liens reçus au lieu de construire les URL.
+- **Front** : les réponses simulées par MSW portent leurs `_links` ; un test vérifie qu'un bouton disparaît quand son lien manque.
+
+## Pas encore
+
+- Expliquer pourquoi une action est indisponible (`_unavailableLinks` avec une raison, pour un bouton grisé) : mis de côté pour plus tard.

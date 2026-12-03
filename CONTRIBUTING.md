@@ -43,6 +43,7 @@ Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:b
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
 - Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français, sauf `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans nom de test), écrite en anglais dans le langage ubiquitaire du code (les libellés d'écran y restent en français, entre guillemets).
 - Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
+- L'API est orientée métier et HATEOAS : l'agrégat expose ses actions disponibles, le controller les traduit en `_links`, le front suit les liens. Voir [docs/api-conventions.md](docs/api-conventions.md).
 
 ## Agents Claude
 
