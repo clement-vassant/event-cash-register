@@ -97,3 +97,37 @@ Not a use case class of its own: the organizer session token guards UC1.
 - Given no valid organizer session, when someone adds, revises or removes an item, then the API answers 401 and the front sends them to the login page.
 
 An item sold out during service comes with opening the stand (UC4).
+
+## UC3. Set the cup deposit (`SetTheCupDeposit`)
+
+**What it does.** On these events, a customer takes a reusable cup, pays a deposit for it and gets the deposit back when they return the cup. The deposit is the same for every cup of the event, so the `Event` carries one `CupDeposit` (« Consigne gobelet »), not each `MenuItem`. While the event is an `EventInPreparation`, the organizer sets it from the event page, where it shows under « Carte » (« Consigne gobelet », « Modifier »). Lending cups is optional: a new event has a cup deposit of 0, which means the stand does not lend cups (« Consigne gobelet : aucune »). The cup deposit is read through `ShowAnEvent` (`EventView`), which carries the action `SET_THE_CUP_DEPOSIT` while the event is in preparation; the API turns it into the link `setTheCupDeposit`, and the screen shows « Modifier » only when that link is there. The cup deposit is frozen when the stand opens, like the prices (UC4). The number of cups a customer takes is typed by the volunteer on each order, 0 included (UC5); returning cups is UC8.
+
+**Who.** The organizer, with a valid organizer session token, as in UC1. Without one, the API answers 401 and the front sends the organizer to the login page, then back to the event page.
+
+**Business rules.** The front only checks that the amount typed is an amount (« Montant invalide »); everything else is decided by the API.
+
+| Rule | Refusal (error type) |
+|---|---|
+| The cup deposit is an amount in cents, 0 or more | `NegativeCupDeposit` |
+| A new event has a cup deposit of 0: the stand does not lend cups | — |
+| A cup deposit of 0 means the stand does not lend cups (`lendsCups()` is false); above 0, it lends them. The screen shows « aucune » from `lendsCups`, it never compares the amount to 0 itself | — |
+| Setting the cup deposit replaces it, whatever its previous amount; setting the same amount again is accepted and counts as a change | — |
+| The cup deposit can be set only while the event is an `EventInPreparation`: only that state offers `SET_THE_CUP_DEPOSIT`, and only that state has `setTheCupDeposit` | — |
+| The event exists | `EventNotFound` |
+| A change is refused if another organizer saved the same event between its read and its save | `EventChangedMeanwhile` |
+
+**Expected behaviours.**
+
+- Given a new event in preparation, when the organizer shows it, then its cup deposit is 0, the event offers `SET_THE_CUP_DEPOSIT`, and the event page shows « Consigne gobelet : aucune » under « Carte », with « Modifier ».
+- Given an event whose `SET_THE_CUP_DEPOSIT` action is not offered, when the organizer opens its page, then « Consigne gobelet » has no « Modifier » button.
+- Given an event in preparation with a cup deposit of 0, when the organizer sets it to « 1,00 », then the event page shows « Consigne gobelet : 1,00 € », also once the page is reloaded, and the screen confirms « Consigne gobelet enregistrée. ».
+- Given a cup deposit of « 1,00 », when the organizer sets it to « 0,50 », then it shows « 0,50 € ».
+- Given a cup deposit of « 1,00 », when the organizer sets it to « 0 », then the stand no longer lends cups: the page shows « Consigne gobelet : aucune ».
+- Given an event in preparation, when the organizer sets the cup deposit to « 0,01 », then it is accepted.
+- Given an event in preparation, when the organizer sets the cup deposit to « -1,00 », then it is refused (`NegativeCupDeposit`) with « La consigne ne peut pas être négative. » and the cup deposit is unchanged.
+- Given the organizer leaves the amount empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
+- Given the organizer is changing the cup deposit, when they cancel, then nothing changes.
+- Given an unknown event, when the organizer sets its cup deposit, then the change is refused (`EventNotFound`), and the page reads the event again and shows « Événement introuvable ».
+- Given another organizer saved a change of the same event meanwhile, when the organizer sets the cup deposit, then the change is refused (`EventChangedMeanwhile`): the screen shows « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » and reloads the event.
+- Given the server cannot be reached, when the organizer sets the cup deposit, then the screen shows « Impossible de joindre le serveur. Réessayez. » and keeps what was typed.
+- Given no valid organizer session, when someone sets the cup deposit, then the API answers 401 and the front sends them to the login page.
