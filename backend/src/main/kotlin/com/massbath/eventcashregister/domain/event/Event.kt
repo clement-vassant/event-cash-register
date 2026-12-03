@@ -6,6 +6,7 @@ import arrow.core.raise.either
 import arrow.core.raise.zipOrAccumulate
 import com.massbath.eventcashregister.domain.error.EventPreparationError
 import com.massbath.eventcashregister.domain.error.MenuError
+import com.massbath.eventcashregister.domain.error.NegativeCupDeposit
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
@@ -57,7 +58,8 @@ data class EventInPreparation private constructor(
         menu.remove(id).map { copy(menu = it, version = version + 1) }
 
     // Setting the same amount again is still a change: it makes a new version.
-    fun setTheCupDeposit(cupDeposit: CupDeposit): EventInPreparation = copy(cupDeposit = cupDeposit, version = version + 1)
+    fun setTheCupDeposit(amount: Money): Either<NegativeCupDeposit, EventInPreparation> =
+        CupDeposit.create(amount).map { copy(cupDeposit = it, version = version + 1) }
 
     companion object {
         // Every refusal is reported at once, so that the organizer can fix the whole form in one go.
