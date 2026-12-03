@@ -2,6 +2,8 @@
 
 L'API répond sous `/api`. Les corps sont en JSON, les montants en centimes.
 
+Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL. La convention est dans [api-conventions.md](api-conventions.md).
+
 ## Session organisateur
 
 L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se connecte avec le mot de passe unique `ORGANIZER_PASSWORD` et reçoit un jeton de session (JWT signé en HS256 avec `ORGANIZER_TOKEN_SECRET`, sujet `organizer`, scope `ORGANIZER`), valable 12 heures. Il l'envoie ensuite sur chaque requête dans l'en-tête `Authorization: Bearer <jeton>`.
@@ -30,7 +32,12 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 {"name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}
 ```
 
-- 201 `{"id": "<uuid>"}`, avec l'en-tête `Location: /api/events/<uuid>`.
+- 201, avec l'en-tête `Location: /api/events/<uuid>` :
+
+```json
+{"id": "<uuid>", "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}
+```
+
 - 400 « Event preparation refused », avec la liste `errors` : tous les refus à la fois, dans l'ordre nom, fond de caisse, code, parmi `EMPTY_EVENT_NAME`, `EVENT_NAME_TOO_LONG`, `NEGATIVE_CASH_FLOAT`, `INVALID_VOLUNTEER_ACCESS_CODE`.
 - 400 « Bad Request », problem detail de Spring sans liste `errors`, quand la date ou le JSON est mal formé.
 
@@ -40,11 +47,17 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
- "menu": [{"id": "<uuid>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}]}
+ "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true,
+           "_links": {"reviseAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "PUT"},
+                      "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
+ "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
+            "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"}}}
 ```
 
 - `status` vaut `IN_PREPARATION`.
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
+- `_links` de l'événement : `self`, et `addAMenuItem` tant que l'événement est en préparation.
+- `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » pour un identifiant inconnu.
 
 ## Carte
@@ -67,13 +80,15 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refu
 
 Les refus se vérifient dans cet ordre, et seul le premier qui s'applique est renvoyé : erreurs de saisie, puis `EVENT_NOT_FOUND`, `MENU_ITEM_NOT_FOUND`, `MENU_ITEM_NAME_ALREADY_TAKEN`, et enfin `EVENT_CHANGED_MEANWHILE` à l'enregistrement. Une modification mal saisie d'un article inconnu reçoit donc 400. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
 
+Le front atteint ces routes par les liens `addAMenuItem`, `reviseAMenuItem` et `removeAMenuItem` de `GET /api/events/{id}`.
+
 ### `POST /api/events/{eventId}/menu/items` : ajouter un article
 
 ```json
 {"name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}
 ```
 
-- 201 `{"id": "<uuid>"}`, avec l'en-tête `Location: /api/events/<eventId>/menu/items/<uuid>`. L'article se place à la fin de la carte.
+- 201 `{"id": "<uuid>"}`, sans `_links`, avec l'en-tête `Location: /api/events/<eventId>/menu/items/<uuid>`. L'article se place à la fin de la carte.
 - 400, 404 ou 409 selon le tableau ci-dessus.
 
 ### `PUT /api/events/{eventId}/menu/items/{itemId}` : modifier un article

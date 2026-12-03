@@ -7,18 +7,16 @@ Monorepo :
 - `backend/` : API Kotlin, Spring Boot, architecture hexagonale et DDD (jMolecules, ArchUnit), jOOQ, Flyway, PostgreSQL.
 - `frontend/` : React, TypeScript, Vite, MUI (thème Material 3), sans logique métier.
 
-## Ce que l'app sait faire
-
-- Passer en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
-
-Le détail, par rôle, et ce qui n'est pas encore possible : [guide des fonctionnalités](docs/features.md).
-
 ## Documentation
 
 - [Guide des fonctionnalités](docs/features.md)
 - [Lancer l'app en local](docs/running-locally.md)
 - [Thème et composants d'interface du front](docs/frontend-theme.md)
 - [Conventions d'API : orientée métier et HATEOAS](docs/api-conventions.md)
+- [Spec des use cases](docs/use-cases.md)
+- [API](docs/api.md)
+- [Architecture](docs/architecture.md)
+- [Glossaire](docs/glossary.md)
 - [Contribuer](CONTRIBUTING.md)
 
 ## Ce que l'app sait faire
@@ -27,8 +25,9 @@ Le détail, par rôle, et ce qui n'est pas encore possible : [guide des fonction
 - Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
 - Il retrouve l'événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix, servi en gobelet ou non).
+- Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
-Le guide de chaque tâche, écran par écran et rôle par rôle, est dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
+Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
 
 ## Démarrer
 

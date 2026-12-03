@@ -34,6 +34,7 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 - Given the organizer leaves the cash float empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
 - Given the organizer leaves the date empty, when they confirm, then the API cannot read the request (400, no business refusal) and the date field shows « Date invalide ».
 - Given the organizer has prepared an event with the code 4821, when they open the event page, then they find « Code d'accès bénévoles » 4821 there, in clear.
+- Given valid details, when the organizer prepares an event, then the answer carries its `EventId` and the link to show it (`self`), and the event page opens on that event.
 - Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable », with a link « Préparer un nouvel événement ».
 - Given a visitor who is not logged in, when they open « Nouvel événement », then they are sent to the login page.
 
@@ -51,7 +52,7 @@ Not a use case class of its own: the organizer session token guards UC1.
 
 ## UC2. Compose the menu (`AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`)
 
-**What it does.** While the `Event` is an `EventInPreparation`, the organizer composes its `Menu` from the event page (« Carte »). They add a `MenuItem` (« Ajouter un article »): its `MenuItemName`, its `Category` (`DRINK` « Boissons » or `FOOD` « Nourriture »), its `Price` and whether it is `servedInCup` (« Servi en gobelet »). They revise an item in its row (« Modifier »): a revision replaces the whole item, which keeps its `MenuItemId` and its place on the menu. They remove an item (« Retirer ») after confirming « Retirer « … » de la carte ? ». Items are shown in the order they were added, which will be the order of the till; the add form keeps the category and the cup choice for the next item. The menu is read through `ShowAnEvent` (`EventView`). The menu frozen when the stand opens and items sold out during service come with opening the stand (UC4) and closing it (UC10).
+**What it does.** While the `Event` is an `EventInPreparation`, the organizer composes its `Menu` from the event page (« Carte »). They add a `MenuItem` (« Ajouter un article »): its `MenuItemName`, its `Category` (`DRINK` « Boissons » or `FOOD` « Nourriture »), its `Price` and whether it is `servedInCup` (« Servi en gobelet »). They revise an item in its row (« Modifier »): a revision replaces the whole item, which keeps its `MenuItemId` and its place on the menu. They remove an item (« Retirer ») after confirming « Retirer « … » de la carte ? ». Items are shown in the order they were added, which will be the order of the till; the add form keeps the category and the cup choice for the next item. The menu is read through `ShowAnEvent` (`EventView`), which loads the `Event` aggregate and carries its `availableActions`: `ADD_A_MENU_ITEM` on the event, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM` on each item. The API turns them into links (`addAMenuItem`, `reviseAMenuItem`, `removeAMenuItem`), and the screen follows them: it shows the add form, « Modifier » and « Retirer » only when their link is there. The menu frozen when the stand opens and items sold out during service come with opening the stand (UC4) and closing it (UC10).
 
 **Who.** The organizer, with a valid organizer session token, as in UC1. Without one, the API answers 401; the front forgets the token, sends the organizer to the login page, then back to the event page.
 
@@ -66,11 +67,14 @@ Not a use case class of its own: the organizer session token guards UC1.
 | The item name is unique on the menu, ignoring case, spaces and Unicode form; accents count (« Crêpe » and « Crepe » are two items). A revised item may keep its own name or change only its case; the name of a removed item is free again; two events may each have an item of the same name | `MenuItemNameAlreadyTaken` |
 | An added item goes after the items already on the menu; a revised item keeps its place | — |
 | The item to revise or remove is on the menu | `MenuItemNotFound` |
+| The menu can be composed only while the event is an `EventInPreparation`: only that state offers `ADD_A_MENU_ITEM`, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`, and only that state has `addAMenuItem`, `reviseAMenuItem` and `removeAMenuItem` | — |
 | The event exists | `EventNotFound` |
 | A change is refused if another organizer saved the same event between its read and its save | `EventChangedMeanwhile` |
 
 **Expected behaviours.**
 
+- Given an event in preparation, when the organizer shows it, then the event offers `ADD_A_MENU_ITEM` and each of its items offers `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`; the event page shows « Ajouter un article » and, on each item, « Modifier » and « Retirer ».
+- Given an event whose add action is not offered, when the organizer opens its page, then there is no « Ajouter un article » form; given an item whose revise or remove action is not offered, then its row has no « Modifier » or no « Retirer » button.
 - Given an event in preparation with an empty menu, when the organizer adds « Limonade 25 cl », « Boissons », « 2,00 », served in a cup, then the item appears on the menu at « 2,00 € », tagged « Boissons » and « Gobelet », and the screen confirms « « Limonade 25 cl » ajouté à la carte. »; the add form keeps « Boissons » and « Servi en gobelet » for the next item, with an empty name and price.
 - Given a menu that already holds items, when the organizer adds one, then it comes after them, with its own id.
 - Given an empty name and a price of « 0,00 », when the organizer adds the item, then both refusals are shown at once and nothing is saved.

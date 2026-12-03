@@ -87,6 +87,8 @@ Gardez l'adresse de cette page (favori ou lien copié) : l'app n'a pas encore de
 
 Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture ») et l'étiquette « Gobelet » s'il est servi en gobelet, avec deux boutons, « Modifier » et « Retirer ».
 
+Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant.
+
 #### Ajouter un article
 
 1. Sous la carte, dans « Ajouter un article », remplissez :

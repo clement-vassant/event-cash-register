@@ -23,9 +23,10 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Catégorie | `Category` : `DRINK` (« Boissons »), `FOOD` (« Nourriture ») | Le rayon de l'article sur la carte |
 | Prix | `Price` | Le prix de vente d'un article, en centimes, strictement supérieur à 0 € |
 | Servi en gobelet | `servedInCup` | L'article déclenche une consigne (« Gobelet » à l'écran) |
-| Ajouter un article | use case `AddAMenuItem` | Mettre un article à la suite de la carte, en préparation |
-| Modifier un article | use case `ReviseAMenuItem` | Remplacer tout l'article (nom, catégorie, prix, gobelet), qui garde sa place sur la carte, en préparation |
-| Retirer un article | use case `RemoveAMenuItem` | Enlever un article de la carte, en préparation ; son nom redevient libre |
+| Ajouter un article | use case `AddAMenuItem`, action `ADD_A_MENU_ITEM`, `addAMenuItem()` | Mettre un article à la suite de la carte, en préparation |
+| Modifier un article | use case `ReviseAMenuItem`, action `REVISE_A_MENU_ITEM`, `reviseAMenuItem()` | Remplacer tout l'article (nom, catégorie, prix, gobelet), qui garde sa place sur la carte, en préparation |
+| Retirer un article | use case `RemoveAMenuItem`, action `REMOVE_A_MENU_ITEM`, `removeAMenuItem()` | Enlever un article de la carte, en préparation ; son nom redevient libre |
+| Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
 
 Refus métier en préparation (`EventPreparationError`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`. Refus en lecture (`EventLookupError`) : `EventNotFound`. Refus sur la carte (`MenuError`) : `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `MenuItemNameAlreadyTaken`, `MenuItemNotFound`, `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), et `EventNotFound`.
 
