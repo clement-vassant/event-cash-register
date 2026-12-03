@@ -25,7 +25,7 @@ class AnotherOrganizerEventRepository(
         events.findBy(id)?.also { read ->
             changeAfterNextRead?.let { change ->
                 changeAfterNextRead = null
-                events.save(change(read)).onLeft { error("The change of the other organizer could not be saved: $it") }
+                events.save(change(read))
             }
         }
 }

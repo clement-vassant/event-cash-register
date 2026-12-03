@@ -15,8 +15,8 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
 import org.junit.jupiter.api.Test
 import java.util.UUID
 
@@ -36,10 +36,9 @@ class RemoveAMenuItemTest {
         val event = givenAnEventInPreparation(menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe))
 
         // When
-        val result = removeAMenuItem(event.id.value, lemonadeId.value)
+        removeAMenuItem(event.id.value, lemonadeId.value)
 
         // Then
-        result.shouldBeRight()
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, crepeId))
     }
 
@@ -47,7 +46,7 @@ class RemoveAMenuItemTest {
     fun `should leave an empty menu once its last item is removed`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        removeAMenuItem(event.id.value, lemonadeId.value).shouldBeRight()
+        removeAMenuItem(event.id.value, lemonadeId.value)
 
         assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
@@ -56,10 +55,10 @@ class RemoveAMenuItemTest {
     fun `should accept the name of a removed item again`() {
         // Given
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
-        removeAMenuItem(event.id.value, lemonadeId.value).shouldBeRight()
+        removeAMenuItem(event.id.value, lemonadeId.value)
 
         // When
-        val newLemonadeId = AddAMenuItem(events)(addLemonade(event.id, name = "Lemonade 25 cl")).shouldBeRight()
+        val newLemonadeId = AddAMenuItem(events)(addLemonade(event.id, name = "Lemonade 25 cl"))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(newLemonadeId))
@@ -69,17 +68,17 @@ class RemoveAMenuItemTest {
     fun `should refuse to remove an unknown item`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        val result = removeAMenuItem(event.id.value, UUID.randomUUID())
+        val refusal = refusalOf { removeAMenuItem(event.id.value, UUID.randomUUID()) }
 
-        result shouldBeLeft MenuItemNotFound
+        refusal shouldBe MenuItemNotFound::class
         assertThat(events).hasEventUnchanged(event)
     }
 
     @Test
     fun `should refuse to remove an item of an unknown event`() {
-        val result = removeAMenuItem(UUID.fromString("00000000-0000-0000-0000-000000000000"), lemonadeId.value)
+        val refusal = refusalOf { removeAMenuItem(UUID.fromString("00000000-0000-0000-0000-000000000000"), lemonadeId.value) }
 
-        result shouldBeLeft EventNotFound
+        refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
     }
 
@@ -88,13 +87,13 @@ class RemoveAMenuItemTest {
         // Given another organizer adds a crêpe between the read and the save of this removal
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val result = RemoveAMenuItem(changedMeanwhile)(event.id.value, lemonadeId.value)
+        val refusal = refusalOf { RemoveAMenuItem(changedMeanwhile)(event.id.value, lemonadeId.value) }
 
         // Then the change of the other organizer is kept, and the lemonade stays on the menu
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
     }
 }

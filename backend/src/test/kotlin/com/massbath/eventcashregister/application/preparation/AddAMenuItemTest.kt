@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.application.preparation
 
-import arrow.core.nonEmptyListOf
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.addLemonade
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
@@ -22,8 +21,9 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
+import com.massbath.eventcashregister.testing.shouldList
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -47,7 +47,7 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
 
         // When
-        val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200)).shouldBeRight()
+        val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200))
 
         // Then
         assertThat(events)
@@ -63,8 +63,8 @@ class AddAMenuItemTest {
     fun `should give each added item its own id`() {
         val event = givenAnEventInPreparation()
 
-        val lemonadeId = addAMenuItem(addLemonade(event.id)).shouldBeRight()
-        val crepeId = addAMenuItem(addLemonade(event.id, "Crêpe", Category.FOOD, 300)).shouldBeRight()
+        val lemonadeId = addAMenuItem(addLemonade(event.id))
+        val crepeId = addAMenuItem(addLemonade(event.id, "Crêpe", Category.FOOD, 300))
 
         assertThat(lemonadeId).isNotEqualTo(crepeId)
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
@@ -76,7 +76,7 @@ class AddAMenuItemTest {
         val crepeId = MenuItemId.generate()
         val event = givenAnEventInPreparation(menuOf(coffeeId to coffee, crepeId to crepe))
 
-        val lemonadeId = addAMenuItem(addLemonade(event.id)).shouldBeRight()
+        val lemonadeId = addAMenuItem(addLemonade(event.id))
 
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, crepeId, lemonadeId))
     }
@@ -85,9 +85,9 @@ class AddAMenuItemTest {
     fun `should report an empty name and an invalid price at once`() {
         val event = givenAnEventInPreparation()
 
-        val result = addAMenuItem(addLemonade(event.id, name = "", priceCents = 0))
+        val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = "", priceCents = 0)) }
 
-        result shouldBeLeft nonEmptyListOf(EmptyMenuItemName, InvalidPrice)
+        refusal.shouldList(EmptyMenuItemName::class, InvalidPrice::class)
         assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
 
@@ -98,9 +98,9 @@ class AddAMenuItemTest {
         fun `should refuse an item priced at zero or below`(priceCents: Long) {
             val event = givenAnEventInPreparation()
 
-            val result = addAMenuItem(addLemonade(event.id, priceCents = priceCents))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, priceCents = priceCents)) }
 
-            result shouldBeLeft nonEmptyListOf(InvalidPrice)
+            refusal shouldBe InvalidPrice::class
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -108,7 +108,7 @@ class AddAMenuItemTest {
         fun `should accept an item priced at one cent`() {
             val event = givenAnEventInPreparation()
 
-            val itemId = addAMenuItem(addLemonade(event.id, priceCents = 1)).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, priceCents = 1))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).pricedAtCents(1)
         }
@@ -121,9 +121,9 @@ class AddAMenuItemTest {
         fun `should refuse an item without a name`(name: String) {
             val event = givenAnEventInPreparation()
 
-            val result = addAMenuItem(addLemonade(event.id, name = name))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = name)) }
 
-            result shouldBeLeft nonEmptyListOf(EmptyMenuItemName)
+            refusal shouldBe EmptyMenuItemName::class
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -131,9 +131,9 @@ class AddAMenuItemTest {
         fun `should refuse an item name longer than 40 characters`() {
             val event = givenAnEventInPreparation()
 
-            val result = addAMenuItem(addLemonade(event.id, name = "A".repeat(41)))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = "A".repeat(41))) }
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameTooLong)
+            refusal shouldBe MenuItemNameTooLong::class
             assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
         }
 
@@ -142,7 +142,7 @@ class AddAMenuItemTest {
             val event = givenAnEventInPreparation()
             val name = "A".repeat(40)
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = name)).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = name))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(name)
         }
@@ -152,7 +152,7 @@ class AddAMenuItemTest {
             val event = givenAnEventInPreparation()
             val fortyBeerMugs = "🍺".repeat(40)
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = fortyBeerMugs)).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = fortyBeerMugs))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(fortyBeerMugs)
         }
@@ -161,7 +161,7 @@ class AddAMenuItemTest {
         fun `should trim spaces around the item name`() {
             val event = givenAnEventInPreparation()
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = "  Lemonade 25 cl  ")).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = "  Lemonade 25 cl  "))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("Lemonade 25 cl")
         }
@@ -170,7 +170,7 @@ class AddAMenuItemTest {
         fun `should reduce a run of spaces inside the item name to a single space`() {
             val event = givenAnEventInPreparation()
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = "Lemonade   25  cl")).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = "Lemonade   25  cl"))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("Lemonade 25 cl")
         }
@@ -179,7 +179,7 @@ class AddAMenuItemTest {
         fun `should keep the case of the item name as typed`() {
             val event = givenAnEventInPreparation()
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = "IPA craft beer")).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = "IPA craft beer"))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named("IPA craft beer")
         }
@@ -189,7 +189,7 @@ class AddAMenuItemTest {
             val event = givenAnEventInPreparation()
             val decomposed = Normalizer.normalize("Crêpe", Normalizer.Form.NFD)
 
-            val itemId = addAMenuItem(addLemonade(event.id, name = decomposed)).shouldBeRight()
+            val itemId = addAMenuItem(addLemonade(event.id, name = decomposed))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItem(itemId).named(Normalizer.normalize("Crêpe", Normalizer.Form.NFC))
         }
@@ -203,10 +203,10 @@ class AddAMenuItemTest {
             val event = givenAnEventInPreparation(menuOf(colaId to cola))
 
             // When
-            val result = addAMenuItem(addLemonade(event.id, name = "Cola 33 cl"))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = "Cola 33 cl")) }
 
             // Then
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            refusal shouldBe MenuItemNameAlreadyTaken::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -214,9 +214,9 @@ class AddAMenuItemTest {
         fun `should refuse an item whose name differs only by case`() {
             val event = givenAnEventInPreparation(menuOf(colaId to cola))
 
-            val result = addAMenuItem(addLemonade(event.id, name = "cola 33 CL"))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = "cola 33 CL")) }
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            refusal shouldBe MenuItemNameAlreadyTaken::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -224,9 +224,9 @@ class AddAMenuItemTest {
         fun `should refuse an item whose name differs only by spaces`() {
             val event = givenAnEventInPreparation(menuOf(colaId to cola))
 
-            val result = addAMenuItem(addLemonade(event.id, name = " Cola  33 cl "))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = " Cola  33 cl ")) }
 
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            refusal shouldBe MenuItemNameAlreadyTaken::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -238,10 +238,10 @@ class AddAMenuItemTest {
             val event = givenAnEventInPreparation(menuOf(crepeId to composedCrepe))
 
             // When
-            val result = addAMenuItem(addLemonade(event.id, name = Normalizer.normalize("Crêpe", Normalizer.Form.NFD)))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = Normalizer.normalize("Crêpe", Normalizer.Form.NFD))) }
 
             // Then
-            result shouldBeLeft nonEmptyListOf(MenuItemNameAlreadyTaken)
+            refusal shouldBe MenuItemNameAlreadyTaken::class
             assertThat(events).hasEventUnchanged(event)
         }
 
@@ -250,7 +250,7 @@ class AddAMenuItemTest {
             val crepeId = MenuItemId.generate()
             val event = givenAnEventInPreparation(menuOf(crepeId to crepe))
 
-            val crepeWithoutAccentId = addAMenuItem(addLemonade(event.id, name = "Crepe")).shouldBeRight()
+            val crepeWithoutAccentId = addAMenuItem(addLemonade(event.id, name = "Crepe"))
 
             assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(crepeId, crepeWithoutAccentId))
         }
@@ -259,9 +259,9 @@ class AddAMenuItemTest {
         fun `should check the input before the names already on the menu`() {
             val event = givenAnEventInPreparation(menuOf(colaId to cola))
 
-            val result = addAMenuItem(addLemonade(event.id, name = "Cola 33 cl", priceCents = 0))
+            val refusal = refusalOf { addAMenuItem(addLemonade(event.id, name = "Cola 33 cl", priceCents = 0)) }
 
-            result shouldBeLeft nonEmptyListOf(InvalidPrice)
+            refusal shouldBe InvalidPrice::class
         }
     }
 
@@ -269,9 +269,9 @@ class AddAMenuItemTest {
     fun `should refuse to add an item to an unknown event`() {
         val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val result = addAMenuItem(addLemonade(unknownEventId))
+        val refusal = refusalOf { addAMenuItem(addLemonade(unknownEventId)) }
 
-        result shouldBeLeft nonEmptyListOf(EventNotFound)
+        refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
     }
 
@@ -281,13 +281,13 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
         val crepeId = MenuItemId.generate()
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val result = AddAMenuItem(changedMeanwhile)(addLemonade(event.id))
+        val refusal = refusalOf { AddAMenuItem(changedMeanwhile)(addLemonade(event.id)) }
 
         // Then the change of the other organizer is kept, and this one is refused
-        result shouldBeLeft nonEmptyListOf(EventChangedMeanwhile)
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(crepeId))
     }
 }

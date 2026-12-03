@@ -19,7 +19,7 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 2. Ce que la conversation principale te transmet : la spec du use case (scénarios Given / When / Then), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
 3. Les contraintes fixées, **à ne pas remettre en cause** :
    - Kotlin, Spring Boot, jOOQ, PostgreSQL ; architecture hexagonale (domain / application / infrastructure) ; jMolecules et ArchUnit ;
-   - retours des use cases en `Either<XxxError, T>` (Arrow), erreurs métier en `sealed interface` ;
+   - refus métier en exceptions du domaine, chacune dans une catégorie (`RejectedException`, `NotFoundException`, `ConflictException`), traduites en un seul point de l'API ;
    - front sans logique métier ;
    - une caisse par événement, pas de mode hors ligne, consigne gobelets en V1 ;
    - CB via SumUp avec le montant saisi à la main ; catégories fermées Boissons / Nourriture ;
@@ -29,7 +29,7 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 
 Pour chaque concept que le use case touche :
 - **Agrégats** : la frontière suit un invariant réel ; une transaction = un agrégat ; états modélisés par types (sealed interface) plutôt que par booléens ; pas de `copy()` public qui contourne un état figé.
-- **Value objects** : immuables, auto-validés (`create()` renvoie un `Either`, `hydrate()` pour la relecture), extraits dès qu'une règle porte sur une valeur (montant, quantité, code d'accès, date).
+- **Value objects** : immuables, auto-validés (`create()` lève un refus, `hydrate()` pour la relecture), extraits dès qu'une règle porte sur une valeur (montant, quantité, code d'accès, date).
 - **Use cases** : ils orchestrent (charger, appeler le domaine, sauvegarder) sans porter de règle ; nom `VerbArticleNoun` ; lectures via QueryService → `*View`, sauf une vue qui porte des actions (elle part de l'agrégat).
 - **Actions disponibles** (`docs/api-conventions.md`) : chaque nouvelle écriture a son action dans l'enum de sa racine (`EventAction`), au nom mécaniquement dérivé du use case ; `availableActions` et la méthode d'écriture de l'agrégat partagent la même règle (type de l'état, ou prédicat nommé du domaine), jamais deux règles qui peuvent diverger ; chaque refus a son nom métier ; aucune action prévue d'avance.
 - **Erreurs** : chaque refus métier a son cas nommé ; pas d'exception pour un cas attendu.

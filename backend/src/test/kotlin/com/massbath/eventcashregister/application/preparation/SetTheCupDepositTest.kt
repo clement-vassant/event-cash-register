@@ -11,8 +11,8 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
@@ -36,10 +36,9 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 0)
 
         // When
-        val result = setTheCupDeposit(cupDepositOf(event, 100))
+        setTheCupDeposit(cupDepositOf(event, 100))
 
         // Then
-        result.shouldBeRight()
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(100).lendsCups()
     }
 
@@ -49,10 +48,9 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        val result = setTheCupDeposit(cupDepositOf(event, 200))
+        setTheCupDeposit(cupDepositOf(event, 200))
 
         // Then
-        result.shouldBeRight()
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(200).lendsCups()
     }
 
@@ -62,10 +60,9 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        val result = setTheCupDeposit(cupDepositOf(event, 0))
+        setTheCupDeposit(cupDepositOf(event, 0))
 
         // Then
-        result.shouldBeRight()
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(0).doesNotLendCups()
     }
 
@@ -73,7 +70,7 @@ class SetTheCupDepositTest {
     fun `should lend cups for a cup deposit of a single cent`() {
         val event = givenAnEventInPreparation(cupDepositCents = 0)
 
-        setTheCupDeposit(cupDepositOf(event, 1)).shouldBeRight()
+        setTheCupDeposit(cupDepositOf(event, 1))
 
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(1).lendsCups()
     }
@@ -84,10 +81,9 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        val result = setTheCupDeposit(cupDepositOf(event, 100))
+        setTheCupDeposit(cupDepositOf(event, 100))
 
         // Then
-        result.shouldBeRight()
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(100).hasBeenChangedTimes(1)
     }
 
@@ -98,10 +94,10 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        val result = setTheCupDeposit(cupDepositOf(event, cupDepositCents))
+        val refusal = refusalOf { setTheCupDeposit(cupDepositOf(event, cupDepositCents)) }
 
         // Then
-        result shouldBeLeft NegativeCupDeposit
+        refusal shouldBe NegativeCupDeposit::class
         assertThat(events).hasEventUnchanged(event)
     }
 
@@ -109,9 +105,9 @@ class SetTheCupDepositTest {
     fun `should refuse to set the cup deposit of an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val result = setTheCupDeposit(SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = 100))
+        val refusal = refusalOf { setTheCupDeposit(SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = 100)) }
 
-        result shouldBeLeft EventNotFound
+        refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
     }
 
@@ -119,9 +115,9 @@ class SetTheCupDepositTest {
     fun `should refuse a negative cup deposit of an unknown event as an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val result = setTheCupDeposit(SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100))
+        val refusal = refusalOf { setTheCupDeposit(SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100)) }
 
-        result shouldBeLeft EventNotFound
+        refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
     }
 
@@ -131,13 +127,13 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 0)
         val crepeId = MenuItemId.generate()
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val result = SetTheCupDeposit(changedMeanwhile)(cupDepositOf(event, 100))
+        val refusal = refusalOf { SetTheCupDeposit(changedMeanwhile)(cupDepositOf(event, 100)) }
 
         // Then the change of the other organizer is kept, and the stand still does not lend cups
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events)
             .hasEventInPreparation(event.id)
             .hasMenuItemsInOrder(listOf(crepeId))

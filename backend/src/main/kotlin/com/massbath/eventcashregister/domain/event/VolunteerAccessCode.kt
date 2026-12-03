@@ -1,8 +1,5 @@
 package com.massbath.eventcashregister.domain.event
 
-import arrow.core.Either
-import arrow.core.raise.either
-import arrow.core.raise.ensure
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import org.jmolecules.ddd.annotation.ValueObject
 
@@ -15,11 +12,10 @@ value class VolunteerAccessCode private constructor(
         // A string, not a number, so that a leading zero ("0482") survives.
         private val FOUR_TO_SIX_DIGITS = Regex("[0-9]{4,6}")
 
-        fun create(value: String): Either<InvalidVolunteerAccessCode, VolunteerAccessCode> =
-            either {
-                ensure(FOUR_TO_SIX_DIGITS.matches(value)) { InvalidVolunteerAccessCode }
-                VolunteerAccessCode(value)
-            }
+        fun create(value: String): VolunteerAccessCode {
+            if (!FOUR_TO_SIX_DIGITS.matches(value)) throw InvalidVolunteerAccessCode()
+            return VolunteerAccessCode(value)
+        }
 
         fun hydrate(value: String): VolunteerAccessCode = VolunteerAccessCode(value)
     }

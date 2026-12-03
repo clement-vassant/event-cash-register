@@ -1,8 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
-import arrow.core.Either
-import arrow.core.left
-import arrow.core.right
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
@@ -33,10 +30,10 @@ internal const val IN_PREPARATION = "IN_PREPARATION"
 class JooqEventRepository(
     private val dsl: DSLContext,
 ) : EventRepository {
-    override fun save(event: Event): Either<EventChangedMeanwhile, Unit> =
-        dsl.transactionResult { configuration ->
+    override fun save(event: Event) {
+        dsl.transaction { configuration ->
             val tx = configuration.dsl()
-            if (!tx.saveEventRow(event)) return@transactionResult EventChangedMeanwhile.left()
+            if (!tx.saveEventRow(event)) throw EventChangedMeanwhile()
             // Removed items go first: a new item may take the name of a removed one, and the name is unique.
             tx
                 .deleteFrom(MENU_ITEM)
@@ -56,8 +53,8 @@ class JooqEventRepository(
                     .set(item)
                     .execute()
             }
-            Unit.right()
         }
+    }
 
     // The row is written only if it is still the version this event was changed from; a new event must not exist yet.
     private fun DSLContext.saveEventRow(event: Event): Boolean {

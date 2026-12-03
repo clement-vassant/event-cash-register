@@ -1,10 +1,5 @@
 package com.massbath.eventcashregister.domain.event
 
-import arrow.core.Either
-import arrow.core.raise.Raise
-import arrow.core.raise.either
-import arrow.core.raise.ensure
-import com.massbath.eventcashregister.domain.error.MenuError
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import org.jmolecules.ddd.annotation.ValueObject
@@ -18,34 +13,37 @@ data class Menu private constructor(
     fun add(
         id: MenuItemId,
         item: MenuItem,
-    ): Either<MenuError, Menu> =
-        either {
-            ensureNameIsFree(item.name, otherThan = null)
-            Menu(LinkedHashMap(items).apply { put(id, item) })
-        }
+    ): Menu {
+        ensureNameIsFree(item.name, otherThan = null)
+        return Menu(LinkedHashMap(items).apply { put(id, item) })
+    }
 
     fun revise(
         id: MenuItemId,
         item: MenuItem,
-    ): Either<MenuError, Menu> =
-        either {
-            ensure(id in items) { MenuItemNotFound }
-            // The item may keep its own name, or change only its case.
-            ensureNameIsFree(item.name, otherThan = id)
-            // Replacing the value of an existing key keeps its place in a LinkedHashMap.
-            Menu(LinkedHashMap(items).apply { put(id, item) })
-        }
+    ): Menu {
+        ensureContains(id)
+        // The item may keep its own name, or change only its case.
+        ensureNameIsFree(item.name, otherThan = id)
+        // Replacing the value of an existing key keeps its place in a LinkedHashMap.
+        return Menu(LinkedHashMap(items).apply { put(id, item) })
+    }
 
-    fun remove(id: MenuItemId): Either<MenuError, Menu> =
-        either {
-            ensure(id in items) { MenuItemNotFound }
-            Menu(LinkedHashMap(items).apply { remove(id) })
-        }
+    fun remove(id: MenuItemId): Menu {
+        ensureContains(id)
+        return Menu(LinkedHashMap(items).apply { remove(id) })
+    }
 
-    private fun Raise<MenuError>.ensureNameIsFree(
+    private fun ensureContains(id: MenuItemId) {
+        if (id !in items) throw MenuItemNotFound(id)
+    }
+
+    private fun ensureNameIsFree(
         name: MenuItemName,
         otherThan: MenuItemId?,
-    ) = ensure(items.none { (id, item) -> id != otherThan && item.name.isSameNameAs(name) }) { MenuItemNameAlreadyTaken }
+    ) {
+        if (items.any { (id, item) -> id != otherThan && item.name.isSameNameAs(name) }) throw MenuItemNameAlreadyTaken()
+    }
 
     // The order is part of the menu, whereas two maps with the same entries are equal whatever their order.
     override fun equals(other: Any?): Boolean = other is Menu && items.entries.toList() == other.items.entries.toList()

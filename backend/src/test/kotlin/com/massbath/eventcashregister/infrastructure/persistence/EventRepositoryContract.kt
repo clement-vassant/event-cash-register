@@ -13,8 +13,8 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -230,14 +230,14 @@ interface EventRepositoryContract {
         events.save(event)
         val readByFirst = events.findBy(event.id) as EventInPreparation
         val readBySecond = events.findBy(event.id) as EventInPreparation
-        val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
-        events.save(withLemonade).shouldBeRight()
+        val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade)
+        events.save(withLemonade)
 
         // When the second one saves a change made on the menu read before the first change
-        val result = events.save(readBySecond.addAMenuItem(MenuItemId.generate(), crepe).shouldBeRight())
+        val refusal = refusalOf { events.save(readBySecond.addAMenuItem(MenuItemId.generate(), crepe)) }
 
         // Then the first change is kept
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events.findBy(event.id)).isEqualTo(withLemonade)
     }
 
@@ -246,9 +246,9 @@ interface EventRepositoryContract {
         val event = villageFairInPreparation()
         events.save(event)
 
-        val result = events.save(villageFairInPreparation(id = event.id, name = "Summer festival"))
+        val refusal = refusalOf { events.save(villageFairInPreparation(id = event.id, name = "Summer festival")) }
 
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events.findBy(event.id)).isEqualTo(event)
     }
 }

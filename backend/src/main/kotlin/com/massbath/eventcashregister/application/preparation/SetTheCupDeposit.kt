@@ -1,8 +1,5 @@
 package com.massbath.eventcashregister.application.preparation
 
-import arrow.core.Either
-import arrow.core.raise.either
-import com.massbath.eventcashregister.domain.error.CupDepositError
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.money.Money
@@ -18,10 +15,9 @@ data class SetTheCupDepositRequest(
 class SetTheCupDeposit(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: SetTheCupDepositRequest): Either<CupDepositError, Unit> =
-        either {
-            val event = events.findInPreparation(EventId(request.eventId)).bind()
-            val changed = event.setTheCupDeposit(Money.ofCents(request.cupDepositCents)).bind()
-            events.save(changed).bind()
-        }
+    operator fun invoke(request: SetTheCupDepositRequest) {
+        val event = events.findInPreparation(EventId(request.eventId))
+        val changed = event.setTheCupDeposit(Money.ofCents(request.cupDepositCents))
+        events.save(changed)
+    }
 }
