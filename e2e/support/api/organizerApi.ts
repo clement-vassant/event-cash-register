@@ -71,6 +71,14 @@ export class OrganizerApi {
     return body.id;
   }
 
+  async setTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
+    const response = await this.request.put(`/api/events/${encodeURIComponent(eventId)}/cup-deposit`, {
+      data: { cupDepositCents },
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'cup deposit set through the API').toBe(204);
+  }
+
   private authorization(): Record<string, string> {
     return this.session === undefined ? {} : { Authorization: `Bearer ${this.session.token}` };
   }

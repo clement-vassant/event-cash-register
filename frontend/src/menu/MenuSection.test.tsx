@@ -160,7 +160,7 @@ describe('Menu of the event page', () => {
 
       await findMenuRegion()
 
-      expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Modifier Lemonade 25 cl' })).not.toBeInTheDocument()
       expect(removeButton('Lemonade 25 cl')).toBeInTheDocument()
     })
 

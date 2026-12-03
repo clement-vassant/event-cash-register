@@ -77,7 +77,7 @@ La page de l'événement s'ouvre juste après sa préparation. Elle affiche :
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
-- « Carte », avec ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
+- « Carte », avec en tête la consigne gobelet (voir [Fixer la consigne gobelet](#fixer-la-consigne-gobelet)), puis ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
 
 Gardez l'adresse de cette page (favori ou lien copié) : l'app n'a pas encore de liste des événements, c'est le seul moyen d'y revenir. Si l'adresse ne correspond à aucun événement, la page affiche « Événement introuvable » et propose « Préparer un nouvel événement ». Une adresse inconnue de l'app affiche « Page introuvable ».
 
@@ -138,6 +138,28 @@ D'autres messages peuvent s'afficher en haut de la carte, qui est alors relue te
 
 Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le formulaire reste rempli. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement (voir [Se reconnecter quand la session a expiré](#se-reconnecter-quand-la-session-a-expiré)) ; le changement en cours n'est pas enregistré.
 
+### Fixer la consigne gobelet
+
+À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet. La consigne est la même pour tous les gobelets de l'événement ; vous la fixez avant le jour J, depuis la page de l'événement, tant qu'il est « En préparation ».
+
+Prêter des gobelets n'est pas obligatoire : un nouvel événement n'a pas de consigne, et sa page affiche « Consigne gobelet : aucune » en tête de la carte.
+
+1. Dans la partie « Carte », sur la ligne « Consigne gobelet », cliquez sur « Modifier » : le champ « Consigne gobelet (€) » s'ouvre dans la ligne, rempli avec la consigne actuelle.
+2. Tapez le montant, par exemple « 1 » ou « 1,00 » (virgule ou point, deux décimales au plus). Mettez 0 si la buvette ne prête pas de gobelets, comme le rappelle l'aide sous le champ.
+3. Cliquez sur « Enregistrer » (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » pour tout laisser tel quel.
+4. La ligne affiche la nouvelle consigne, par exemple « Consigne gobelet : 1,00 € », ou « Consigne gobelet : aucune » pour 0, et l'app confirme « Consigne gobelet enregistrée. ».
+
+La nouvelle consigne remplace la précédente. Le bouton « Modifier » ne s'affiche que tant que l'événement est « En préparation ». Une seule ligne s'ouvre à la fois, consigne et articles de la carte compris.
+
+Ce que l'app refuse, avec le message affiché sous le champ ; ce que vous avez tapé reste en place :
+
+| Saisie | Message |
+|---|---|
+| Montant vide ou qui n'est pas un montant | « Montant invalide » |
+| Montant négatif | « La consigne ne peut pas être négative. » |
+
+Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+
 ## Bénévole
 
 Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès bénévoles choisi à la préparation servira à l'ouvrir.
@@ -145,10 +167,9 @@ Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès b�
 ## Pas encore possible
 
 - Lister ses événements, modifier ou supprimer un événement préparé.
-- Fixer le montant de la consigne gobelet.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
 - Ouvrir la buvette et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
-- Rendre la consigne des gobelets rapportés.
+- Compter les gobelets prêtés à chaque commande, et rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
 - Changer le mot de passe de l'organisateur depuis l'app : il est fixé à l'installation.

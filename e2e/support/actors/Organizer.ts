@@ -4,6 +4,7 @@ import { OrganizerSessionStorage } from '../browser/OrganizerSessionStorage';
 import { organizerPassword } from '../environment';
 import { AdminBanner } from '../screens/AdminBanner';
 import { AppShellScreen } from '../screens/AppShellScreen';
+import { CupDepositRow } from '../screens/CupDepositRow';
 import { EventScreen } from '../screens/EventScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/MenuSection';
@@ -15,6 +16,7 @@ export class Organizer {
   private readonly newEventScreen: NewEventScreen;
   private readonly eventScreen: EventScreen;
   private readonly menuSection: MenuSection;
+  private readonly cupDepositRow: CupDepositRow;
   private readonly adminBanner: AdminBanner;
   private readonly appShell: AppShellScreen;
   private readonly api: OrganizerApi;
@@ -25,6 +27,7 @@ export class Organizer {
     this.newEventScreen = new NewEventScreen(page);
     this.eventScreen = new EventScreen(page);
     this.menuSection = new MenuSection(page);
+    this.cupDepositRow = new CupDepositRow(page);
     this.adminBanner = new AdminBanner(page);
     this.appShell = new AppShellScreen(page);
     this.api = new OrganizerApi(page);
@@ -65,6 +68,11 @@ export class Organizer {
   /** Arrangement only: the item is added through the API, once logged in. */
   async hasAddedAnItemToTheMenu(eventId: string, item: MenuItemToAdd): Promise<void> {
     await this.api.addAMenuItem(eventId, item);
+  }
+
+  /** Arrangement only: the cup deposit is set through the API, once logged in. */
+  async hasSetTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
+    await this.api.setTheCupDeposit(eventId, cupDepositCents);
   }
 
   // --- When ----------------------------------------------------------------
@@ -130,6 +138,21 @@ export class Organizer {
     await this.menuSection.expectAnnouncement(`« ${name} » retiré de la carte.`);
   }
 
+  /** `amount` as typed, in euros. Waits until the screen confirms it was saved. */
+  async setsTheCupDeposit(amount: string): Promise<void> {
+    await this.cupDepositRow.set(amount);
+    await this.cupDepositRow.expectSaved();
+  }
+
+  /** The API is expected to refuse it: the outcome is checked by the Then. */
+  async triesToSetTheCupDeposit(amount: string): Promise<void> {
+    await this.cupDepositRow.set(amount);
+  }
+
+  async cancelsTheCupDepositChange(): Promise<void> {
+    await this.cupDepositRow.cancel();
+  }
+
   // --- Then ----------------------------------------------------------------
 
   async seesTheAdmin(): Promise<void> {
@@ -184,6 +207,27 @@ export class Organizer {
 
   async seesTheItemRefused(field: MenuItemField, message: string): Promise<void> {
     await this.menuSection.expectAddRefused(field, message);
+  }
+
+  /** `deposit` as the line reads it: `aucune` or `1,00 €`. */
+  async seesTheCupDeposit(deposit: string): Promise<void> {
+    await this.cupDepositRow.expectDeposit(deposit);
+  }
+
+  async canChangeTheCupDeposit(): Promise<void> {
+    await this.cupDepositRow.expectEditable();
+  }
+
+  async cannotChangeTheCupDeposit(): Promise<void> {
+    await this.cupDepositRow.expectNotEditable();
+  }
+
+  async seesTheCupDepositConfirmed(): Promise<void> {
+    await this.cupDepositRow.expectSaved();
+  }
+
+  async seesTheCupDepositRefused(message: string): Promise<void> {
+    await this.cupDepositRow.expectRefused(message);
   }
 
   async seesTheVolunteerAccessCode(code: string): Promise<void> {

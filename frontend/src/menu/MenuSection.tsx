@@ -5,10 +5,13 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { ApiResponse } from '../api/http'
 import { followLink, type Link } from '../api/links'
-import type { EventView, MenuItemBody } from '../api/organizerApi'
+import type { CupDepositBody, EventView, MenuItemBody } from '../api/organizerApi'
+import { cupDepositRefusalOf } from './cupDepositRefusals'
+import { CupDepositRow } from './CupDepositRow'
+import type { CupDepositOutcome } from './CupDepositForm'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 import { MenuItemRow, type RowMode } from './MenuItemRow'
-import { refusalOf } from './menuRefusals'
+import { refusalOf, type SharedRefusal } from './menuRefusals'
 import { Banner } from '../ui/Banner'
 import { visuallyHidden } from '../ui/visuallyHidden'
 
@@ -16,13 +19,23 @@ export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'fa
 
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
-const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
+const MENU_CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
+const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
+const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
+const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
 
 // The open row keeps the link it was opened with, the one its submission follows.
 // A row only submits while it is open: it is, as long as it shows its form or its confirmation.
-const NOT_OPEN: SubmitOutcome = { kind: 'handledElsewhere' }
+const NOT_OPEN = { kind: 'handledElsewhere' } as const
 
-type OpenRow = { id: string; mode: Exclude<RowMode, 'idle'>; link: Link } | null
+type OpenRow =
+  | { target: 'item'; id: string; mode: Exclude<RowMode, 'idle'>; link: Link }
+  | { target: 'cupDeposit'; link: Link }
+  | null
+
+// What a write refusal is to the section: handled here for every write, or told back to the form that sent it.
+type Classified<Local> = SharedRefusal | { kind: 'local'; refusal: Local }
+type Settled<Local> = { kind: 'saved' } | { kind: 'serverUnreachable' } | { kind: 'handledElsewhere' } | Local
 type FocusTarget = { selector: string } | null
 
 type Props = {
@@ -50,10 +63,12 @@ export function MenuSection({ event, reload }: Props) {
     setRegionAlert(null)
   }
 
-  async function settle(
+  async function settle<Local>(
     write: () => Promise<ApiResponse>,
     onSaved: (reloaded: EventView | null) => void,
-  ): Promise<SubmitOutcome> {
+    classify: (response: ApiResponse) => Classified<Local>,
+    changedMeanwhile: string,
+  ): Promise<Settled<Local>> {
     startAction()
     let response: ApiResponse
     try {
@@ -67,9 +82,10 @@ export function MenuSection({ event, reload }: Props) {
       onSaved(reloaded.kind === 'reloaded' ? reloaded.event : null)
       return { kind: 'saved' }
     }
-    const refusal = refusalOf(response)
+    const refusal = classify(response)
     switch (refusal.kind) {
-      case 'fields':
+      case 'local':
+        return refusal.refusal
       case 'serverUnreachable':
         return refusal
       case 'sessionExpired':
@@ -77,7 +93,7 @@ export function MenuSection({ event, reload }: Props) {
         return { kind: 'handledElsewhere' }
       case 'changedMeanwhile':
         setOpenRow(null)
-        setRegionAlert(CHANGED_MEANWHILE)
+        setRegionAlert(changedMeanwhile)
         await reloadSafely()
         return { kind: 'handledElsewhere' }
       case 'itemGone':
@@ -99,13 +115,39 @@ export function MenuSection({ event, reload }: Props) {
     }
   }
 
+  function settleMenuWrite(write: () => Promise<ApiResponse>, onSaved: (reloaded: EventView | null) => void) {
+    const classify = (response: ApiResponse): Classified<Extract<SubmitOutcome, { kind: 'fields' }>> => {
+      const refusal = refusalOf(response)
+      return refusal.kind === 'fields' ? { kind: 'local', refusal } : refusal
+    }
+    return settle(write, onSaved, classify, MENU_CHANGED_MEANWHILE)
+  }
+
+  function setTheCupDeposit(link: Link, cupDepositCents: number): Promise<CupDepositOutcome> {
+    const body: CupDepositBody = { cupDepositCents }
+    const classify = (response: ApiResponse): Classified<Extract<CupDepositOutcome, { kind: 'amount' }>> => {
+      const refusal = cupDepositRefusalOf(response)
+      return refusal.kind === 'amount' ? { kind: 'local', refusal } : refusal
+    }
+    return settle(
+      () => followLink(link, body),
+      (reloaded) => {
+        setOpenRow(null)
+        if (reloaded !== null) setAnnouncement(CUP_DEPOSIT_SAVED)
+        focus(EDIT_CUP_DEPOSIT)
+      },
+      classify,
+      EVENT_CHANGED_MEANWHILE,
+    )
+  }
+
   function nameIn(reloaded: EventView | null, id: string, fallback: string) {
     return reloaded?.menu.find((item) => item.id === id)?.name ?? fallback
   }
 
   function add(link: Link, item: MenuItemBody) {
     let addedId: string | undefined
-    return settle(
+    return settleMenuWrite(
       async () => {
         const response = await followLink(link, item)
         addedId = (response.body as { id?: string } | null)?.id
@@ -118,7 +160,7 @@ export function MenuSection({ event, reload }: Props) {
   }
 
   function revise(link: Link, id: string, item: MenuItemBody) {
-    return settle(
+    return settleMenuWrite(
       () => followLink(link, item),
       (reloaded) => {
         setOpenRow(null)
@@ -129,7 +171,7 @@ export function MenuSection({ event, reload }: Props) {
   }
 
   function remove(link: Link, name: string) {
-    return settle(
+    return settleMenuWrite(
       () => followLink(link),
       (reloaded) => {
         setOpenRow(null)
@@ -141,7 +183,17 @@ export function MenuSection({ event, reload }: Props) {
 
   function open(id: string, mode: Exclude<RowMode, 'idle'>, link: Link) {
     startAction()
-    setOpenRow({ id, mode, link })
+    setOpenRow({ target: 'item', id, mode, link })
+  }
+
+  function openCupDeposit(link: Link) {
+    startAction()
+    setOpenRow({ target: 'cupDeposit', link })
+  }
+
+  function cancelCupDeposit() {
+    setOpenRow(null)
+    focus(EDIT_CUP_DEPOSIT)
   }
 
   function cancel(id: string, from: Exclude<RowMode, 'idle'>) {
@@ -161,12 +213,21 @@ export function MenuSection({ event, reload }: Props) {
       <Box sx={announcement === '' ? visuallyHidden : undefined}>
         <Banner tone="success">{announcement}</Banner>
       </Box>
+      <CupDepositRow
+        event={event}
+        editing={openRow?.target === 'cupDeposit'}
+        onEdit={openCupDeposit}
+        onCancel={cancelCupDeposit}
+        onSave={(cupDepositCents) =>
+          openRow?.target === 'cupDeposit' ? setTheCupDeposit(openRow.link, cupDepositCents) : Promise.resolve(NOT_OPEN)
+        }
+      />
       {event.menu.length === 0 ? (
         <Typography color="text.secondary">Aucun article sur la carte pour l'instant.</Typography>
       ) : (
         <Paper variant="outlined" component="ul" aria-label="Articles de la carte" sx={{ m: 0, p: 0, listStyle: 'none' }}>
           {event.menu.map((item) => {
-            const opened = openRow?.id === item.id ? openRow : null
+            const opened = openRow?.target === 'item' && openRow.id === item.id ? openRow : null
             return (
               <MenuItemRow
                 key={item.id}

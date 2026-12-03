@@ -15,6 +15,8 @@ data class EventView(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
+    val cupDepositCents: Long,
+    val lendsCups: Boolean,
     // Items in order of addition.
     val menu: List<MenuItemView>,
     // Actions on the event itself; those on a menu item are on the item.
@@ -33,6 +35,8 @@ data class EventView(
                         cashFloatCents = event.cashFloat.amount.cents,
                         volunteerAccessCode = event.accessCode.value,
                         status = EventStatus.IN_PREPARATION,
+                        cupDepositCents = event.cupDeposit.amount.cents,
+                        lendsCups = event.cupDeposit.lendsCups(),
                         menu =
                             event.menu.items.map { (id, item) ->
                                 MenuItemView.from(

@@ -49,6 +49,8 @@ data class EventResponse(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
+    val cupDepositCents: Long,
+    val lendsCups: Boolean,
     val menu: List<MenuItemResponse>,
     @get:JsonProperty("_links") val links: Links,
 )
@@ -98,6 +100,8 @@ class EventController(
             cashFloatCents = cashFloatCents,
             volunteerAccessCode = volunteerAccessCode,
             status = status,
+            cupDepositCents = cupDepositCents,
+            lendsCups = lendsCups,
             menu = menu.map { it.toResponse(eventId = id) },
             links = links(self = linkTo(EventController::show, id), actions) { it.link(eventId = id) },
         )
@@ -119,6 +123,7 @@ class EventController(
             EventAction.ADD_A_MENU_ITEM -> linkTo(MenuController::add, eventId)
             EventAction.REVISE_A_MENU_ITEM -> linkTo(MenuController::revise, eventId, requireNotNull(itemId))
             EventAction.REMOVE_A_MENU_ITEM -> linkTo(MenuController::remove, eventId, requireNotNull(itemId))
+            EventAction.SET_THE_CUP_DEPOSIT -> linkTo(CupDepositController::set, eventId)
         }
 
     // The codes let the front show each refusal next to its field.
@@ -126,11 +131,6 @@ class EventController(
         ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The event cannot be prepared until every listed error is fixed.").apply {
             title = "Event preparation refused"
             setProperty("errors", codes)
-        }
-
-    private fun eventNotFound(id: UUID): ProblemDetail =
-        ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, "No event has the id $id.").apply {
-            title = "Event not found"
         }
 
     private fun EventPreparationError.code(): String =

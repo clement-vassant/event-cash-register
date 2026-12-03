@@ -25,6 +25,8 @@ L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisat
 
 Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 
+Dans le conteneur cloud de Claude Code, le réseau refuse les téléchargements et Docker manque : `back:check` et `mise run e2e` n'y tournent pas. On y vérifie ce qui peut l'être (front, compilation), on dit ce qui n'a pas tourné, et c'est la CI GitHub de la PR qui fait foi.
+
 ## Tests
 
 - Back : surtout des tests de use case avec des adaptateurs en mémoire (jamais de mock), des tests d'intégration (`*IntegrationTest`, de la requête HTTP au vrai PostgreSQL), des tests de repository sur PostgreSQL (Testcontainers, `TestcontainersConfiguration`) et `ArchitectureTest` pour les règles d'architecture. Les vérifications s'écrivent avec les assertions métier de `testing/EventAssertions.kt`.

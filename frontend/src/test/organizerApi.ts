@@ -143,6 +143,8 @@ export type EventView = {
   cashFloatCents: number
   volunteerAccessCode: string
   status: EventStatus
+  cupDepositCents: number
+  lendsCups: boolean
   menu: MenuItemView[]
 }
 
@@ -153,11 +155,13 @@ export const removeAMenuItemHref = (eventId: string, itemId: string) => `${addAM
 export const reviseAMenuItemHref = (eventId: string, itemId: string) =>
   `${removeAMenuItemHref(eventId, itemId)}/revision`
 
+export const setTheCupDepositHref = (eventId: string) => `${eventSelfHref(eventId)}/deposit-per-cup`
+
 const ANY_ADD_A_MENU_ITEM = addAMenuItemHref(':eventId')
 const ANY_REVISE_A_MENU_ITEM = reviseAMenuItemHref(':eventId', ':itemId')
 const ANY_REMOVE_A_MENU_ITEM = removeAMenuItemHref(':eventId', ':itemId')
 
-export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem'
+export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem' | 'setTheCupDeposit'
 
 // `unavailable` lists the actions the API does not offer: their links are left out, as the back does.
 export type LinkOptions = { unavailable?: EventRelation[] }
@@ -176,6 +180,7 @@ export function withLinks(event: EventView, { unavailable = [] }: LinkOptions = 
     _links: {
       self: { href: eventSelfHref(event.id), method: 'GET' },
       ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
+      ...offered('setTheCupDeposit', { href: setTheCupDepositHref(event.id), method: 'PUT' }),
     },
   }
 }
@@ -187,6 +192,8 @@ export const villageFair: EventView = {
   cashFloatCents: 15000,
   volunteerAccessCode: '4821',
   status: 'IN_PREPARATION',
+  cupDepositCents: 0,
+  lendsCups: false,
   menu: [],
 }
 
@@ -303,6 +310,14 @@ export function eventWithMenu(
         return new HttpResponse(null, { status: 204 })
       }),
     ),
+    http.put(
+      setTheCupDepositHref(event.id),
+      withSessionToken(async ({ request }) => {
+        const { cupDepositCents } = (await request.json()) as { cupDepositCents: number }
+        current = { ...current, cupDepositCents, lendsCups: cupDepositCents > 0 }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
   ]
 }
 
@@ -380,4 +395,42 @@ export function menuWriteNetworkError() {
 export function menuWritePending() {
   const pending = () => delay('infinite')
   return [http.post(ANY_ADD_A_MENU_ITEM, pending), http.put(ANY_REVISE_A_MENU_ITEM, pending), http.delete(ANY_REMOVE_A_MENU_ITEM, pending)]
+}
+
+export type CupDepositErrorCode = 'NEGATIVE_CUP_DEPOSIT' | 'EVENT_NOT_FOUND' | 'EVENT_CHANGED_MEANWHILE'
+
+const ANY_SET_THE_CUP_DEPOSIT = setTheCupDepositHref(':eventId')
+
+// As CupDepositController answers: one code, in `errors`.
+export function cupDepositRefused(status: 400 | 404 | 409, code: CupDepositErrorCode) {
+  const problems: Record<CupDepositErrorCode, [title: string, detail: string]> = {
+    NEGATIVE_CUP_DEPOSIT: ['Cup deposit refused', 'The cup deposit cannot be negative.'],
+    EVENT_NOT_FOUND: ['Event not found', 'No event has this id.'],
+    EVENT_CHANGED_MEANWHILE: [
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+  }
+  const [title, detail] = problems[code]
+  return http.put(
+    ANY_SET_THE_CUP_DEPOSIT,
+    withSessionToken(({ request }) => problem(status, title, detail, new URL(request.url).pathname, { errors: [code] })),
+    { once: true },
+  )
+}
+
+export function cupDepositWriteUnauthorized() {
+  return http.put(ANY_SET_THE_CUP_DEPOSIT, ({ request }) => sessionRequired(new URL(request.url).pathname))
+}
+
+export function cupDepositWriteServerError() {
+  return http.put(ANY_SET_THE_CUP_DEPOSIT, () => new HttpResponse(null, { status: 500 }))
+}
+
+export function cupDepositWriteNetworkError() {
+  return http.put(ANY_SET_THE_CUP_DEPOSIT, () => HttpResponse.error())
+}
+
+export function cupDepositWritePending() {
+  return http.put(ANY_SET_THE_CUP_DEPOSIT, () => delay('infinite'))
 }

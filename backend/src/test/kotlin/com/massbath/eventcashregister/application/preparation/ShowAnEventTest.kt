@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
+import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
@@ -61,13 +62,33 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer to add a menu item while the event is in preparation`() {
+    fun `should show a cup deposit of 0 as a stand that does not lend cups`() {
+        val event = villageFairInPreparation(cupDepositCents = 0)
+        events.save(event)
+
+        val view = showAnEvent(event.id.value).shouldBeRight()
+
+        assertThat(view).hasCupDepositOfCents(0).doesNotLendCups()
+    }
+
+    @Test
+    fun `should show a cup deposit above 0 as a stand that lends cups`() {
+        val event = villageFairInPreparation(cupDepositCents = 100)
+        events.save(event)
+
+        val view = showAnEvent(event.id.value).shouldBeRight()
+
+        assertThat(view).hasCupDepositOfCents(100).lendsCups()
+    }
+
+    @Test
+    fun `should offer to add a menu item and to set the cup deposit while the event is in preparation`() {
         val event = villageFairInPreparation()
         events.save(event)
 
         val view = showAnEvent(event.id.value).shouldBeRight()
 
-        assertThat(view).offersOnly(ADD_A_MENU_ITEM)
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT)
     }
 
     @Test
