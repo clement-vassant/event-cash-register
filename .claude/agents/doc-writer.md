@@ -22,7 +22,7 @@ Tu tiens la documentation de la caisse buvette à jour, PR par PR : la doc arriv
 - `README.md` : ce qu'est l'app, comment la lancer (`mise run …`), variables d'environnement obligatoires, liens vers `docs/`.
 - `CONTRIBUTING.md` : règles de travail, commandes, CI, tests, agents.
 - `docs/architecture.md` : contextes, agrégats et leurs états, value objects, use cases et leurs ports, adaptateurs, tables.
-- `docs/api.md` : chaque route (méthode, chemin, corps, réponses, erreurs en *problem details*), sécurité.
+- `docs/api.md` : chaque route (méthode, chemin, corps, réponses avec leurs `_links` et l'état dans lequel chaque lien apparaît, erreurs en *problem details*), sécurité. Les règles communes à toutes les routes sont dans `docs/api-conventions.md`.
 - `docs/glossary.md` : glossaire du langage ubiquitaire, terme français ↔ nom Kotlin.
 
 ### Spec vivante (pour les agents et la revue)

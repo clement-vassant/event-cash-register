@@ -29,6 +29,7 @@ Sans Docker, les tests de repository du back peuvent viser un PostgreSQL existan
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
 - Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français.
 - Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
+- L'API est orientée métier et HATEOAS : l'agrégat expose ses actions disponibles, le controller les traduit en `_links`, le front suit les liens. Voir [docs/api-conventions.md](docs/api-conventions.md).
 
 ## Agents Claude
 

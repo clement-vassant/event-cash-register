@@ -18,6 +18,7 @@ Le détail, par rôle, et ce qui n'est pas encore possible : [guide des fonction
 - [Guide des fonctionnalités](docs/features.md)
 - [Lancer l'app en local](docs/running-locally.md)
 - [Thème et composants d'interface du front](docs/frontend-theme.md)
+- [Conventions d'API : orientée métier et HATEOAS](docs/api-conventions.md)
 - [Contribuer](CONTRIBUTING.md)
 
 ## Démarrer

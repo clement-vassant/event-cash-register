@@ -16,6 +16,10 @@ Du plus nombreux au moins nombreux :
 4. **Tests de domaine** : seulement pour une règle riche qu'un test de use case rendrait illisible (calcul de rendu, validation d'un value object). Pas de test par getter.
 5. **Architecture** : les règles ArchUnit et jMolecules (dépendances domain ← application ← infrastructure, annotations DDD) restent vertes ; ajoute une règle quand un use case introduit un nouveau type de brique.
 
+## Actions et liens HATEOAS
+
+Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de la vue pour chaque état, et que chaque écriture est acceptée avec une entrée valide là où son action est disponible, refusée par son erreur métier là où elle ne l'est pas ; le test d'API vérifie la présence et l'absence de chaque lien de `_links` (`href` et `method`) et suit les liens reçus au lieu de construire les URL.
+
 ## Conventions
 
 - Tout en anglais : noms de classes, de tests, de variables, données. Les scénarios de la spec (en français) gardent en face le nom du test anglais : reprends exactement ce nom.
