@@ -13,7 +13,7 @@ import { lastRequestTo, server } from '../test/server'
 
 describe('Session token', () => {
   it('sends the session token received at login with the next API calls', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventPrepared(villageFair.id), eventFound(villageFair))
+    server.use(...organizerSession({ signedIn: false }), eventPrepared(villageFair.id), ...eventFound(villageFair))
     const { user } = renderAppAt('/admin/login')
     await signIn(user)
 

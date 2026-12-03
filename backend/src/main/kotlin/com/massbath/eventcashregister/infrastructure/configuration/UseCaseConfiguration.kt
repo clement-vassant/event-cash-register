@@ -1,7 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
-import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
@@ -16,7 +15,7 @@ class UseCaseConfiguration {
     fun prepareAnEvent(events: EventRepository) = PrepareAnEvent(events)
 
     @Bean
-    fun showAnEvent(queries: EventQueryService) = ShowAnEvent(queries)
+    fun showAnEvent(events: EventRepository) = ShowAnEvent(events)
 
     @Bean
     fun addAMenuItem(events: EventRepository) = AddAMenuItem(events)

@@ -71,7 +71,12 @@ export type EventPreparationErrorCode =
 export function eventPrepared(id: string) {
   return http.post(
     '/api/events',
-    withSessionToken(() => HttpResponse.json({ id }, { status: 201, headers: { Location: `/api/events/${id}` } })),
+    withSessionToken(() =>
+      HttpResponse.json(
+        { id, _links: { self: { href: eventSelfHref(id), method: 'GET' } } },
+        { status: 201, headers: { Location: `/api/events/${id}` } },
+      ),
+    ),
   )
 }
 
@@ -121,6 +126,9 @@ export type EventStatus = 'IN_PREPARATION'
 
 export type Category = 'DRINK' | 'FOOD'
 
+export type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }
+
+// What the fake event holds: the API adds the `_links` when it answers (see withLinks).
 export type MenuItemView = {
   id: string
   name: string
@@ -139,6 +147,40 @@ export type EventView = {
   menu: MenuItemView[]
 }
 
+// Hrefs the front cannot build itself: only following the links received reaches them.
+export const eventSelfHref = (eventId: string) => `/api/v9/fake/events/${eventId}`
+export const addAMenuItemHref = (eventId: string) => `${eventSelfHref(eventId)}/menu-entries`
+export const removeAMenuItemHref = (eventId: string, itemId: string) => `${addAMenuItemHref(eventId)}/${itemId}`
+export const reviseAMenuItemHref = (eventId: string, itemId: string) =>
+  `${removeAMenuItemHref(eventId, itemId)}/revision`
+
+const ANY_ADD_A_MENU_ITEM = addAMenuItemHref(':eventId')
+const ANY_REVISE_A_MENU_ITEM = reviseAMenuItemHref(':eventId', ':itemId')
+const ANY_REMOVE_A_MENU_ITEM = removeAMenuItemHref(':eventId', ':itemId')
+
+export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem'
+
+// `unavailable` lists the actions the API does not offer: their links are left out, as the back does.
+export type LinkOptions = { unavailable?: EventRelation[] }
+
+export function withLinks(event: EventView, { unavailable = [] }: LinkOptions = {}) {
+  const offered = (relation: EventRelation, link: Link) => (unavailable.includes(relation) ? {} : { [relation]: link })
+  return {
+    ...event,
+    menu: event.menu.map((item) => ({
+      ...item,
+      _links: {
+        ...offered('reviseAMenuItem', { href: reviseAMenuItemHref(event.id, item.id), method: 'PUT' }),
+        ...offered('removeAMenuItem', { href: removeAMenuItemHref(event.id, item.id), method: 'DELETE' }),
+      },
+    })),
+    _links: {
+      self: { href: eventSelfHref(event.id), method: 'GET' },
+      ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
+    },
+  }
+}
+
 export const villageFair: EventView = {
   id: '6f1d0c2e-9b7a-4c55-8e2f-3a1b2c4d5e6f',
   name: 'Village fair',
@@ -149,17 +191,24 @@ export const villageFair: EventView = {
   menu: [],
 }
 
-export function eventFound(event: EventView) {
-  return http.get(
-    `/api/events/${event.id}`,
-    withSessionToken(() => HttpResponse.json(event)),
+// The event answers at its entry point (the address of the screen) and at its self link.
+const eventReadPaths = (id: string) => [`/api/events/${id}`, eventSelfHref(id)]
+
+export function eventFound(event: EventView, links: LinkOptions = {}) {
+  return eventReadPaths(event.id).map((path) =>
+    http.get(
+      path,
+      withSessionToken(() => HttpResponse.json(withLinks(event, links))),
+    ),
   )
 }
 
 export function eventNotFound(id: string) {
-  return http.get(
-    `/api/events/${id}`,
-    withSessionToken(() => problem(404, 'Event not found', `No event has the id ${id}.`, `/api/events/${id}`)),
+  return eventReadPaths(id).map((path) =>
+    http.get(
+      path,
+      withSessionToken(() => problem(404, 'Event not found', `No event has the id ${id}.`, path)),
+    ),
   )
 }
 
@@ -168,7 +217,9 @@ export function eventUnauthorizedOnce(id: string) {
 }
 
 export function eventLoadFailsOnce(id: string) {
-  return http.get(`/api/events/${id}`, () => new HttpResponse(null, { status: 503 }), { once: true })
+  return eventReadPaths(id).map((path) =>
+    http.get(path, () => new HttpResponse(null, { status: 503 }), { once: true }),
+  )
 }
 
 export function eventLoadPending(id: string) {
@@ -202,32 +253,26 @@ export type MenuErrorCode =
 
 type MenuItemBody = { name: string; category: Category; priceCents: number; servedInCup: boolean }
 
-export function menuItemsPath(eventId: string) {
-  return `/api/events/${eventId}/menu/items`
-}
-
-export function menuItemPath(eventId: string, itemId: string) {
-  return `${menuItemsPath(eventId)}/${itemId}`
-}
-
-const ANY_MENU_ITEMS = '/api/events/:eventId/menu/items'
-const ANY_MENU_ITEM = '/api/events/:eventId/menu/items/:itemId'
-
 // Stateful fake of the event and its menu: each write changes what the next GET returns, as the back does.
 // It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.
 // `storesNameAs` stands for the back's normalization of the name (trimmed, inner spaces collapsed).
-export function eventWithMenu(event: EventView, { storesNameAs = (typed: string) => typed } = {}) {
+export function eventWithMenu(
+  event: EventView,
+  { storesNameAs = (typed: string) => typed, unavailable = [] }: { storesNameAs?: (typed: string) => string } & LinkOptions = {},
+) {
   let current: EventView = structuredClone(event)
   let generated = 0
   const nextId = () => `00000000-0000-4000-8000-${String(++generated).padStart(12, '0')}`
   const itemNotFound = (request: Request) => menuRefusal(404, ['MENU_ITEM_NOT_FOUND'], request)
   return [
-    http.get(
-      `/api/events/${event.id}`,
-      withSessionToken(() => HttpResponse.json(current)),
+    ...eventReadPaths(event.id).map((path) =>
+      http.get(
+        path,
+        withSessionToken(() => HttpResponse.json(withLinks(current, { unavailable }))),
+      ),
     ),
     http.post(
-      menuItemsPath(event.id),
+      addAMenuItemHref(event.id),
       withSessionToken(async ({ request }) => {
         const body = (await request.json()) as MenuItemBody
         const id = nextId()
@@ -235,11 +280,11 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
           ...current,
           menu: [...current.menu, { id, ...body, name: storesNameAs(body.name) }],
         }
-        return HttpResponse.json({ id }, { status: 201, headers: { Location: menuItemPath(event.id, id) } })
+        return HttpResponse.json({ id }, { status: 201, headers: { Location: removeAMenuItemHref(event.id, id) } })
       }),
     ),
     http.put(
-      `${menuItemsPath(event.id)}/:itemId`,
+      reviseAMenuItemHref(event.id, ':itemId'),
       withSessionToken<{ itemId: string }>(async ({ params, request }) => {
         const body = (await request.json()) as MenuItemBody
         if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
@@ -253,7 +298,7 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
       }),
     ),
     http.delete(
-      `${menuItemsPath(event.id)}/:itemId`,
+      removeAMenuItemHref(event.id, ':itemId'),
       withSessionToken<{ itemId: string }>(({ params, request }) => {
         if (!current.menu.some((item) => item.id === params.itemId)) return itemNotFound(request)
         current = { ...current, menu: current.menu.filter((item) => item.id !== params.itemId) }
@@ -266,7 +311,7 @@ export function eventWithMenu(event: EventView, { storesNameAs = (typed: string)
 // As MenuController answers: the first code gives the problem, and every code goes in `errors`.
 function menuRefusal(status: number, errors: string[], request: Request) {
   const instance = new URL(request.url).pathname
-  const [, , , eventId, , , itemId] = instance.split('/')
+  const [, , , , , eventId, , itemId] = instance.split('/')
   const problems: Record<string, [title: string, detail: string]> = {
     MENU_ITEM_NAME_ALREADY_TAKEN: ['Menu item name already taken', 'Another item of the menu already has this name.'],
     EVENT_CHANGED_MEANWHILE: [
@@ -285,7 +330,7 @@ function menuRefusal(status: number, errors: string[], request: Request) {
 
 export function menuItemAddRefused(status: 400 | 404 | 409, errors: string[]) {
   return http.post(
-    ANY_MENU_ITEMS,
+    ANY_ADD_A_MENU_ITEM,
     withSessionToken(({ request }) => menuRefusal(status, errors, request)),
     { once: true },
   )
@@ -293,7 +338,7 @@ export function menuItemAddRefused(status: 400 | 404 | 409, errors: string[]) {
 
 export function menuItemRevisionRefused(itemId: string, status: 400 | 404 | 409, errors: string[]) {
   return http.put(
-    `/api/events/:eventId/menu/items/${itemId}`,
+    reviseAMenuItemHref(':eventId', itemId),
     withSessionToken(({ request }) => menuRefusal(status, errors, request)),
     { once: true },
   )
@@ -301,7 +346,7 @@ export function menuItemRevisionRefused(itemId: string, status: 400 | 404 | 409,
 
 export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors: string[]) {
   return http.delete(
-    `/api/events/:eventId/menu/items/${itemId}`,
+    removeAMenuItemHref(':eventId', itemId),
     withSessionToken(({ request }) => menuRefusal(status, errors, request)),
     { once: true },
   )
@@ -310,31 +355,31 @@ export function menuItemRemovalRefused(itemId: string, status: 404 | 409, errors
 export function menuWriteUnauthorized() {
   const unauthorized = ({ request }: { request: Request }) => sessionRequired(new URL(request.url).pathname)
   return [
-    http.post(ANY_MENU_ITEMS, unauthorized),
-    http.put(ANY_MENU_ITEM, unauthorized),
-    http.delete(ANY_MENU_ITEM, unauthorized),
+    http.post(ANY_ADD_A_MENU_ITEM, unauthorized),
+    http.put(ANY_REVISE_A_MENU_ITEM, unauthorized),
+    http.delete(ANY_REMOVE_A_MENU_ITEM, unauthorized),
   ]
 }
 
 export function menuWriteServerError() {
   const serverError = () => new HttpResponse(null, { status: 500 })
   return [
-    http.post(ANY_MENU_ITEMS, serverError),
-    http.put(ANY_MENU_ITEM, serverError),
-    http.delete(ANY_MENU_ITEM, serverError),
+    http.post(ANY_ADD_A_MENU_ITEM, serverError),
+    http.put(ANY_REVISE_A_MENU_ITEM, serverError),
+    http.delete(ANY_REMOVE_A_MENU_ITEM, serverError),
   ]
 }
 
 export function menuWriteNetworkError() {
   const networkError = () => HttpResponse.error()
   return [
-    http.post(ANY_MENU_ITEMS, networkError),
-    http.put(ANY_MENU_ITEM, networkError),
-    http.delete(ANY_MENU_ITEM, networkError),
+    http.post(ANY_ADD_A_MENU_ITEM, networkError),
+    http.put(ANY_REVISE_A_MENU_ITEM, networkError),
+    http.delete(ANY_REMOVE_A_MENU_ITEM, networkError),
   ]
 }
 
 export function menuWritePending() {
   const pending = () => delay('infinite')
-  return [http.post(ANY_MENU_ITEMS, pending), http.put(ANY_MENU_ITEM, pending), http.delete(ANY_MENU_ITEM, pending)]
+  return [http.post(ANY_ADD_A_MENU_ITEM, pending), http.put(ANY_REVISE_A_MENU_ITEM, pending), http.delete(ANY_REMOVE_A_MENU_ITEM, pending)]
 }

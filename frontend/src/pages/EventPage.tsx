@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router-dom'
+import { followLink, type Link as ApiLink } from '../api/links'
 import { organizerApi, type EventView } from '../api/organizerApi'
 import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
@@ -45,8 +46,8 @@ export function EventPage() {
   }, [eventId])
 
   // Read again after a menu change, without going back through the loading state nor moving the focus.
-  const reload = useCallback(async (): Promise<ReloadOutcome> => {
-    const response = await organizerApi.showAnEvent(eventId)
+  const reload = useCallback(async (self: ApiLink): Promise<ReloadOutcome> => {
+    const response = await followLink(self)
     if (response.status === 200) {
       const event = response.body as EventView
       setLoaded({ kind: 'found', event })
@@ -59,7 +60,7 @@ export function EventPage() {
     // On 401, the API layer has already sent the organizer to the login page.
     if (response.status === 401) return { kind: 'handled' }
     return { kind: 'failed' }
-  }, [eventId])
+  }, [])
 
   useEffect(() => {
     if (loaded.kind === 'found') titleRef.current?.focus()

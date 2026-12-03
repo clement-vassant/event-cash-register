@@ -207,11 +207,11 @@ interface EventRepositoryContract {
         events.save(event)
         val readByFirst = events.findBy(event.id) as EventInPreparation
         val readBySecond = events.findBy(event.id) as EventInPreparation
-        val withLemonade = readByFirst.addMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
+        val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
         events.save(withLemonade).shouldBeRight()
 
         // When the second one saves a change made on the menu read before the first change
-        val result = events.save(readBySecond.addMenuItem(MenuItemId.generate(), crepe).shouldBeRight())
+        val result = events.save(readBySecond.addAMenuItem(MenuItemId.generate(), crepe).shouldBeRight())
 
         // Then the first change is kept
         result shouldBeLeft EventChangedMeanwhile

@@ -88,7 +88,7 @@ class RemoveAMenuItemTest {
         // Given another organizer adds a crêpe between the read and the save of this removal
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
 
         // When
         val result = RemoveAMenuItem(changedMeanwhile)(event.id.value, lemonadeId.value)

@@ -18,6 +18,8 @@ sealed interface Event {
 
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
     val version: Long
+
+    val availableActions: Set<EventAction>
 }
 
 @AggregateRoot
@@ -31,17 +33,20 @@ data class EventInPreparation private constructor(
     override val menu: Menu,
     override val version: Long,
 ) : Event {
-    fun addMenuItem(
+    override val availableActions: Set<EventAction>
+        get() = setOf(EventAction.ADD_A_MENU_ITEM, EventAction.REVISE_A_MENU_ITEM, EventAction.REMOVE_A_MENU_ITEM)
+
+    fun addAMenuItem(
         id: MenuItemId,
         item: MenuItem,
     ): Either<MenuError, EventInPreparation> = menu.add(id, item).map { copy(menu = it, version = version + 1) }
 
-    fun reviseMenuItem(
+    fun reviseAMenuItem(
         id: MenuItemId,
         item: MenuItem,
     ): Either<MenuError, EventInPreparation> = menu.revise(id, item).map { copy(menu = it, version = version + 1) }
 
-    fun removeMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
+    fun removeAMenuItem(id: MenuItemId): Either<MenuError, EventInPreparation> =
         menu.remove(id).map { copy(menu = it, version = version + 1) }
 
     companion object {

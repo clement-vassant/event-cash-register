@@ -4,7 +4,8 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { ApiResponse } from '../api/http'
-import { organizerApi, type EventView, type MenuItemBody } from '../api/organizerApi'
+import { followLink, type Link } from '../api/links'
+import type { EventView, MenuItemBody } from '../api/organizerApi'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 import { MenuItemRow, type RowMode } from './MenuItemRow'
 import { refusalOf } from './menuRefusals'
@@ -17,12 +18,16 @@ const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 
-type OpenRow = { id: string; mode: Exclude<RowMode, 'idle'> } | null
+// The open row keeps the link it was opened with, the one its submission follows.
+// A row only submits while it is open: it is, as long as it shows its form or its confirmation.
+const NOT_OPEN: SubmitOutcome = { kind: 'handledElsewhere' }
+
+type OpenRow = { id: string; mode: Exclude<RowMode, 'idle'>; link: Link } | null
 type FocusTarget = { selector: string } | null
 
 type Props = {
   event: EventView
-  reload: () => Promise<ReloadOutcome>
+  reload: (self: Link) => Promise<ReloadOutcome>
 }
 
 export function MenuSection({ event, reload }: Props) {
@@ -88,7 +93,7 @@ export function MenuSection({ event, reload }: Props) {
 
   async function reloadSafely(): Promise<ReloadOutcome> {
     try {
-      return await reload()
+      return await reload(event._links.self)
     } catch {
       return { kind: 'failed' }
     }
@@ -98,11 +103,11 @@ export function MenuSection({ event, reload }: Props) {
     return reloaded?.menu.find((item) => item.id === id)?.name ?? fallback
   }
 
-  function add(item: MenuItemBody) {
+  function add(link: Link, item: MenuItemBody) {
     let addedId: string | undefined
     return settle(
       async () => {
-        const response = await organizerApi.addAMenuItem(event.id, item)
+        const response = await followLink(link, item)
         addedId = (response.body as { id?: string } | null)?.id
         return response
       },
@@ -112,9 +117,9 @@ export function MenuSection({ event, reload }: Props) {
     )
   }
 
-  function revise(id: string, item: MenuItemBody) {
+  function revise(link: Link, id: string, item: MenuItemBody) {
     return settle(
-      () => organizerApi.reviseAMenuItem(event.id, id, item),
+      () => followLink(link, item),
       (reloaded) => {
         setOpenRow(null)
         if (reloaded !== null) setAnnouncement(`« ${nameIn(reloaded, id, item.name)} » corrigé.`)
@@ -123,9 +128,9 @@ export function MenuSection({ event, reload }: Props) {
     )
   }
 
-  function remove(id: string, name: string) {
+  function remove(link: Link, name: string) {
     return settle(
-      () => organizerApi.removeAMenuItem(event.id, id),
+      () => followLink(link),
       (reloaded) => {
         setOpenRow(null)
         if (reloaded !== null) setAnnouncement(`« ${name} » retiré de la carte.`)
@@ -134,15 +139,17 @@ export function MenuSection({ event, reload }: Props) {
     )
   }
 
-  function open(id: string, mode: Exclude<RowMode, 'idle'>) {
+  function open(id: string, mode: Exclude<RowMode, 'idle'>, link: Link) {
     startAction()
-    setOpenRow({ id, mode })
+    setOpenRow({ id, mode, link })
   }
 
   function cancel(id: string, from: Exclude<RowMode, 'idle'>) {
     setOpenRow(null)
     focus(`[data-focus="${from === 'revising' ? 'edit' : 'remove'}-${id}"]`)
   }
+
+  const addLink = event._links.addAMenuItem
 
   return (
     <Stack component="section" ref={sectionRef} aria-labelledby="menu-title" spacing={2}>
@@ -158,31 +165,40 @@ export function MenuSection({ event, reload }: Props) {
         <Typography color="text.secondary">Aucun article sur la carte pour l'instant.</Typography>
       ) : (
         <Paper variant="outlined" component="ul" aria-label="Articles de la carte" sx={{ m: 0, p: 0, listStyle: 'none' }}>
-          {event.menu.map((item) => (
-            <MenuItemRow
-              key={item.id}
-              item={item}
-              mode={openRow?.id === item.id ? openRow.mode : 'idle'}
-              onRevise={() => open(item.id, 'revising')}
-              onAskToRemove={() => open(item.id, 'confirmingRemoval')}
-              onCancel={(from) => cancel(item.id, from)}
-              onSaveRevision={(revised) => revise(item.id, revised)}
-              onConfirmRemoval={() => remove(item.id, item.name)}
-            />
-          ))}
+          {event.menu.map((item) => {
+            const opened = openRow?.id === item.id ? openRow : null
+            return (
+              <MenuItemRow
+                key={item.id}
+                item={item}
+                mode={opened?.mode ?? 'idle'}
+                onRevise={(link) => open(item.id, 'revising', link)}
+                onAskToRemove={(link) => open(item.id, 'confirmingRemoval', link)}
+                onCancel={(from) => cancel(item.id, from)}
+                onSaveRevision={(revised) =>
+                  opened === null ? Promise.resolve(NOT_OPEN) : revise(opened.link, item.id, revised)
+                }
+                onConfirmRemoval={() =>
+                  opened === null ? Promise.resolve(NOT_OPEN) : remove(opened.link, item.name)
+                }
+              />
+            )
+          })}
         </Paper>
       )}
-      <Paper variant="outlined" sx={{ p: 2 }}>
-        <MenuItemForm
-          idPrefix="new-item"
-          title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
-          initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
-          submitLabel="Ajouter à la carte"
-          pendingLabel="Ajout…"
-          afterSave="clearNameAndPrice"
-          onSubmit={add}
-        />
-      </Paper>
+      {addLink !== undefined && (
+        <Paper variant="outlined" sx={{ p: 2 }}>
+          <MenuItemForm
+            idPrefix="new-item"
+            title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
+            initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
+            submitLabel="Ajouter à la carte"
+            pendingLabel="Ajout…"
+            afterSave="clearNameAndPrice"
+            onSubmit={(item) => add(addLink, item)}
+          />
+        </Paper>
+      )}
     </Stack>
   )
 }

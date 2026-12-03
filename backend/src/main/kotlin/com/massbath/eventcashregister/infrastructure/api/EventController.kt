@@ -1,5 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.fasterxml.jackson.annotation.JsonProperty
+import com.massbath.eventcashregister.application.preparation.EventStatus
+import com.massbath.eventcashregister.application.preparation.EventView
+import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
@@ -8,6 +12,11 @@ import com.massbath.eventcashregister.domain.error.EventNameTooLong
 import com.massbath.eventcashregister.domain.error.EventPreparationError
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.NegativeCashFloat
+import com.massbath.eventcashregister.domain.event.EventAction
+import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
+import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
+import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
+import com.massbath.eventcashregister.infrastructure.api.hateoas.links
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -30,6 +39,28 @@ data class PrepareAnEventBody(
 
 data class PreparedEventResponse(
     val id: UUID,
+    @get:JsonProperty("_links") val links: Links,
+)
+
+data class EventResponse(
+    val id: UUID,
+    val name: String,
+    val date: LocalDate,
+    val cashFloatCents: Long,
+    val volunteerAccessCode: String,
+    val status: EventStatus,
+    val menu: List<MenuItemResponse>,
+    @get:JsonProperty("_links") val links: Links,
+)
+
+// No self link: a menu item has no route of its own, it is read with its event.
+data class MenuItemResponse(
+    val id: UUID,
+    val name: String,
+    val category: String,
+    val priceCents: Long,
+    val servedInCup: Boolean,
+    @get:JsonProperty("_links") val links: Links,
 )
 
 @RestController
@@ -46,7 +77,8 @@ class EventController(
             .fold(
                 ifLeft = { errors -> ResponseEntity.of(preparationRefused(errors.map { it.code() })).build() },
                 ifRight = { id ->
-                    ResponseEntity.created(URI.create("/api/events/${id.value}")).body(PreparedEventResponse(id.value))
+                    val self = linkTo(EventController::show, id.value)
+                    ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
                 },
             )
 
@@ -56,8 +88,40 @@ class EventController(
     ): ResponseEntity<Any> =
         showAnEvent(id).fold(
             ifLeft = { ResponseEntity.of(eventNotFound(id)).build() },
-            ifRight = { ResponseEntity.ok(it) },
+            ifRight = { ResponseEntity.ok(it.toResponse()) },
         )
+
+    private fun EventView.toResponse(): EventResponse =
+        EventResponse(
+            id = id,
+            name = name,
+            date = date,
+            cashFloatCents = cashFloatCents,
+            volunteerAccessCode = volunteerAccessCode,
+            status = status,
+            menu = menu.map { it.toResponse(eventId = id) },
+            links = links(self = linkTo(EventController::show, id), actions) { it.link(eventId = id) },
+        )
+
+    private fun MenuItemView.toResponse(eventId: UUID): MenuItemResponse =
+        MenuItemResponse(
+            id = id,
+            name = name,
+            category = category,
+            priceCents = priceCents,
+            servedInCup = servedInCup,
+            links = links(self = null, actions) { it.link(eventId, itemId = id) },
+        )
+
+    private fun EventAction.link(
+        eventId: UUID,
+        itemId: UUID? = null,
+    ): Link =
+        when (this) {
+            EventAction.ADD_A_MENU_ITEM -> linkTo(MenuController::add, eventId)
+            EventAction.REVISE_A_MENU_ITEM -> linkTo(MenuController::revise, eventId, requireNotNull(itemId))
+            EventAction.REMOVE_A_MENU_ITEM -> linkTo(MenuController::remove, eventId, requireNotNull(itemId))
+        }
 
     // The codes let the front show each refusal next to its field.
     private fun preparationRefused(codes: List<String>): ProblemDetail =

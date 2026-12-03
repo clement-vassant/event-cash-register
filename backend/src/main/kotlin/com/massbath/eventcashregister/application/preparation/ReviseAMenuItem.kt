@@ -32,6 +32,6 @@ class ReviseAMenuItem(
         MenuItem
             .create(request.name, request.category, Money.ofCents(request.priceCents), request.servedInCup)
             .flatMap { item ->
-                events.change(EventId(request.eventId)) { it.reviseMenuItem(MenuItemId(request.itemId), item) }.mapLeft(::nonEmptyListOf)
+                events.change(EventId(request.eventId)) { it.reviseAMenuItem(MenuItemId(request.itemId), item) }.mapLeft(::nonEmptyListOf)
             }
 }

@@ -25,7 +25,7 @@ describe('Event page', () => {
   })
 
   describe('for an event in preparation', () => {
-    beforeEach(() => server.use(eventFound(villageFair)))
+    beforeEach(() => server.use(...eventFound(villageFair)))
 
     it('is titled with the event name', async () => {
       renderAppAt(eventPage)
@@ -65,7 +65,7 @@ describe('Event page', () => {
   })
 
   it('keeps the leading zero of the access code', async () => {
-    server.use(eventFound({ ...villageFair, volunteerAccessCode: '0482' }))
+    server.use(...eventFound({ ...villageFair, volunteerAccessCode: '0482' }))
 
     renderAppAt(eventPage)
 
@@ -75,7 +75,7 @@ describe('Event page', () => {
 
   describe('for an unknown event', () => {
     const unknownId = '0b9e4f7a-1c2d-4e3f-8a9b-7c6d5e4f3a2b'
-    beforeEach(() => server.use(eventNotFound(unknownId)))
+    beforeEach(() => server.use(...eventNotFound(unknownId)))
 
     it('shows that the event does not exist', async () => {
       renderAppAt(`/admin/events/${unknownId}`)
@@ -100,7 +100,7 @@ describe('Event page', () => {
   })
 
   it('shows "Impossible de joindre le serveur. Réessayez." when the event cannot be loaded', async () => {
-    server.use(eventLoadFailsOnce(villageFair.id))
+    server.use(...eventLoadFailsOnce(villageFair.id))
 
     renderAppAt(eventPage)
 

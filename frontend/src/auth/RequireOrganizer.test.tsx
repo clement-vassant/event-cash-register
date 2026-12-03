@@ -26,7 +26,7 @@ describe('Admin pages', () => {
   })
 
   it('does not call the API before the organizer has a session token', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    server.use(...organizerSession({ signedIn: false }), ...eventFound(villageFair))
 
     renderAppAt(eventPage)
 
@@ -44,7 +44,7 @@ describe('Admin pages', () => {
   })
 
   it('leaves it to the back to refuse a stored session token the organizer no longer has the right to', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    server.use(...organizerSession({ signedIn: false }), ...eventFound(villageFair))
     storeSessionToken('token-refused-by-the-back')
 
     renderAppAt(eventPage)
@@ -55,7 +55,7 @@ describe('Admin pages', () => {
   })
 
   it('returns to the requested page after logging in', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    server.use(...organizerSession({ signedIn: false }), ...eventFound(villageFair))
     const { user } = renderAppAt(eventPage)
 
     await signIn(user)
@@ -65,7 +65,7 @@ describe('Admin pages', () => {
   })
 
   it('returns to the requested page with its query string after logging in', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventFound(villageFair))
+    server.use(...organizerSession({ signedIn: false }), ...eventFound(villageFair))
     const { user } = renderAppAt(`${eventPage}?from=menu`)
 
     await signIn(user)
@@ -112,7 +112,7 @@ describe('Admin pages', () => {
       server.use(
         ...organizerSession({ signedIn: true }),
         eventUnauthorizedOnce(villageFair.id),
-        eventFound(villageFair),
+        ...eventFound(villageFair),
       )
       const { user } = renderAppAt(`${eventPage}?from=menu`)
       await screen.findByText('Votre session a expiré, reconnectez-vous')

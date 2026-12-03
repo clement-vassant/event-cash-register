@@ -11,11 +11,13 @@ import {
   eventWithMenu,
   LEMONADE_ID,
   menuItem,
+  addAMenuItemHref,
+  eventSelfHref,
   menuItemAddRefused,
-  menuItemPath,
   menuItemRemovalRefused,
   menuItemRevisionRefused,
-  menuItemsPath,
+  removeAMenuItemHref,
+  reviseAMenuItemHref,
   menuWriteNetworkError,
   menuWritePending,
   menuWriteServerError,
@@ -49,7 +51,7 @@ import { currentPath, renderAppAt } from '../test/renderApp'
 import { lastRequestTo, requestsTo, server } from '../test/server'
 
 const eventPage = `/admin/events/${villageFair.id}`
-const itemsPath = menuItemsPath(villageFair.id)
+const addHref = addAMenuItemHref(villageFair.id)
 
 const EMPTY_MENU = "Aucun article sur la carte pour l'instant."
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
@@ -90,8 +92,9 @@ function villageFairWith(menu: EventView['menu']): EventView {
   return { ...villageFair, menu }
 }
 
-function eventReads() {
-  return requestsTo('GET', `/api/events/${villageFair.id}`)
+// The screen opens the event from its address, then reads it again through its self link after each write.
+function eventReadsThroughSelf() {
+  return requestsTo('GET', eventSelfHref(villageFair.id))
 }
 
 async function announcement(text: string) {
@@ -146,6 +149,50 @@ describe('Menu of the event page', () => {
       expect(editButton('Lemonade 25 cl')).toBeInTheDocument()
       expect(removeButton('Lemonade 25 cl')).toBeInTheDocument()
     })
+
+    it('hides the add form when the API does not offer to add an item', async () => {
+      server.use(...eventWithMenu(villageFairWith([lemonade]), { unavailable: ['addAMenuItem'] }))
+      renderAppAt(eventPage)
+
+      const menu = await findMenuRegion()
+
+      expect(menuItems()).toHaveLength(1)
+      expect(within(menu).queryByRole('form', { name: 'Ajouter un article' })).not.toBeInTheDocument()
+      expect(within(menu).queryByRole('button', { name: 'Ajouter à la carte' })).not.toBeInTheDocument()
+    })
+
+    it('hides "Modifier" when the API does not offer to revise the item', async () => {
+      server.use(...eventWithMenu(villageFairWith([lemonade]), { unavailable: ['reviseAMenuItem'] }))
+      renderAppAt(eventPage)
+
+      await findMenuRegion()
+
+      expect(screen.queryByRole('button', { name: /^Modifier/ })).not.toBeInTheDocument()
+      expect(removeButton('Lemonade 25 cl')).toBeInTheDocument()
+    })
+
+    it('hides "Retirer" when the API does not offer to remove the item', async () => {
+      server.use(...eventWithMenu(villageFairWith([lemonade]), { unavailable: ['removeAMenuItem'] }))
+      renderAppAt(eventPage)
+
+      await findMenuRegion()
+
+      expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument()
+      expect(editButton('Lemonade 25 cl')).toBeInTheDocument()
+    })
+
+    it('offers only the actions of the event read again after a write', async () => {
+      server.use(...eventWithMenu(villageFairWith([coffee, lemonade])))
+      const { user } = renderAppAt(eventPage)
+      await findMenuRegion()
+      server.use(...eventFound(villageFairWith([coffee]), { unavailable: ['removeAMenuItem'] }))
+
+      await removeMenuItem(user, 'Lemonade 25 cl')
+
+      await announcement('« Lemonade 25 cl » retiré de la carte.')
+      expect(screen.queryByRole('button', { name: /^Retirer/ })).not.toBeInTheDocument()
+      expect(editButton('Coffee')).toBeInTheDocument()
+    })
   })
 
   describe('adding an item', () => {
@@ -162,6 +209,16 @@ describe('Menu of the event page', () => {
       expect(fields.servedInCup).not.toBeChecked()
     })
 
+    it('adds the item through the addAMenuItem link of the event', async () => {
+      server.use(...eventWithMenu(villageFair))
+      const { user } = renderAppAt(eventPage)
+
+      await addMenuItem(user)
+
+      await announcement('« Lemonade 25 cl » ajouté à la carte.')
+      expect(requestsTo('POST', addHref)).toHaveLength(1)
+    })
+
     it('sends the item to the API with its price in cents', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
@@ -174,7 +231,7 @@ describe('Menu of the event page', () => {
       })
 
       await announcement('« Lemonade 25 cl » ajouté à la carte.')
-      expect(await lastRequestTo('POST', itemsPath).json()).toEqual({
+      expect(await lastRequestTo('POST', addHref).json()).toEqual({
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 250,
@@ -219,7 +276,7 @@ describe('Menu of the event page', () => {
       await addMenuItem(user)
 
       await announcement('« Lemonade 25 cl » ajouté à la carte.')
-      expect(eventReads()).toHaveLength(2)
+      expect(eventReadsThroughSelf()).toHaveLength(1)
     })
 
     it('shows the name the API stored after adding', async () => {
@@ -233,7 +290,7 @@ describe('Menu of the event page', () => {
       await addMenuItem(user, { name: ' Lemonade  25 cl ' })
 
       await announcement('« Lemonade 25 cl » ajouté à la carte.')
-      expect(await lastRequestTo('POST', itemsPath).json()).toMatchObject({
+      expect(await lastRequestTo('POST', addHref).json()).toMatchObject({
         name: ' Lemonade  25 cl ',
       })
       expect(editButton('Lemonade 25 cl')).toBeInTheDocument()
@@ -251,7 +308,7 @@ describe('Menu of the event page', () => {
       })
 
       await announcement('« Crêpe » ajouté à la carte.')
-      expect(await lastRequestTo('POST', itemsPath).json()).toEqual({
+      expect(await lastRequestTo('POST', addHref).json()).toEqual({
         name: 'Crêpe',
         category: 'FOOD',
         priceCents: 300,
@@ -320,7 +377,7 @@ describe('Menu of the event page', () => {
       await addMenuItem(user, { price: '-1' })
 
       await screen.findByText('Le prix doit être supérieur à 0,00 €.')
-      expect(await lastRequestTo('POST', itemsPath).json()).toMatchObject({
+      expect(await lastRequestTo('POST', addHref).json()).toMatchObject({
         priceCents: -100,
       })
       await waitFor(() => expect(menuItemFields(addItemForm()).price).toHaveFocus())
@@ -390,7 +447,7 @@ describe('Menu of the event page', () => {
       await addMenuItem(user, { price })
 
       await screen.findByText('Montant invalide')
-      expect(requestsTo('POST', itemsPath)).toHaveLength(0)
+      expect(requestsTo('POST', addHref)).toHaveLength(0)
     })
 
     it('clears the refusals of the API when the price cannot be read', async () => {
@@ -498,7 +555,7 @@ describe('Menu of the event page', () => {
       await waitFor(() => expect(menuItemFields(form).name).toHaveFocus())
     })
 
-    it('sends the whole revised item to the API under its id', async () => {
+    it('sends the whole revised item through the reviseAMenuItem link of the item', async () => {
       server.use(...eventWithMenu(villageFairWith([lemonadeTypo])))
       const { user } = renderAppAt(eventPage)
 
@@ -508,7 +565,7 @@ describe('Menu of the event page', () => {
       })
 
       await announcement('« Lemonade 25 cl » corrigé.')
-      expect(await lastRequestTo('PUT', menuItemPath(villageFair.id, LEMONADE_ID)).json()).toEqual({
+      expect(await lastRequestTo('PUT', reviseAMenuItemHref(villageFair.id, LEMONADE_ID)).json()).toEqual({
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 250,
@@ -539,7 +596,7 @@ describe('Menu of the event page', () => {
       await reviseMenuItem(user, 'Lemonade 25cl', { name: 'Lemonade 25 cl' })
 
       await announcement('« Lemonade 25 cl » corrigé.')
-      expect(eventReads()).toHaveLength(2)
+      expect(eventReadsThroughSelf()).toHaveLength(1)
     })
 
     it('puts the focus on the edit button of the revised item', async () => {
@@ -562,7 +619,7 @@ describe('Menu of the event page', () => {
 
       expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
       expect(menuItems()[0]).toHaveTextContent('Lemonade 25cl')
-      expect(requestsTo('PUT', menuItemPath(villageFair.id, LEMONADE_ID))).toHaveLength(0)
+      expect(requestsTo('PUT', reviseAMenuItemHref(villageFair.id, LEMONADE_ID))).toHaveLength(0)
     })
 
     it('puts the focus back on the edit button after cancelling a revision', async () => {
@@ -617,7 +674,7 @@ describe('Menu of the event page', () => {
 
       await screen.findByText('Montant invalide')
       expect(menuItemFields(reviseItemForm('Lemonade 25 cl')).price).toHaveAccessibleDescription('Montant invalide')
-      expect(requestsTo('PUT', menuItemPath(villageFair.id, LEMONADE_ID))).toHaveLength(0)
+      expect(requestsTo('PUT', reviseAMenuItemHref(villageFair.id, LEMONADE_ID))).toHaveLength(0)
     })
 
     it('disables the save button, labelled "Enregistrement…", while the item is being revised', async () => {
@@ -660,7 +717,7 @@ describe('Menu of the event page', () => {
 
       expect(screen.queryByRole('form', { name: 'Corriger Coffee' })).not.toBeInTheDocument()
       expect(removalConfirmation('Lemonade 25 cl')).toBeInTheDocument()
-      expect(requestsTo('PUT', menuItemPath(villageFair.id, COFFEE_ID))).toHaveLength(0)
+      expect(requestsTo('PUT', reviseAMenuItemHref(villageFair.id, COFFEE_ID))).toHaveLength(0)
     })
   })
 
@@ -677,7 +734,7 @@ describe('Menu of the event page', () => {
         }),
       ).toBe(confirmation)
       expect(within(confirmation).getByRole('button', { name: 'Retirer' })).toBeInTheDocument()
-      expect(requestsTo('DELETE', menuItemPath(villageFair.id, LEMONADE_ID))).toHaveLength(0)
+      expect(requestsTo('DELETE', removeAMenuItemHref(villageFair.id, LEMONADE_ID))).toHaveLength(0)
     })
 
     it('puts the focus on "Annuler" when asking for confirmation', async () => {
@@ -698,7 +755,7 @@ describe('Menu of the event page', () => {
 
       expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
       expect(menuItems()[0]).toHaveTextContent('Lemonade 25 cl')
-      expect(requestsTo('DELETE', menuItemPath(villageFair.id, LEMONADE_ID))).toHaveLength(0)
+      expect(requestsTo('DELETE', removeAMenuItemHref(villageFair.id, LEMONADE_ID))).toHaveLength(0)
     })
 
     it('puts the focus back on the remove button after cancelling a removal', async () => {
@@ -711,17 +768,17 @@ describe('Menu of the event page', () => {
       await waitFor(() => expect(removeButton('Lemonade 25 cl')).toHaveFocus())
     })
 
-    it('removes an item once confirmed', async () => {
+    it('removes an item once confirmed, through the removeAMenuItem link of the item', async () => {
       server.use(...eventWithMenu(villageFairWith([coffee, lemonade])))
       const { user } = renderAppAt(eventPage)
 
       await removeMenuItem(user, 'Lemonade 25 cl')
 
       await announcement('« Lemonade 25 cl » retiré de la carte.')
-      expect(requestsTo('DELETE', menuItemPath(villageFair.id, LEMONADE_ID))).toHaveLength(1)
+      expect(requestsTo('DELETE', removeAMenuItemHref(villageFair.id, LEMONADE_ID))).toHaveLength(1)
       expect(menuItems()).toHaveLength(1)
       expect(menuItems()[0]).toHaveTextContent('Coffee')
-      expect(eventReads()).toHaveLength(2)
+      expect(eventReadsThroughSelf()).toHaveLength(1)
     })
 
     it('puts the focus on the menu title once the item is removed', async () => {
@@ -802,7 +859,7 @@ describe('Menu of the event page', () => {
         server.use(...eventWithMenu(villageFairWith([coffee, lemonade])))
         const { user } = renderAppAt(eventPage)
         await findMenuRegion()
-        server.use(refusal(), eventFound(villageFairWith([coffee])))
+        server.use(refusal(), ...eventFound(villageFairWith([coffee])))
 
         await write(user)
 
@@ -820,7 +877,7 @@ describe('Menu of the event page', () => {
         server.use(...eventWithMenu(villageFairWith([lemonade])))
         const { user } = renderAppAt(eventPage)
         await findMenuRegion()
-        server.use(refusal(), eventFound(villageFairWith([lemonade, crepe])))
+        server.use(refusal(), ...eventFound(villageFairWith([lemonade, crepe])))
 
         await write(user)
 
@@ -836,7 +893,7 @@ describe('Menu of the event page', () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
       await findMenuRegion()
-      server.use(menuItemAddRefused(404, ['EVENT_NOT_FOUND']), eventNotFound(villageFair.id))
+      server.use(menuItemAddRefused(404, ['EVENT_NOT_FOUND']), ...eventNotFound(villageFair.id))
 
       await addMenuItem(user)
 
@@ -863,7 +920,7 @@ describe('Menu of the event page', () => {
       server.use(...eventWithMenu(villageFairWith([coffee])))
       const { user } = renderAppAt(eventPage)
       await findMenuRegion()
-      server.use(eventLoadFailsOnce(villageFair.id))
+      server.use(...eventLoadFailsOnce(villageFair.id))
 
       await addMenuItem(user)
 

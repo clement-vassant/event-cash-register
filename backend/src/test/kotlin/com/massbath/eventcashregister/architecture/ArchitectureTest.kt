@@ -6,6 +6,7 @@ import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.lang.ArchRule
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import org.jmolecules.archunit.JMoleculesArchitectureRules
 import org.jmolecules.archunit.JMoleculesDddRules
@@ -55,6 +56,16 @@ class ArchitectureTest {
             .should()
             .callMethodWhere(target(nameMatching("hydrate(-.+)?")))
             .because("hydrate() rebuilds a stored object without validation, create() or a factory is the way in")
+
+    @ArchTest
+    val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =
+        classes()
+            .that()
+            .resideInAPackage("..infrastructure.api.hateoas..")
+            .should()
+            .onlyHaveDependentClassesThat()
+            .resideInAPackage("..infrastructure.api..")
+            .because("links and URLs belong to the web adapter: the domain and the use cases only know the available actions")
 
     @ArchTest
     val codeFollowsHexagonalArchitecture: ArchRule = JMoleculesArchitectureRules.ensureHexagonal()

@@ -1,4 +1,5 @@
 import { request } from './http'
+import type { Link } from './links'
 
 export type EventView = {
   id: string
@@ -8,6 +9,7 @@ export type EventView = {
   volunteerAccessCode: string
   status: EventStatus
   menu: MenuItemView[]
+  _links: { self: Link; addAMenuItem?: Link }
 }
 
 export type EventStatus = 'IN_PREPARATION'
@@ -20,6 +22,7 @@ export type MenuItemView = {
   category: Category
   priceCents: number
   servedInCup: boolean
+  _links?: { reviseAMenuItem?: Link; removeAMenuItem?: Link }
 }
 
 export type MenuItemBody = {
@@ -29,9 +32,6 @@ export type MenuItemBody = {
   servedInCup: boolean
 }
 
-const menuItemsPath = (eventId: string) => `/api/events/${encodeURIComponent(eventId)}/menu/items`
-const menuItemPath = (eventId: string, itemId: string) => `${menuItemsPath(eventId)}/${encodeURIComponent(itemId)}`
-
 export type PrepareAnEventBody = {
   name: string
   date: string
@@ -39,13 +39,13 @@ export type PrepareAnEventBody = {
   volunteerAccessCode: string
 }
 
+export type PreparedEvent = { id: string; _links: { self: Link } }
+
 export const organizerApi = {
   // A wrong password also answers 401: the login page shows it, it is no expired session.
   logIn: (password: string) => request('POST', '/api/organizer/session', { password }, { authenticated: false }),
+  // The new-event screen has no resource to start from yet, until "Mes événements" offers prepareAnEvent.
   prepareAnEvent: (event: PrepareAnEventBody) => request('POST', '/api/events', event),
+  // An event page opened from its address only knows the id in it.
   showAnEvent: (id: string) => request('GET', `/api/events/${encodeURIComponent(id)}`),
-  addAMenuItem: (eventId: string, item: MenuItemBody) => request('POST', menuItemsPath(eventId), item),
-  reviseAMenuItem: (eventId: string, itemId: string, item: MenuItemBody) =>
-    request('PUT', menuItemPath(eventId, itemId), item),
-  removeAMenuItem: (eventId: string, itemId: string) => request('DELETE', menuItemPath(eventId, itemId)),
 }

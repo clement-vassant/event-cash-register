@@ -4,9 +4,11 @@ import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
+import type { Link } from '../api/links'
 import type { MenuItemBody, MenuItemView } from '../api/organizerApi'
 import { formatCents, formatCentsForInput } from '../format/euros'
 import { Banner } from '../ui/Banner'
+import { LinkButton } from '../ui/LinkButton'
 import { visuallyHidden } from '../ui/visuallyHidden'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 
@@ -19,8 +21,8 @@ export type RowMode = 'idle' | 'revising' | 'confirmingRemoval'
 type Props = {
   item: MenuItemView
   mode: RowMode
-  onRevise: () => void
-  onAskToRemove: () => void
+  onRevise: (link: Link) => void
+  onAskToRemove: (link: Link) => void
   onCancel: (from: Exclude<RowMode, 'idle'>) => void
   onSaveRevision: (item: MenuItemBody) => Promise<SubmitOutcome>
   onConfirmRemoval: () => Promise<SubmitOutcome>
@@ -80,20 +82,30 @@ export function MenuItemRow({
         {item.servedInCup && <Chip size="small" label="Gobelet" />}
       </Stack>
       <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
-        <Button variant="outlined" data-focus={`edit-${item.id}`} onClick={onRevise}>
+        <LinkButton
+          variant="outlined"
+          data-focus={`edit-${item.id}`}
+          link={item._links?.reviseAMenuItem}
+          onFollow={onRevise}
+        >
           Modifier
           <Box component="span" sx={visuallyHidden}>
             {' '}
             {item.name}
           </Box>
-        </Button>
-        <Button variant="outlined" data-focus={`remove-${item.id}`} onClick={onAskToRemove}>
+        </LinkButton>
+        <LinkButton
+          variant="outlined"
+          data-focus={`remove-${item.id}`}
+          link={item._links?.removeAMenuItem}
+          onFollow={onAskToRemove}
+        >
           Retirer
           <Box component="span" sx={visuallyHidden}>
             {' '}
             {item.name}
           </Box>
-        </Button>
+        </LinkButton>
       </Stack>
     </Box>
   )

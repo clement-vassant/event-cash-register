@@ -1,8 +1,12 @@
 package com.massbath.eventcashregister.testing
 
+import com.massbath.eventcashregister.application.preparation.EventStatus
+import com.massbath.eventcashregister.application.preparation.EventView
+import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.Event
+import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
@@ -13,6 +17,7 @@ import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import org.assertj.core.api.AbstractAssert
 import java.time.LocalDate
+import java.util.UUID
 
 fun assertThat(events: InMemoryEventRepository): SavedEventsAssert = SavedEventsAssert(events)
 
@@ -121,6 +126,95 @@ class MenuItemAssert(
                 actualValue,
                 expectedValue,
                 "Expected the menu item %s to be <%s> but was <%s>",
+                property,
+                expectedValue,
+                actualValue,
+            )
+        }
+        return this
+    }
+}
+
+fun assertThat(view: EventView): EventViewAssert = EventViewAssert(view)
+
+class EventViewAssert(
+    view: EventView,
+) : AbstractAssert<EventViewAssert, EventView>(view, EventViewAssert::class.java) {
+    fun isInPreparation(): EventViewAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
+
+    fun isNamed(name: String): EventViewAssert = check("name", actual.name, name)
+
+    fun isOn(date: LocalDate): EventViewAssert = check("date", actual.date, date)
+
+    fun hasCashFloatOfCents(cents: Long): EventViewAssert = check("cash float", actual.cashFloatCents, cents)
+
+    fun hasVolunteerAccessCode(code: String): EventViewAssert = check("volunteer access code", actual.volunteerAccessCode, code)
+
+    fun hasAnEmptyMenu(): EventViewAssert = hasMenuItemsInOrder(emptyList())
+
+    fun hasMenuItemsInOrder(ids: List<MenuItemId>): EventViewAssert = check("menu items", menuItemIds(), ids.map { it.value })
+
+    fun offersOnly(vararg actions: EventAction): EventViewAssert = check("available actions", actual.actions, actions.toSet())
+
+    fun hasMenuItem(id: MenuItemId): MenuItemViewAssert {
+        val item =
+            actual.menu.find { it.id == id.value }
+                ?: failWithActualExpectedAndMessage(
+                    menuItemIds(),
+                    id.value,
+                    "Expected the shown menu to hold the item %s but it holds %s",
+                    id.value,
+                    menuItemIds(),
+                )
+        return MenuItemViewAssert(item as MenuItemView)
+    }
+
+    private fun menuItemIds(): List<UUID> = actual.menu.map { it.id }
+
+    private fun <T> check(
+        property: String,
+        actualValue: T,
+        expectedValue: T,
+    ): EventViewAssert {
+        if (actualValue != expectedValue) {
+            failWithActualExpectedAndMessage(
+                actualValue,
+                expectedValue,
+                "Expected the shown event %s to be <%s> but was <%s>",
+                property,
+                expectedValue,
+                actualValue,
+            )
+        }
+        return this
+    }
+}
+
+class MenuItemViewAssert(
+    item: MenuItemView,
+) : AbstractAssert<MenuItemViewAssert, MenuItemView>(item, MenuItemViewAssert::class.java) {
+    fun named(name: String): MenuItemViewAssert = check("name", actual.name, name)
+
+    fun inCategory(category: String): MenuItemViewAssert = check("category", actual.category, category)
+
+    fun pricedAtCents(cents: Long): MenuItemViewAssert = check("price", actual.priceCents, cents)
+
+    fun servedInCup(): MenuItemViewAssert = check("served in cup", actual.servedInCup, true)
+
+    fun notServedInCup(): MenuItemViewAssert = check("served in cup", actual.servedInCup, false)
+
+    fun offersOnly(vararg actions: EventAction): MenuItemViewAssert = check("available actions", actual.actions, actions.toSet())
+
+    private fun <T> check(
+        property: String,
+        actualValue: T,
+        expectedValue: T,
+    ): MenuItemViewAssert {
+        if (actualValue != expectedValue) {
+            failWithActualExpectedAndMessage(
+                actualValue,
+                expectedValue,
+                "Expected the shown menu item %s to be <%s> but was <%s>",
                 property,
                 expectedValue,
                 actualValue,

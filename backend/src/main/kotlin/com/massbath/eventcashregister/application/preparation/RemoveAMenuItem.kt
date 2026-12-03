@@ -15,5 +15,5 @@ class RemoveAMenuItem(
     operator fun invoke(
         eventId: UUID,
         itemId: UUID,
-    ): Either<MenuError, Unit> = events.change(EventId(eventId)) { it.removeMenuItem(MenuItemId(itemId)) }
+    ): Either<MenuError, Unit> = events.change(EventId(eventId)) { it.removeAMenuItem(MenuItemId(itemId)) }
 }

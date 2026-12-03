@@ -5,15 +5,17 @@ import arrow.core.raise.either
 import arrow.core.raise.ensureNotNull
 import com.massbath.eventcashregister.domain.error.EventLookupError
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.EventRepository
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.util.UUID
 
 @PrimaryPort
 class ShowAnEvent(
-    private val queries: EventQueryService,
+    private val events: EventRepository,
 ) {
     operator fun invoke(id: UUID): Either<EventLookupError, EventView> =
         either {
-            ensureNotNull(queries.findEvent(id)) { EventNotFound }
+            EventView.from(ensureNotNull(events.findBy(EventId(id))) { EventNotFound })
         }
 }

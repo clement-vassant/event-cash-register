@@ -282,7 +282,7 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
         val crepeId = MenuItemId.generate()
         val changedMeanwhile =
-            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addMenuItem(crepeId, crepe).getOrNull()!! }
+            ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe).getOrNull()!! }
 
         // When
         val result = AddAMenuItem(changedMeanwhile)(addLemonade(event.id))

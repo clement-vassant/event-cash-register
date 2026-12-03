@@ -4,7 +4,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { organizerApi } from '../api/organizerApi'
+import { organizerApi, type PreparedEvent } from '../api/organizerApi'
 import { parseEurosToCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { Banner } from '../ui/Banner'
@@ -84,7 +84,7 @@ export function NewEventPage() {
         volunteerAccessCode: values.volunteerAccessCode,
       })
       if (response.status === 201) {
-        navigate(`/admin/events/${(response.body as { id: string }).id}`)
+        navigate(`/admin/events/${(response.body as PreparedEvent).id}`)
         return
       }
       // The API layer has already sent the organizer to the login page.
