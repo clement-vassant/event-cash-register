@@ -96,7 +96,7 @@ function eventReads() {
 
 async function announcement(text: string) {
   const message = await within(menuRegion()).findByText(text)
-  expect(message).toHaveAttribute('role', 'status')
+  expect(message.closest('[role="status"]')).not.toBeNull()
   return message
 }
 
@@ -854,7 +854,7 @@ describe('Menu of the event page', () => {
 
       await addMenuItem(user)
 
-      expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toHaveAttribute('role', 'status')
+      expect(await screen.findByRole('status')).toHaveTextContent('Votre session a expiré, reconnectez-vous')
       expect(currentPath()).toBe('/admin/login')
       expect(storedSessionToken()).toBeUndefined()
     })

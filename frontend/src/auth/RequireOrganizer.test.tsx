@@ -94,7 +94,7 @@ describe('Admin pages', () => {
 
       await prepareEvent(user)
 
-      expect(await screen.findByText('Votre session a expiré, reconnectez-vous')).toHaveAttribute('role', 'status')
+      expect(await screen.findByRole('status')).toHaveTextContent('Votre session a expiré, reconnectez-vous')
       expect(currentPath()).toBe('/admin/login')
     })
 

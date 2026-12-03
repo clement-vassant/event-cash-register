@@ -1,9 +1,18 @@
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { MenuItemBody, MenuItemView } from '../api/organizerApi'
 import { formatCents, formatCentsForInput } from '../format/euros'
+import { Banner } from '../ui/Banner'
+import { visuallyHidden } from '../ui/visuallyHidden'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 
 export const CATEGORY_LABELS: Record<MenuItemView['category'], string> = { DRINK: 'Boissons', FOOD: 'Nourriture' }
+
+const rowSx = { p: 2, borderBottom: 1, borderColor: 'divider', '&:last-child': { borderBottom: 0 } } as const
 
 export type RowMode = 'idle' | 'revising' | 'confirmingRemoval'
 
@@ -28,7 +37,7 @@ export function MenuItemRow({
 }: Props) {
   if (mode === 'revising') {
     return (
-      <li className="menu-item menu-item--open">
+      <Box component="li" sx={rowSx}>
         <MenuItemForm
           idPrefix={`item-${item.id}`}
           ariaLabel={`Corriger ${item.name}`}
@@ -44,39 +53,49 @@ export function MenuItemRow({
           focusNameOnMount
           onSubmit={onSaveRevision}
         >
-          <button type="button" className="secondary" onClick={() => onCancel('revising')}>
+          <Button variant="outlined" onClick={() => onCancel('revising')}>
             Annuler
-          </button>
+          </Button>
         </MenuItemForm>
-      </li>
+      </Box>
     )
   }
   if (mode === 'confirmingRemoval') {
     return (
-      <li className="menu-item menu-item--removing">
+      <Box component="li" sx={(theme) => ({ ...rowSx, bgcolor: (theme.vars ?? theme).palette.m3.errorContainer })}>
         <RemovalConfirmation item={item} onCancel={() => onCancel('confirmingRemoval')} onConfirm={onConfirmRemoval} />
-      </li>
+      </Box>
     )
   }
   return (
-    <li className="menu-item">
-      <div className="menu-item-main">
-        <span className="menu-item-name">{item.name}</span>
-        <span className="menu-item-price">{formatCents(item.priceCents)}</span>
-      </div>
-      <div className="menu-item-tags">
-        <span>{CATEGORY_LABELS[item.category]}</span>
-        {item.servedInCup && <span className="tag tag--cup">Gobelet</span>}
-      </div>
-      <div className="menu-item-actions">
-        <button type="button" className="secondary" data-focus={`edit-${item.id}`} onClick={onRevise}>
-          Modifier<span className="visually-hidden"> {item.name}</span>
-        </button>
-        <button type="button" className="secondary" data-focus={`remove-${item.id}`} onClick={onAskToRemove}>
-          Retirer<span className="visually-hidden"> {item.name}</span>
-        </button>
-      </div>
-    </li>
+    <Box component="li" sx={rowSx}>
+      <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between' }}>
+        <Typography sx={{ fontWeight: 500 }}>{item.name}</Typography>
+        <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(item.priceCents)}</Typography>
+      </Stack>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
+        <Typography variant="body2" color="text.secondary">
+          {CATEGORY_LABELS[item.category]}
+        </Typography>
+        {item.servedInCup && <Chip size="small" label="Gobelet" />}
+      </Stack>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
+        <Button variant="outlined" data-focus={`edit-${item.id}`} onClick={onRevise}>
+          Modifier
+          <Box component="span" sx={visuallyHidden}>
+            {' '}
+            {item.name}
+          </Box>
+        </Button>
+        <Button variant="outlined" data-focus={`remove-${item.id}`} onClick={onAskToRemove}>
+          Retirer
+          <Box component="span" sx={visuallyHidden}>
+            {' '}
+            {item.name}
+          </Box>
+        </Button>
+      </Stack>
+    </Box>
   )
 }
 
@@ -105,21 +124,17 @@ function RemovalConfirmation({
   }
 
   return (
-    <div role="group" aria-labelledby={questionId} className="removal">
-      <p id={questionId}>Retirer « {item.name} » de la carte ?</p>
-      {serverError && (
-        <p role="alert" className="alert">
-          Impossible de joindre le serveur. Réessayez.
-        </p>
-      )}
-      <div className="form-actions">
-        <button type="button" className="danger" disabled={pending} onClick={confirm}>
+    <Stack role="group" aria-labelledby={questionId} spacing={1}>
+      <Typography id={questionId}>Retirer « {item.name} » de la carte ?</Typography>
+      {serverError && <Banner tone="error">Impossible de joindre le serveur. Réessayez.</Banner>}
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <Button variant="contained" color="error" disabled={pending} onClick={confirm}>
           {pending ? 'Retrait…' : 'Retirer'}
-        </button>
-        <button type="button" className="secondary" ref={cancelRef} onClick={onCancel}>
+        </Button>
+        <Button variant="outlined" ref={cancelRef} onClick={onCancel}>
           Annuler
-        </button>
-      </div>
-    </div>
+        </Button>
+      </Stack>
+    </Stack>
   )
 }

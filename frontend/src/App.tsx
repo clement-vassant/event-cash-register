@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireOrganizer } from './auth/RequireOrganizer'
 import { NEW_EVENT_PATH } from './auth/session'
 import { AdminLayout } from './layout/AdminLayout'
+import { AppShell } from './layout/AppShell'
 import { EventPage } from './pages/EventPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewEventPage } from './pages/NewEventPage'
@@ -12,7 +13,14 @@ export function App() {
   return (
     <Routes>
       <Route path="/" element={<Navigate to={NEW_EVENT_PATH} replace />} />
-      <Route path="/admin/login" element={<LoginPage />} />
+      <Route
+        path="/admin/login"
+        element={
+          <AppShell>
+            <LoginPage />
+          </AppShell>
+        }
+      />
       <Route
         path="/admin"
         element={
@@ -25,7 +33,14 @@ export function App() {
         <Route path="events/new" element={<NewEventPage />} />
         <Route path="events/:eventId" element={<EventPage />} />
       </Route>
-      <Route path="*" element={<NotFoundPage />} />
+      <Route
+        path="*"
+        element={
+          <AppShell>
+            <NotFoundPage />
+          </AppShell>
+        }
+      />
     </Routes>
   )
 }

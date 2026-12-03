@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { organizerSession } from './test/organizerApi'
 import { currentPath, renderAppAt } from './test/renderApp'
 import { server } from './test/server'
@@ -17,5 +17,11 @@ describe('Routes', () => {
     renderAppAt('/somewhere/else')
 
     expect(await screen.findByText('Page introuvable')).toBeInTheDocument()
+  })
+
+  it.each(['/admin/login', '/somewhere/else'])('shows the application name in the top app bar at %s', async (address) => {
+    renderAppAt(address)
+
+    expect(within(await screen.findByRole('banner')).getByText('Caisse buvette')).toBeInTheDocument()
   })
 })

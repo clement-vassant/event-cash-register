@@ -2,6 +2,7 @@ import { render } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { App } from '../App'
+import { AppThemeProvider } from '../theme/AppThemeProvider'
 
 let currentPathname = ''
 let currentSearch = ''
@@ -19,10 +20,12 @@ export function renderAppAt(address: string, state?: unknown) {
   const user = userEvent.setup()
   const [pathname, search = ''] = address.split('?')
   render(
-    <MemoryRouter initialEntries={[{ pathname, search: search === '' ? '' : `?${search}`, state }]}>
-      <App />
-      <CurrentPathSpy />
-    </MemoryRouter>,
+    <AppThemeProvider>
+      <MemoryRouter initialEntries={[{ pathname, search: search === '' ? '' : `?${search}`, state }]}>
+        <App />
+        <CurrentPathSpy />
+      </MemoryRouter>
+    </AppThemeProvider>,
   )
   return { user }
 }

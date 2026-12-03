@@ -1,11 +1,18 @@
+import Box from '@mui/material/Box'
+import Chip from '@mui/material/Chip'
+import Link from '@mui/material/Link'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link as RouterLink, useParams } from 'react-router-dom'
 import { organizerApi, type EventView } from '../api/organizerApi'
 import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
+import { Banner } from '../ui/Banner'
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
@@ -60,45 +67,56 @@ export function EventPage() {
 
   switch (loaded.kind) {
     case 'loading':
-      return <p role="status">Chargement de l'événement…</p>
+      return <Typography role="status">Chargement de l'événement…</Typography>
     case 'failed':
-      return (
-        <p role="alert" className="alert">
-          Impossible de joindre le serveur. Réessayez.
-        </p>
-      )
+      return <Banner tone="error">Impossible de joindre le serveur. Réessayez.</Banner>
     case 'notFound':
       return (
-        <>
-          <h1>Événement introuvable</h1>
-          <p>Cet événement n'existe pas ou plus. Vérifiez le lien.</p>
-          <Link to={NEW_EVENT_PATH}>Préparer un nouvel événement</Link>
-        </>
+        <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+          <Typography variant="h1">Événement introuvable</Typography>
+          <Typography>Cet événement n'existe pas ou plus. Vérifiez le lien.</Typography>
+          <Link component={RouterLink} to={NEW_EVENT_PATH}>
+            Préparer un nouvel événement
+          </Link>
+        </Stack>
       )
     case 'found': {
       const { event } = loaded
       return (
-        <>
-          <h1 ref={titleRef} tabIndex={-1}>
-            {event.name}
-          </h1>
-          <p className="badge">{STATUS_LABELS[event.status]}</p>
-          <dl className="details">
-            <div>
-              <dt>Date</dt>
-              <dd>{formatIsoDate(event.date)}</dd>
-            </div>
-            <div>
-              <dt>Fond de caisse</dt>
-              <dd>{formatCents(event.cashFloatCents)}</dd>
-            </div>
-            <div className="access-code">
-              <dt>Code d'accès bénévoles</dt>
-              <dd>{event.volunteerAccessCode}</dd>
-            </div>
-          </dl>
+        <Stack spacing={3}>
+          <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
+            <Typography variant="h1" ref={titleRef} tabIndex={-1}>
+              {event.name}
+            </Typography>
+            <Chip label={STATUS_LABELS[event.status]} color="preparation" />
+          </Stack>
+          <Paper variant="outlined" sx={{ p: 2 }}>
+            <Box
+              component="dl"
+              sx={{ m: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 3, rowGap: 1.5 }}
+            >
+              <Typography component="dt" color="text.secondary">
+                Date
+              </Typography>
+              <Typography component="dd" sx={{ m: 0 }}>
+                {formatIsoDate(event.date)}
+              </Typography>
+              <Typography component="dt" color="text.secondary">
+                Fond de caisse
+              </Typography>
+              <Typography component="dd" sx={{ m: 0 }}>
+                {formatCents(event.cashFloatCents)}
+              </Typography>
+              <Typography component="dt" color="text.secondary">
+                Code d'accès bénévoles
+              </Typography>
+              <Typography component="dd" variant="h2" sx={{ m: 0, letterSpacing: '0.2em' }}>
+                {event.volunteerAccessCode}
+              </Typography>
+            </Box>
+          </Paper>
           <MenuSection event={event} reload={reload} />
-        </>
+        </Stack>
       )
     }
   }

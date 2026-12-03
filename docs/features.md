@@ -2,6 +2,21 @@
 
 Ce que chaque utilisateur peut faire dans la caisse buvette aujourd'hui, rôle par rôle, dans l'ordre où il s'en sert. Les libellés entre guillemets sont ceux de l'écran.
 
+## Tout le monde
+
+### Choisir un thème clair ou sombre
+
+À quoi ça sert : passer l'écran en couleurs sombres, plus reposantes le soir ou dans une buvette peu éclairée, puis revenir aux couleurs claires.
+
+Comment faire : en haut de l'écran, la barre porte le nom « Caisse buvette » et, à sa droite, un bouton rond.
+
+- En thème clair, le bouton montre une lune ; un lecteur d'écran l'annonce « Activer le thème sombre ». Un appui passe l'app en thème sombre.
+- En thème sombre, le bouton montre un soleil ; un lecteur d'écran l'annonce « Activer le thème clair ». Un appui ramène le thème clair.
+
+Ce que l'app retient : le choix est mémorisé sur l'appareil. En rouvrant l'app ou en rechargeant la page sur le même téléphone ou le même ordinateur, on retrouve le thème choisi. Un autre appareil garde son propre choix.
+
+Au premier lancement, l'app s'ouvre toujours en thème clair, même si le téléphone est réglé en mode sombre.
+
 ## Organisateur
 
 L'organisateur prépare l'événement avant le jour J, depuis un ordinateur ou un téléphone. Il n'y a qu'un organisateur, avec un seul mot de passe, fixé par la personne qui installe l'app.

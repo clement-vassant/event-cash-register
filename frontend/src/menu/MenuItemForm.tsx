@@ -1,6 +1,17 @@
+import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import FormControl from '@mui/material/FormControl'
+import FormControlLabel from '@mui/material/FormControlLabel'
+import FormLabel from '@mui/material/FormLabel'
+import Radio from '@mui/material/Radio'
+import RadioGroup from '@mui/material/RadioGroup'
+import Stack from '@mui/material/Stack'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Category, MenuItemBody } from '../api/organizerApi'
 import { parseEurosToCents } from '../format/euros'
+import { Banner } from '../ui/Banner'
 import type { MenuItemField, MenuItemFieldErrors } from './menuRefusals'
 
 export type MenuItemValues = { name: string; category: Category; price: string; servedInCup: boolean }
@@ -83,89 +94,72 @@ export function MenuItemForm(props: Props) {
     }
   }
 
-  function textInputProps(field: MenuItemField) {
-    const errorId = `${idPrefix}-${field}-error`
+  function textFieldProps(field: MenuItemField, label: string) {
     return {
       id: `${idPrefix}-${field}`,
-      ref: (element: HTMLInputElement | null) => {
+      label,
+      autoComplete: 'off',
+      inputRef: (element: HTMLInputElement | null) => {
         fields.current[field] = element
       },
       value: values[field],
       onChange: (event: React.ChangeEvent<HTMLInputElement>) =>
         setValues((current) => ({ ...current, [field]: event.target.value })),
-      'aria-invalid': errors[field] !== undefined || undefined,
-      'aria-describedby': errors[field] !== undefined ? errorId : undefined,
+      error: errors[field] !== undefined,
+      helperText: errors[field],
     }
-  }
-
-  function errorOf(field: MenuItemField) {
-    return (
-      errors[field] !== undefined && (
-        <p id={`${idPrefix}-${field}-error`} className="field-error">
-          {errors[field]}
-        </p>
-      )
-    )
-  }
-
-  function categoryChoice(category: Category, label: string) {
-    return (
-      <label className="choice">
-        <input
-          type="radio"
-          name={`${idPrefix}-category`}
-          value={category}
-          checked={values.category === category}
-          onChange={() => setValues((current) => ({ ...current, category }))}
-        />
-        {label}
-      </label>
-    )
   }
 
   const labelling = 'title' in props ? { 'aria-labelledby': props.title.id } : { 'aria-label': props.ariaLabel }
 
   return (
-    <form {...labelling} className="menu-item-form" onSubmit={submit} noValidate>
-      {'title' in props && <h3 id={props.title.id}>{props.title.text}</h3>}
-      {serverError && (
-        <p role="alert" className="alert">
-          {SERVER_UNREACHABLE}
-        </p>
+    <Stack component="form" {...labelling} spacing={2} onSubmit={submit} noValidate>
+      {'title' in props && (
+        <Typography variant="subtitle1" component="h3" id={props.title.id} sx={{ fontWeight: 500 }}>
+          {props.title.text}
+        </Typography>
       )}
-      <div className="field">
-        <label htmlFor={`${idPrefix}-name`}>Nom</label>
-        <input type="text" autoComplete="off" placeholder="Limonade 25 cl" {...textInputProps('name')} />
-        {errorOf('name')}
-      </div>
-      <fieldset className="field categories">
-        <legend>Catégorie</legend>
-        {categoryChoice('DRINK', 'Boissons')}
-        {categoryChoice('FOOD', 'Nourriture')}
-      </fieldset>
-      <div className="field">
-        <label htmlFor={`${idPrefix}-price`}>Prix (€)</label>
-        <input type="text" inputMode="decimal" autoComplete="off" placeholder="2,00" {...textInputProps('price')} />
-        {errorOf('price')}
-      </div>
-      <div className="field cup">
-        <input
-          type="checkbox"
-          id={`${idPrefix}-servedInCup`}
-          checked={values.servedInCup}
+      {serverError && <Banner tone="error">{SERVER_UNREACHABLE}</Banner>}
+      <TextField placeholder="Limonade 25 cl" {...textFieldProps('name', 'Nom')} />
+      <FormControl component="fieldset">
+        <FormLabel component="legend">Catégorie</FormLabel>
+        <RadioGroup
+          row
+          name={`${idPrefix}-category`}
+          value={values.category}
           onChange={(event) => {
-            const servedInCup = event.target.checked
-            setValues((current) => ({ ...current, servedInCup }))
+            const category = event.target.value as Category
+            setValues((current) => ({ ...current, category }))
           }}
-        />
-        <label htmlFor={`${idPrefix}-servedInCup`}>Servi en gobelet</label>
-      </div>
-      <div className="form-actions">
-        <button type="submit" className="primary" disabled={pending}>
+        >
+          <FormControlLabel value="DRINK" control={<Radio />} label="Boissons" />
+          <FormControlLabel value="FOOD" control={<Radio />} label="Nourriture" />
+        </RadioGroup>
+      </FormControl>
+      <TextField
+        placeholder="2,00"
+        slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+        {...textFieldProps('price', 'Prix (€)')}
+      />
+      <FormControlLabel
+        control={
+          <Checkbox
+            id={`${idPrefix}-servedInCup`}
+            checked={values.servedInCup}
+            onChange={(event) => {
+              const servedInCup = event.target.checked
+              setValues((current) => ({ ...current, servedInCup }))
+            }}
+          />
+        }
+        label="Servi en gobelet"
+      />
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+        <Button type="submit" variant="contained" disabled={pending}>
           {pending ? pendingLabel : submitLabel}
-        </button>
+        </Button>
         {children}
-      </div>
-    </form>
+      </Stack>
+    </Stack>
   )
 }

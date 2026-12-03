@@ -1,9 +1,15 @@
+import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
+import Stack from '@mui/material/Stack'
+import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { ApiResponse } from '../api/http'
 import { organizerApi, type EventView, type MenuItemBody } from '../api/organizerApi'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
 import { MenuItemRow, type RowMode } from './MenuItemRow'
 import { refusalOf } from './menuRefusals'
+import { Banner } from '../ui/Banner'
+import { visuallyHidden } from '../ui/visuallyHidden'
 
 export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'failed' } | { kind: 'handled' }
 
@@ -139,22 +145,19 @@ export function MenuSection({ event, reload }: Props) {
   }
 
   return (
-    <section ref={sectionRef} aria-labelledby="menu-title" className="menu">
-      <h2 id="menu-title" tabIndex={-1}>
+    <Stack component="section" ref={sectionRef} aria-labelledby="menu-title" spacing={2}>
+      <Typography variant="h2" id="menu-title" tabIndex={-1}>
         Carte
-      </h2>
-      {regionAlert !== null && (
-        <p role="alert" className="alert">
-          {regionAlert}
-        </p>
-      )}
-      <p role="status" className={announcement === '' ? 'visually-hidden' : 'notice'}>
-        {announcement}
-      </p>
+      </Typography>
+      {regionAlert !== null && <Banner tone="error">{regionAlert}</Banner>}
+      {/* Always rendered, so that screen readers already watch the live region when an announcement arrives. */}
+      <Box sx={announcement === '' ? visuallyHidden : undefined}>
+        <Banner tone="success">{announcement}</Banner>
+      </Box>
       {event.menu.length === 0 ? (
-        <p>Aucun article sur la carte pour l'instant.</p>
+        <Typography color="text.secondary">Aucun article sur la carte pour l'instant.</Typography>
       ) : (
-        <ul aria-label="Articles de la carte" className="menu-items">
+        <Paper variant="outlined" component="ul" aria-label="Articles de la carte" sx={{ m: 0, p: 0, listStyle: 'none' }}>
           {event.menu.map((item) => (
             <MenuItemRow
               key={item.id}
@@ -167,17 +170,19 @@ export function MenuSection({ event, reload }: Props) {
               onConfirmRemoval={() => remove(item.id, item.name)}
             />
           ))}
-        </ul>
+        </Paper>
       )}
-      <MenuItemForm
-        idPrefix="new-item"
-        title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
-        initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
-        submitLabel="Ajouter à la carte"
-        pendingLabel="Ajout…"
-        afterSave="clearNameAndPrice"
-        onSubmit={add}
-      />
-    </section>
+      <Paper variant="outlined" sx={{ p: 2 }}>
+        <MenuItemForm
+          idPrefix="new-item"
+          title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
+          initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
+          submitLabel="Ajouter à la carte"
+          pendingLabel="Ajout…"
+          afterSave="clearNameAndPrice"
+          onSubmit={add}
+        />
+      </Paper>
+    </Stack>
   )
 }
