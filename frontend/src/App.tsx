@@ -1,7 +1,9 @@
+import { AppShell } from './layout/AppShell'
+
 export function App() {
   return (
-    <main>
+    <AppShell>
       <h1>Caisse buvette</h1>
-    </main>
+    </AppShell>
   )
 }
