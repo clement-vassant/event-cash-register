@@ -30,7 +30,8 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 Pour chaque concept que le use case touche :
 - **Agrégats** : la frontière suit un invariant réel ; une transaction = un agrégat ; états modélisés par types (sealed interface) plutôt que par booléens ; pas de `copy()` public qui contourne un état figé.
 - **Value objects** : immuables, auto-validés (`create()` renvoie un `Either`, `hydrate()` pour la relecture), extraits dès qu'une règle porte sur une valeur (montant, quantité, code d'accès, date).
-- **Use cases** : ils orchestrent (charger, appeler le domaine, sauvegarder) sans porter de règle ; nom `VerbArticleNoun` ; lectures via QueryService → `*View`.
+- **Use cases** : ils orchestrent (charger, appeler le domaine, sauvegarder) sans porter de règle ; nom `VerbArticleNoun` ; lectures via QueryService → `*View`, sauf une vue qui porte des actions (elle part de l'agrégat).
+- **Actions disponibles** (`docs/api-conventions.md`) : chaque nouvelle écriture a son action dans l'enum de sa racine (`EventAction`), au nom mécaniquement dérivé du use case ; `availableActions` et la méthode d'écriture de l'agrégat partagent la même règle (type de l'état, ou prédicat nommé du domaine), jamais deux règles qui peuvent diverger ; chaque refus a son nom métier ; aucune action prévue d'avance.
 - **Erreurs** : chaque refus métier a son cas nommé ; pas d'exception pour un cas attendu.
 - **Langage** : chaque nom Kotlin correspond au glossaire ; l'implicite devient explicite.
 - **Annotations jMolecules** adaptées (`@AggregateRoot`, `@ValueObject`, `@Entity`, `@Repository`…).
