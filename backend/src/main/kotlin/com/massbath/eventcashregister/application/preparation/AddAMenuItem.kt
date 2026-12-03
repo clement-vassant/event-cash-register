@@ -35,7 +35,6 @@ class AddAMenuItem(
                     .flatMap { it.addAMenuItem(id, item) }
                     .flatMap(events::save)
                     .mapLeft(::nonEmptyListOf)
-            }
-            .map { id }
+            }.map { id }
     }
 }
