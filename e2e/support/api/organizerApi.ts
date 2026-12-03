@@ -12,7 +12,6 @@ export type MenuItemToAdd = {
   name: string;
   category: 'DRINK' | 'FOOD';
   priceCents: number;
-  servedInCup: boolean;
 };
 
 type OrganizerSession = { token: string; expiresAt: string };

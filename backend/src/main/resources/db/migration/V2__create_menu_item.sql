@@ -9,8 +9,7 @@ CREATE TABLE menu_item (
     position INT NOT NULL,
     name VARCHAR(40) NOT NULL,
     category VARCHAR(10) NOT NULL CHECK (category IN ('DRINK', 'FOOD')),
-    price_cents BIGINT NOT NULL CHECK (price_cents > 0),
-    served_in_cup BOOLEAN NOT NULL
+    price_cents BIGINT NOT NULL CHECK (price_cents > 0)
 );
 
 -- [jooq ignore start]

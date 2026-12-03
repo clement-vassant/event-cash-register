@@ -46,7 +46,7 @@ class ReviseAMenuItemTest {
     @Test
     fun `should revise an item while in preparation`() {
         // Given
-        val typo = menuItem("Lemonade 25cl", Category.DRINK, priceCents = 200, servedInCup = true)
+        val typo = menuItem("Lemonade 25cl", Category.DRINK, priceCents = 200)
         val event = givenAnEventInPreparation(menuOf(lemonadeId to typo))
 
         // When
@@ -61,15 +61,14 @@ class ReviseAMenuItemTest {
             .named("Lemonade 25 cl")
             .inCategory(Category.DRINK)
             .pricedAtCents(250)
-            .servedInCup()
     }
 
     @Test
-    fun `should revise the category and the cup of an item`() {
+    fun `should revise the category of an item`() {
         val event = givenAnEventInPreparation(menuOf(crepeId to crepe))
 
         reviseAMenuItem(
-            reviseIntoLemonade(event.id, crepeId, name = "Crêpe", category = Category.DRINK, priceCents = 300, servedInCup = true),
+            reviseIntoLemonade(event.id, crepeId, name = "Crêpe", category = Category.DRINK, priceCents = 300),
         ).shouldBeRight()
 
         assertThat(events)
@@ -78,7 +77,6 @@ class ReviseAMenuItemTest {
             .named("Crêpe")
             .inCategory(Category.DRINK)
             .pricedAtCents(300)
-            .servedInCup()
     }
 
     @Test

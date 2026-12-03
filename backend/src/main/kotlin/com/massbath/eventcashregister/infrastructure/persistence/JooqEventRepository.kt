@@ -110,7 +110,6 @@ class JooqEventRepository(
                 this.name = item.name.value
                 this.category = item.category.name
                 this.priceCents = item.price.amount.cents
-                this.servedInCup = item.servedInCup
             }
         }
 
@@ -133,6 +132,5 @@ class JooqEventRepository(
             name = MenuItemName.hydrate(name!!),
             category = Category.valueOf(category!!),
             price = Price.hydrate(Money.ofCents(priceCents!!)),
-            servedInCup = servedInCup!!,
         )
 }

@@ -183,7 +183,7 @@ class EventIntegrationTest : IntegrationTest() {
             val organizer = logInAsOrganizer()
             val self = prepareAnEvent(villageFair, organizer).body().link("self")
             val addAMenuItem = follow(self, organizer).body().link("addAMenuItem")
-            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}"""
+            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
             val itemId = follow(addAMenuItem, organizer, lemonade).body().get("id").asString()
 
             // When / Then
@@ -198,7 +198,6 @@ class EventIntegrationTest : IntegrationTest() {
                             "name": "Lemonade 25 cl",
                             "category": "DRINK",
                             "priceCents": 200,
-                            "servedInCup": true,
                             "_links": {
                               "reviseAMenuItem": { "href": "${self.href}/menu/items/$itemId", "method": "PUT" },
                               "removeAMenuItem": { "href": "${self.href}/menu/items/$itemId", "method": "DELETE" }
@@ -209,7 +208,7 @@ class EventIntegrationTest : IntegrationTest() {
                         JsonCompareMode.LENIENT,
                     )
                 }
-                jsonPath("$.menu[0].length()") { value(6) }
+                jsonPath("$.menu[0].length()") { value(5) }
                 jsonPath("$.menu[0]._links.length()") { value(2) }
             }
         }

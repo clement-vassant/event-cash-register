@@ -19,7 +19,6 @@ data class AddAMenuItemRequest(
     val name: String,
     val category: Category,
     val priceCents: Long,
-    val servedInCup: Boolean,
 )
 
 @PrimaryPort
@@ -29,7 +28,7 @@ class AddAMenuItem(
     operator fun invoke(request: AddAMenuItemRequest): Either<NonEmptyList<MenuError>, MenuItemId> {
         val id = MenuItemId.generate()
         return MenuItem
-            .create(request.name, request.category, Money.ofCents(request.priceCents), request.servedInCup)
+            .create(request.name, request.category, Money.ofCents(request.priceCents))
             .flatMap { item -> events.change(EventId(request.eventId)) { it.addAMenuItem(id, item) }.mapLeft(::nonEmptyListOf) }
             .map { id }
     }

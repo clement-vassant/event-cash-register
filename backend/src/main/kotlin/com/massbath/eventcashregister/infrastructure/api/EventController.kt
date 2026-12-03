@@ -59,7 +59,6 @@ data class MenuItemResponse(
     val name: String,
     val category: String,
     val priceCents: Long,
-    val servedInCup: Boolean,
     @get:JsonProperty("_links") val links: Links,
 )
 
@@ -109,7 +108,6 @@ class EventController(
             name = name,
             category = category,
             priceCents = priceCents,
-            servedInCup = servedInCup,
             links = links(self = null, actions) { it.link(eventId, itemId = id) },
         )
 

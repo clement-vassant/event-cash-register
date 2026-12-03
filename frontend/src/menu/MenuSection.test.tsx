@@ -64,28 +64,24 @@ const lemonade = menuItem({
   name: 'Lemonade 25 cl',
   category: 'DRINK',
   priceCents: 200,
-  servedInCup: true,
 })
 const cola = menuItem({
   id: COLA_ID,
   name: 'Cola 33 cl',
   category: 'DRINK',
   priceCents: 250,
-  servedInCup: true,
 })
 const pancake = menuItem({
   id: PANCAKE_ID,
   name: 'Pancake',
   category: 'FOOD',
   priceCents: 300,
-  servedInCup: false,
 })
 const coffee = menuItem({
   id: COFFEE_ID,
   name: 'Coffee',
   category: 'DRINK',
   priceCents: 150,
-  servedInCup: false,
 })
 
 function villageFairWith(menu: EventView['menu']): EventView {
@@ -129,15 +125,12 @@ describe('Menu of the event page', () => {
       expect(first).toHaveTextContent('Pancake')
       expect(first).toHaveTextContent('Nourriture')
       expect(first).toHaveTextContent(/3,00\s€/)
-      expect(first).not.toHaveTextContent('Gobelet')
       expect(second).toHaveTextContent('Coffee')
       expect(second).toHaveTextContent('Boissons')
       expect(second).toHaveTextContent(/1,50\s€/)
-      expect(second).not.toHaveTextContent('Gobelet')
       expect(third).toHaveTextContent('Lemonade 25 cl')
       expect(third).toHaveTextContent('Boissons')
       expect(third).toHaveTextContent(/2,00\s€/)
-      expect(third).toHaveTextContent('Gobelet')
     })
 
     it('offers to revise or remove each item while the event is in preparation', async () => {
@@ -196,7 +189,7 @@ describe('Menu of the event page', () => {
   })
 
   describe('adding an item', () => {
-    it('starts with Boissons chosen and the cup unchecked', async () => {
+    it('starts with Boissons chosen', async () => {
       server.use(...eventWithMenu(villageFair))
       renderAppAt(eventPage)
 
@@ -206,7 +199,6 @@ describe('Menu of the event page', () => {
       expect(fields.drink).toBeChecked()
       expect(fields.food).not.toBeChecked()
       expect(fields.price).toHaveValue('')
-      expect(fields.servedInCup).not.toBeChecked()
     })
 
     it('adds the item through the addAMenuItem link of the event', async () => {
@@ -227,7 +219,6 @@ describe('Menu of the event page', () => {
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         price: '2,50',
-        servedInCup: true,
       })
 
       await announcement('« Lemonade 25 cl » ajouté à la carte.')
@@ -235,7 +226,6 @@ describe('Menu of the event page', () => {
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 250,
-        servedInCup: true,
       })
     })
 
@@ -246,7 +236,6 @@ describe('Menu of the event page', () => {
       await addMenuItem(user, {
         name: 'Lemonade 25 cl',
         price: '2,50',
-        servedInCup: true,
       })
 
       await announcement('« Lemonade 25 cl » ajouté à la carte.')
@@ -254,7 +243,6 @@ describe('Menu of the event page', () => {
       expect(menuItems()).toHaveLength(1)
       expect(row).toHaveTextContent('Lemonade 25 cl')
       expect(row).toHaveTextContent(/2,50\s€/)
-      expect(row).toHaveTextContent('Gobelet')
       expect(within(menuRegion()).queryByText(EMPTY_MENU)).not.toBeInTheDocument()
     })
 
@@ -304,7 +292,6 @@ describe('Menu of the event page', () => {
         name: 'Pancake',
         category: 'FOOD',
         price: '3',
-        servedInCup: false,
       })
 
       await announcement('« Pancake » ajouté à la carte.')
@@ -312,12 +299,11 @@ describe('Menu of the event page', () => {
         name: 'Pancake',
         category: 'FOOD',
         priceCents: 300,
-        servedInCup: false,
       })
       expect(menuItems()[0]).toHaveTextContent('Nourriture')
     })
 
-    it('keeps the category and cup choice for the next item and clears the name and price', async () => {
+    it('keeps the category for the next item and clears the name and price', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
@@ -325,7 +311,6 @@ describe('Menu of the event page', () => {
         name: 'Hot dog',
         category: 'FOOD',
         price: '3,50',
-        servedInCup: true,
       })
 
       await announcement('« Hot dog » ajouté à la carte.')
@@ -333,7 +318,6 @@ describe('Menu of the event page', () => {
       expect(fields.name).toHaveValue('')
       expect(fields.price).toHaveValue('')
       expect(fields.food).toBeChecked()
-      expect(fields.servedInCup).toBeChecked()
     })
 
     it('puts the focus back on the name to type the next item', async () => {
@@ -493,7 +477,6 @@ describe('Menu of the event page', () => {
         name: 'Pancake',
         category: 'FOOD',
         price: '3,00',
-        servedInCup: false,
       })
 
       await within(addItemForm()).findByRole('alert')
@@ -501,7 +484,6 @@ describe('Menu of the event page', () => {
       expect(fields.name).toHaveValue('Pancake')
       expect(fields.food).toBeChecked()
       expect(fields.price).toHaveValue('3,00')
-      expect(fields.servedInCup).not.toBeChecked()
     })
 
     it('leaves every check to the API: the browser never blocks the submission', async () => {
@@ -525,7 +507,6 @@ describe('Menu of the event page', () => {
       id: LEMONADE_ID,
       name: 'Lemonade 25cl',
       priceCents: 200,
-      servedInCup: true,
     })
 
     it('opens the revision in the row, filled with the item', async () => {
@@ -543,7 +524,6 @@ describe('Menu of the event page', () => {
       expect(fields.name).toHaveValue('Lemonade 25cl')
       expect(fields.drink).toBeChecked()
       expect(fields.price).toHaveValue('2,00')
-      expect(fields.servedInCup).toBeChecked()
     })
 
     it('puts the focus on the name when the revision opens', async () => {
@@ -569,7 +549,6 @@ describe('Menu of the event page', () => {
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 250,
-        servedInCup: true,
       })
     })
 

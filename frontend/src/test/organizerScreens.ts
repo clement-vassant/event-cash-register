@@ -82,7 +82,6 @@ export function descriptionListPairs() {
 export const MENU_ITEM_FIELDS = {
   name: 'Nom',
   price: 'Prix (€)',
-  servedInCup: 'Servi en gobelet',
 } as const
 
 export const CATEGORY_LABELS = { DRINK: 'Boissons', FOOD: 'Nourriture' } as const
@@ -127,7 +126,6 @@ export function menuItemFields(form: HTMLElement) {
     drink: inForm.getByRole('radio', { name: CATEGORY_LABELS.DRINK }),
     food: inForm.getByRole('radio', { name: CATEGORY_LABELS.FOOD }),
     price: inForm.getByRole('textbox', { name: MENU_ITEM_FIELDS.price }),
-    servedInCup: inForm.getByRole('checkbox', { name: MENU_ITEM_FIELDS.servedInCup }),
   }
 }
 
@@ -147,7 +145,6 @@ export type MenuItemInput = {
   name: string
   category: 'DRINK' | 'FOOD'
   price: string
-  servedInCup: boolean
 }
 
 // Only the given fields are touched: the others keep what the form shows (its defaults, or the item being revised).
@@ -164,16 +161,12 @@ export async function fillMenuItemForm(user: UserEvent, form: HTMLElement, input
     await user.clear(fields.price)
     if (input.price !== '') await user.type(fields.price, input.price)
   }
-  if (input.servedInCup !== undefined && (fields.servedInCup as HTMLInputElement).checked !== input.servedInCup) {
-    await user.click(fields.servedInCup)
-  }
 }
 
 export const lemonadeInput: MenuItemInput = {
   name: 'Lemonade 25 cl',
   category: 'DRINK',
   price: '2,50',
-  servedInCup: true,
 }
 
 export async function addMenuItem(user: UserEvent, input: Partial<MenuItemInput> = {}) {

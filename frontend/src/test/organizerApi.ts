@@ -134,7 +134,6 @@ export type MenuItemView = {
   name: string
   category: Category
   priceCents: number
-  servedInCup: boolean
 }
 
 export type EventView = {
@@ -237,7 +236,6 @@ export function menuItem(overrides: Partial<MenuItemView> = {}): MenuItemView {
     name: 'Lemonade 25 cl',
     category: 'DRINK',
     priceCents: 200,
-    servedInCup: true,
     ...overrides,
   }
 }
@@ -251,7 +249,7 @@ export type MenuErrorCode =
   | 'MENU_ITEM_NAME_ALREADY_TAKEN'
   | 'EVENT_CHANGED_MEANWHILE'
 
-type MenuItemBody = { name: string; category: Category; priceCents: number; servedInCup: boolean }
+type MenuItemBody = { name: string; category: Category; priceCents: number }
 
 // Stateful fake of the event and its menu: each write changes what the next GET returns, as the back does.
 // It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.

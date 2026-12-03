@@ -47,7 +47,7 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
 
         // When
-        val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200, servedInCup = true)).shouldBeRight()
+        val itemId = addAMenuItem(addLemonade(event.id, "Lemonade 25 cl", Category.DRINK, 200)).shouldBeRight()
 
         // Then
         assertThat(events)
@@ -57,7 +57,6 @@ class AddAMenuItemTest {
             .named("Lemonade 25 cl")
             .inCategory(Category.DRINK)
             .pricedAtCents(200)
-            .servedInCup()
     }
 
     @Test
@@ -65,7 +64,7 @@ class AddAMenuItemTest {
         val event = givenAnEventInPreparation()
 
         val lemonadeId = addAMenuItem(addLemonade(event.id)).shouldBeRight()
-        val crepeId = addAMenuItem(addLemonade(event.id, "Crêpe", Category.FOOD, 300, servedInCup = false)).shouldBeRight()
+        val crepeId = addAMenuItem(addLemonade(event.id, "Crêpe", Category.FOOD, 300)).shouldBeRight()
 
         assertThat(lemonadeId).isNotEqualTo(crepeId)
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))

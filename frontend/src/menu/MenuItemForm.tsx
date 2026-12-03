@@ -1,5 +1,4 @@
 import Button from '@mui/material/Button'
-import Checkbox from '@mui/material/Checkbox'
 import FormControl from '@mui/material/FormControl'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import FormLabel from '@mui/material/FormLabel'
@@ -14,7 +13,7 @@ import { parseEurosToCents } from '../format/euros'
 import { Banner } from '../ui/Banner'
 import type { MenuItemField, MenuItemFieldErrors } from './menuRefusals'
 
-export type MenuItemValues = { name: string; category: Category; price: string; servedInCup: boolean }
+export type MenuItemValues = { name: string; category: Category; price: string }
 
 // What became of a submission, as the caller tells it back to the form.
 export type SubmitOutcome =
@@ -31,7 +30,7 @@ type Props = {
   initialValues: MenuItemValues
   submitLabel: string
   pendingLabel: string
-  // Adding keeps the category and cup for the next item; a revision closes instead.
+  // Adding keeps the category for the next item; a revision closes instead.
   afterSave: 'clearNameAndPrice' | 'nothing'
   focusNameOnMount?: boolean
   onSubmit: (item: MenuItemBody) => Promise<SubmitOutcome>
@@ -73,7 +72,6 @@ export function MenuItemForm(props: Props) {
       name: values.name,
       category: values.category,
       priceCents,
-      servedInCup: values.servedInCup,
     })
     setPending(false)
     switch (outcome.kind) {
@@ -140,19 +138,6 @@ export function MenuItemForm(props: Props) {
         placeholder="2,00"
         slotProps={{ htmlInput: { inputMode: 'decimal' } }}
         {...textFieldProps('price', 'Prix (€)')}
-      />
-      <FormControlLabel
-        control={
-          <Checkbox
-            id={`${idPrefix}-servedInCup`}
-            checked={values.servedInCup}
-            onChange={(event) => {
-              const servedInCup = event.target.checked
-              setValues((current) => ({ ...current, servedInCup }))
-            }}
-          />
-        }
-        label="Servi en gobelet"
       />
       <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
         <Button type="submit" variant="contained" disabled={pending}>

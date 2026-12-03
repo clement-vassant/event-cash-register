@@ -112,10 +112,6 @@ class MenuItemAssert(
 
     fun pricedAtCents(cents: Long): MenuItemAssert = check("price", actual.price.amount.cents, cents)
 
-    fun servedInCup(): MenuItemAssert = check("served in cup", actual.servedInCup, true)
-
-    fun notServedInCup(): MenuItemAssert = check("served in cup", actual.servedInCup, false)
-
     private fun <T> check(
         property: String,
         actualValue: T,
@@ -198,10 +194,6 @@ class MenuItemViewAssert(
     fun inCategory(category: String): MenuItemViewAssert = check("category", actual.category, category)
 
     fun pricedAtCents(cents: Long): MenuItemViewAssert = check("price", actual.priceCents, cents)
-
-    fun servedInCup(): MenuItemViewAssert = check("served in cup", actual.servedInCup, true)
-
-    fun notServedInCup(): MenuItemViewAssert = check("served in cup", actual.servedInCup, false)
 
     fun offersOnly(vararg actions: EventAction): MenuItemViewAssert = check("available actions", actual.actions, actions.toSet())
 

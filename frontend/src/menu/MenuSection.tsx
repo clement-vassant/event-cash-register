@@ -191,7 +191,7 @@ export function MenuSection({ event, reload }: Props) {
           <MenuItemForm
             idPrefix="new-item"
             title={{ id: 'add-menu-item-title', text: 'Ajouter un article' }}
-            initialValues={{ name: '', category: 'DRINK', price: '', servedInCup: false }}
+            initialValues={{ name: '', category: 'DRINK', price: '' }}
             submitLabel="Ajouter à la carte"
             pendingLabel="Ajout…"
             afterSave="clearNameAndPrice"

@@ -7,7 +7,6 @@ export type MenuItemForm = {
   category: MenuCategory;
   /** As the organizer types it, in euros: `2,00`. */
   price: string;
-  servedInCup: boolean;
 };
 
 export type MenuItemField = 'name' | 'price';
@@ -43,13 +42,11 @@ export class MenuSection {
     await expect(this.region().getByRole('status')).toHaveText(message);
   }
 
-  async expectItem(item: { name: string; category: MenuCategory; price: string; servedInCup: boolean }): Promise<void> {
+  async expectItem(item: { name: string; category: MenuCategory; price: string }): Promise<void> {
     const row = this.item(item.name);
     await expect(row).toBeVisible();
     await expect(row.getByText(item.price, { exact: true })).toBeVisible();
     await expect(row.getByText(item.category, { exact: true })).toBeVisible();
-    const cup = row.getByText('Gobelet', { exact: true });
-    await (item.servedInCup ? expect(cup).toBeVisible() : expect(cup).toHaveCount(0));
   }
 
   /** The menu lists exactly these items, in this order. */
@@ -94,7 +91,6 @@ export class MenuSection {
     await this.field(form, 'name').fill(item.name);
     await form.getByRole('radio', { name: item.category, exact: true }).check();
     await this.field(form, 'price').fill(item.price);
-    await form.getByRole('checkbox', { name: 'Servi en gobelet' }).setChecked(item.servedInCup);
   }
 
   private field(form: Locator, field: MenuItemField): Locator {

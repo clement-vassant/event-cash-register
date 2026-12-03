@@ -98,7 +98,7 @@ interface EventRepositoryContract {
 
     @Test
     fun `should reload an item name of 40 characters outside the ASCII range`() {
-        val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to menuItem("🍺".repeat(40), Category.DRINK, 350, true)))
+        val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to menuItem("🍺".repeat(40), Category.DRINK, 350)))
 
         events.save(event)
 
@@ -116,7 +116,7 @@ interface EventRepositoryContract {
         val revised =
             villageFairInPreparation(
                 id = event.id,
-                menu = menuOf(coffeeId to coffee, lemonadeId to menuItem("Lemonade 33 cl", Category.DRINK, 300, false), crepeId to crepe),
+                menu = menuOf(coffeeId to coffee, lemonadeId to menuItem("Lemonade 33 cl", Category.DRINK, 300), crepeId to crepe),
                 version = 1,
             )
 

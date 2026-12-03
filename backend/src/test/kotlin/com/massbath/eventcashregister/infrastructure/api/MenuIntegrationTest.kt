@@ -23,8 +23,7 @@ class MenuIntegrationTest : IntegrationTest() {
         name: String = "Lemonade 25 cl",
         category: String = "DRINK",
         priceCents: Long = 200,
-        servedInCup: Boolean = true,
-    ) = """{"name": "$name", "category": "$category", "priceCents": $priceCents, "servedInCup": $servedInCup}"""
+    ) = """{"name": "$name", "category": "$category", "priceCents": $priceCents}"""
 
     private fun idOf(response: ResultActionsDsl): String = response.body().get("id").asString()
 
@@ -194,7 +193,7 @@ class MenuIntegrationTest : IntegrationTest() {
             val event = givenAnEventInPreparation(organizer)
 
             // When
-            val itemId = givenAnItem(event, organizer, item("Lemonade 25 cl", "DRINK", 200, servedInCup = true))
+            val itemId = givenAnItem(event, organizer, item("Lemonade 25 cl", "DRINK", 200))
 
             // Then
             showTheEvent(event, organizer).andExpect {
@@ -203,7 +202,7 @@ class MenuIntegrationTest : IntegrationTest() {
                     json(
                         """
                         {"menu": [
-                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}
+                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}
                         ]}
                         """,
                         JsonCompareMode.LENIENT,
@@ -308,7 +307,7 @@ class MenuIntegrationTest : IntegrationTest() {
                     json(
                         """
                         {"menu": [
-                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 250, "servedInCup": true}
+                          {"id": "$itemId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 250}
                         ]}
                         """,
                         JsonCompareMode.LENIENT,
@@ -440,9 +439,9 @@ class MenuIntegrationTest : IntegrationTest() {
             // Given
             val organizer = logInAsOrganizer()
             val event = givenAnEventInPreparation(organizer)
-            val crepeId = givenAnItem(event, organizer, item("Crêpe", "FOOD", 300, servedInCup = false))
-            val coffeeId = givenAnItem(event, organizer, item("Coffee", "DRINK", 150, servedInCup = false))
-            val lemonadeId = givenAnItem(event, organizer, item("Lemonade 25 cl", "DRINK", 200, servedInCup = true))
+            val crepeId = givenAnItem(event, organizer, item("Crêpe", "FOOD", 300))
+            val coffeeId = givenAnItem(event, organizer, item("Coffee", "DRINK", 150))
+            val lemonadeId = givenAnItem(event, organizer, item("Lemonade 25 cl", "DRINK", 200))
 
             // When / Then
             showTheEvent(event, organizer).andExpect {

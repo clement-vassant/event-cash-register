@@ -47,7 +47,7 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
- "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true,
+ "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200,
            "_links": {"reviseAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "PUT"},
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
@@ -85,7 +85,7 @@ Le front atteint ces routes par les liens `addAMenuItem`, `reviseAMenuItem` et `
 ### `POST /api/events/{eventId}/menu/items` : ajouter un article
 
 ```json
-{"name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "servedInCup": true}
+{"name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200}
 ```
 
 - 201 `{"id": "<uuid>"}`, sans `_links`, avec l'en-tête `Location: /api/events/<eventId>/menu/items/<uuid>`. L'article se place à la fin de la carte.

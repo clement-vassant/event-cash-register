@@ -8,7 +8,7 @@ import { and, given, test, then, when } from '../support/evidence';
  * here, one journey per criterion, through the real stack.
  */
 test.describe('ComposeTheMenu', () => {
-  const lemonade = { name: 'Lemonade 25 cl', category: 'Boissons', price: '2,00', servedInCup: true } as const;
+  const lemonade = { name: 'Lemonade 25 cl', category: 'Boissons', price: '2,00' } as const;
 
   async function anEventInPreparation(organizer: Organizer): Promise<string> {
     await organizer.isLoggedIn();
@@ -29,11 +29,11 @@ test.describe('ComposeTheMenu', () => {
       await organizer.seesAnEmptyMenu();
     });
 
-    await when('the organizer adds « Lemonade 25 cl », Boissons, 2,00 €, served in a cup', async () => {
+    await when('the organizer adds « Lemonade 25 cl », Boissons, 2,00 €', async () => {
       await organizer.addsAnItemToTheMenu(lemonade);
     });
 
-    await then(page, 'the item appears in Boissons, at 2,00 €, with the cup tag', async () => {
+    await then(page, 'the item appears in Boissons, at 2,00 €', async () => {
       await organizer.seesTheMenu(['Lemonade 25 cl']);
       await organizer.seesTheMenuItem({ ...lemonade, price: '2,00 €' });
     });
@@ -48,14 +48,13 @@ test.describe('ComposeTheMenu', () => {
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 200,
-        servedInCup: true,
       });
       await organizer.opensTheEventPage(eventId);
       await organizer.seesTheMenu(['Lemonade 25 cl']);
     });
 
     await when('they add an item at 0,00 €', async () => {
-      await organizer.triesToAddAnItemToTheMenu({ name: 'Water 50 cl', category: 'Boissons', price: '0,00', servedInCup: false });
+      await organizer.triesToAddAnItemToTheMenu({ name: 'Water 50 cl', category: 'Boissons', price: '0,00' });
     });
 
     await then(page, 'the price is refused with its message, and the menu is unchanged', async () => {
@@ -88,13 +87,11 @@ test.describe('ComposeTheMenu', () => {
         name: 'Cafe creme',
         category: 'DRINK',
         priceCents: 200,
-        servedInCup: false,
       });
       await organizer.hasAddedAnItemToTheMenu(eventId, {
         name: 'Lemonade 25 cl',
         category: 'DRINK',
         priceCents: 200,
-        servedInCup: true,
       });
       await organizer.opensTheEventPage(eventId);
       await organizer.seesTheMenu(['Cafe creme', 'Lemonade 25 cl']);
@@ -105,21 +102,19 @@ test.describe('ComposeTheMenu', () => {
         name: 'Café crème',
         category: 'Boissons',
         price: '2,50',
-        servedInCup: false,
       });
       await organizer.addsAnItemToTheMenu({
         name: 'Crêpe sucre/beurre',
         category: 'Nourriture',
         price: '3,00',
-        servedInCup: false,
       });
       await organizer.removesAMenuItem('Lemonade 25 cl');
     });
 
     await then(page, 'the menu shows these names as typed, accents and « / » kept, and no longer the lemonade', async () => {
       await organizer.seesTheMenu(['Café crème', 'Crêpe sucre/beurre']);
-      await organizer.seesTheMenuItem({ name: 'Café crème', category: 'Boissons', price: '2,50 €', servedInCup: false });
-      await organizer.seesTheMenuItem({ name: 'Crêpe sucre/beurre', category: 'Nourriture', price: '3,00 €', servedInCup: false });
+      await organizer.seesTheMenuItem({ name: 'Café crème', category: 'Boissons', price: '2,50 €' });
+      await organizer.seesTheMenuItem({ name: 'Crêpe sucre/beurre', category: 'Nourriture', price: '3,00 €' });
       await organizer.noLongerSeesTheMenuItem('Lemonade 25 cl');
     });
 
@@ -129,8 +124,8 @@ test.describe('ComposeTheMenu', () => {
 
     await then(page, 'the menu is the same: the changes are stored', async () => {
       await organizer.seesTheMenu(['Café crème', 'Crêpe sucre/beurre']);
-      await organizer.seesTheMenuItem({ name: 'Café crème', category: 'Boissons', price: '2,50 €', servedInCup: false });
-      await organizer.seesTheMenuItem({ name: 'Crêpe sucre/beurre', category: 'Nourriture', price: '3,00 €', servedInCup: false });
+      await organizer.seesTheMenuItem({ name: 'Café crème', category: 'Boissons', price: '2,50 €' });
+      await organizer.seesTheMenuItem({ name: 'Crêpe sucre/beurre', category: 'Nourriture', price: '3,00 €' });
       await organizer.noLongerSeesTheMenuItem('Lemonade 25 cl');
     });
   });

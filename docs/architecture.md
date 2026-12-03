@@ -42,7 +42,7 @@ Le port secondaire `EventRepository` (`@SecondaryPort`, aussi `@Repository`) vit
 | Table | Colonnes |
 |---|---|
 | `event` | `id` (UUID), `name` (80 caractères), `date`, `cash_float_cents` (≥ 0), `volunteer_access_code` (en clair, 6 caractères au plus), `status` (`IN_PREPARATION`), `version` (verrouillage optimiste) |
-| `menu_item` | `id` (UUID), `event_id` (vers `event`), `position` (ordre d'ajout), `name` (40 caractères), `category` (`DRINK` ou `FOOD`), `price_cents` (> 0), `served_in_cup` ; index unique `menu_item_event_name_key` sur `(event_id, lower(name))` |
+| `menu_item` | `id` (UUID), `event_id` (vers `event`), `position` (ordre d'ajout), `name` (40 caractères), `category` (`DRINK` ou `FOOD`), `price_cents` (> 0) ; index unique `menu_item_event_name_key` sur `(event_id, lower(name))` |
 
 ## Front (`frontend/src`)
 

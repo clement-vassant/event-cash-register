@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
@@ -47,7 +46,6 @@ export function MenuItemRow({
             name: item.name,
             category: item.category,
             price: formatCentsForInput(item.priceCents),
-            servedInCup: item.servedInCup,
           }}
           submitLabel="Enregistrer"
           pendingLabel="Enregistrement…"
@@ -75,12 +73,9 @@ export function MenuItemRow({
         <Typography sx={{ fontWeight: 500 }}>{item.name}</Typography>
         <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatCents(item.priceCents)}</Typography>
       </Stack>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 0.5, flexWrap: 'wrap', alignItems: 'center' }}>
-        <Typography variant="body2" color="text.secondary">
-          {CATEGORY_LABELS[item.category]}
-        </Typography>
-        {item.servedInCup && <Chip size="small" label="Gobelet" />}
-      </Stack>
+      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+        {CATEGORY_LABELS[item.category]}
+      </Typography>
       <Stack direction="row" spacing={1} useFlexGap sx={{ mt: 1, flexWrap: 'wrap' }}>
         <LinkButton
           variant="outlined"

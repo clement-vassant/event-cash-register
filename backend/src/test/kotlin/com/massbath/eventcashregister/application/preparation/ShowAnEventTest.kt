@@ -58,8 +58,6 @@ class ShowAnEventTest {
             .named("Crêpe")
             .inCategory("FOOD")
             .pricedAtCents(300)
-            .notServedInCup()
-        assertThat(view).hasMenuItem(lemonadeId).servedInCup()
     }
 
     @Test

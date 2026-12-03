@@ -18,13 +18,12 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Montant | `Money` | Un montant en centimes, jamais en flottant ; il peut être négatif, chaque notion bâtie dessus fixe ses bornes |
 | Code d'accès bénévoles | `VolunteerAccessCode` | 4 à 6 chiffres choisis par l'organisateur, que les bénévoles tapent pour ouvrir l'écran de vente ; gardé en clair (zéro initial compris) et retrouvé sur la page de l'événement, jamais écrit dans les journaux |
 | Carte | `Menu` | Les articles proposés à la vente pour un événement, dans l'ordre où ils ont été ajoutés ; c'est l'ordre de la caisse |
-| Article | `MenuItem`, identifié par `MenuItemId` | Une boisson ou un en-cas de la carte : nom, catégorie, prix, servi en gobelet ou non |
+| Article | `MenuItem`, identifié par `MenuItemId` | Une boisson ou un en-cas de la carte : nom, catégorie, prix |
 | Nom de l'article | `MenuItemName` | Non vide, 40 caractères au plus, espaces autour retirés, espaces répétés réduits à un seul, forme Unicode composée (NFC), casse gardée telle que saisie ; deux articles d'une même carte ne peuvent pas porter le même nom, sans tenir compte de la casse (`isSameNameAs`), mais les accents comptent (« Crêpe » et « Crepe » restent deux noms) |
 | Catégorie | `Category` : `DRINK` (« Boissons »), `FOOD` (« Nourriture ») | Le rayon de l'article sur la carte |
 | Prix | `Price` | Le prix de vente d'un article, en centimes, strictement supérieur à 0 € |
-| Servi en gobelet | `servedInCup` | L'article déclenche une consigne (« Gobelet » à l'écran) |
 | Ajouter un article | use case `AddAMenuItem`, action `ADD_A_MENU_ITEM`, `addAMenuItem()` | Mettre un article à la suite de la carte, en préparation |
-| Modifier un article | use case `ReviseAMenuItem`, action `REVISE_A_MENU_ITEM`, `reviseAMenuItem()` | Remplacer tout l'article (nom, catégorie, prix, gobelet), qui garde sa place sur la carte, en préparation |
+| Modifier un article | use case `ReviseAMenuItem`, action `REVISE_A_MENU_ITEM`, `reviseAMenuItem()` | Remplacer tout l'article (nom, catégorie, prix), qui garde sa place sur la carte, en préparation |
 | Retirer un article | use case `RemoveAMenuItem`, action `REMOVE_A_MENU_ITEM`, `removeAMenuItem()` | Enlever un article de la carte, en préparation ; son nom redevient libre |
 | Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
 
@@ -44,7 +43,7 @@ Ils viennent du design et peuvent encore changer avec la revue du modèle.
 | Buvette clôturée | `ClosedEvent` | L'événement après le service : la carte ne change plus |
 | En rupture | `soldOut` | Article temporairement retiré de la vente pendant le service ; il reste sur la carte, à son prix |
 | Commande | `Order` | Ce que le bénévole compose pour un client, avant paiement |
-| Consigne | `CupDeposit` | Montant ajouté pour chaque gobelet servi |
+| Consigne gobelet | `CupDeposit` | Montant payé pour chaque gobelet réutilisable prêté, rendu quand le gobelet revient |
 | Rendre des gobelets | `returnCups()` | Rembourser la consigne de gobelets rapportés |
 | Vente | `Sale` | Une commande payée, figée (prix et libellés recopiés) |
 | Encaisser en espèces / par carte | `payInCash()` / `payByCard()` | Transformer la commande en vente |

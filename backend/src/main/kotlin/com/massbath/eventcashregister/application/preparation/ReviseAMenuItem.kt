@@ -21,7 +21,6 @@ data class ReviseAMenuItemRequest(
     val name: String,
     val category: Category,
     val priceCents: Long,
-    val servedInCup: Boolean,
 )
 
 @PrimaryPort
@@ -30,7 +29,7 @@ class ReviseAMenuItem(
 ) {
     operator fun invoke(request: ReviseAMenuItemRequest): Either<NonEmptyList<MenuError>, Unit> =
         MenuItem
-            .create(request.name, request.category, Money.ofCents(request.priceCents), request.servedInCup)
+            .create(request.name, request.category, Money.ofCents(request.priceCents))
             .flatMap { item ->
                 events.change(EventId(request.eventId)) { it.reviseAMenuItem(MenuItemId(request.itemId), item) }.mapLeft(::nonEmptyListOf)
             }

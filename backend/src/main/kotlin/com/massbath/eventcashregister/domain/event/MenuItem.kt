@@ -16,7 +16,6 @@ data class MenuItem(
     val name: MenuItemName,
     val category: Category,
     val price: Price,
-    val servedInCup: Boolean,
 ) {
     companion object {
         // The name and the price are both reported when both are wrong, so that the form flags them at once.
@@ -24,13 +23,12 @@ data class MenuItem(
             name: String,
             category: Category,
             price: Money,
-            servedInCup: Boolean,
         ): Either<NonEmptyList<MenuError>, MenuItem> =
             either {
                 zipOrAccumulate(
                     { MenuItemName.create(name).bind() },
                     { Price.create(price).bind() },
-                ) { validName, validPrice -> MenuItem(validName, category, validPrice, servedInCup) }
+                ) { validName, validPrice -> MenuItem(validName, category, validPrice) }
             }
     }
 }

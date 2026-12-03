@@ -8,13 +8,12 @@ object MenuFixtures {
         name: String,
         category: Category = Category.DRINK,
         priceCents: Long = 200,
-        servedInCup: Boolean = false,
-    ): MenuItem = MenuItem(MenuItemName.hydrate(name), category, Price.hydrate(Money.ofCents(priceCents)), servedInCup)
+    ): MenuItem = MenuItem(MenuItemName.hydrate(name), category, Price.hydrate(Money.ofCents(priceCents)))
 
-    val coffee = menuItem("Coffee", Category.DRINK, priceCents = 150, servedInCup = false)
-    val lemonade = menuItem("Lemonade 25 cl", Category.DRINK, priceCents = 200, servedInCup = true)
-    val cola = menuItem("Cola 33 cl", Category.DRINK, priceCents = 250, servedInCup = true)
-    val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 300, servedInCup = false)
+    val coffee = menuItem("Coffee", Category.DRINK, priceCents = 150)
+    val lemonade = menuItem("Lemonade 25 cl", Category.DRINK, priceCents = 200)
+    val cola = menuItem("Cola 33 cl", Category.DRINK, priceCents = 250)
+    val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 300)
 
     // Items in order of addition: the order of the pairs is the order of the menu.
     fun menuOf(vararg items: Pair<MenuItemId, MenuItem>): Menu = Menu.hydrate(linkedMapOf(*items))

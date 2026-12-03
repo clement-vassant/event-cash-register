@@ -35,7 +35,6 @@ data class MenuItemBody(
     val name: String,
     val category: Category,
     val priceCents: Long,
-    val servedInCup: Boolean,
 )
 
 data class AddedMenuItemResponse(
@@ -54,7 +53,7 @@ class MenuController(
         @PathVariable eventId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
-        addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents, body.servedInCup)).fold(
+        addAMenuItem(AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents)).fold(
             ifLeft = { errors -> refusal(errors, eventId) },
             ifRight = { id ->
                 ResponseEntity
@@ -70,7 +69,7 @@ class MenuController(
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Any> =
         reviseAMenuItem(
-            ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents, body.servedInCup),
+            ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents),
         ).noContentOrRefusal(eventId, itemId)
 
     @DeleteMapping("/{itemId}")

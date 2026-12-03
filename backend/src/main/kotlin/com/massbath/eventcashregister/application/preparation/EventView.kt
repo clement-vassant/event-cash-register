@@ -54,7 +54,6 @@ data class MenuItemView(
     val name: String,
     val category: String,
     val priceCents: Long,
-    val servedInCup: Boolean,
     val actions: Set<EventAction>,
 ) {
     companion object {
@@ -62,6 +61,6 @@ data class MenuItemView(
             id: MenuItemId,
             item: MenuItem,
             actions: Set<EventAction>,
-        ): MenuItemView = MenuItemView(id.value, item.name.value, item.category.name, item.price.amount.cents, item.servedInCup, actions)
+        ): MenuItemView = MenuItemView(id.value, item.name.value, item.category.name, item.price.amount.cents, actions)
     }
 }
