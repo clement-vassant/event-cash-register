@@ -97,6 +97,7 @@ export const appTheme = createTheme({
           borderRadius: 28,
           backgroundColor: m3(theme).surfaceContainerHigh,
           backgroundImage: 'none',
+          [theme.breakpoints.down('sm')]: { maxWidth: 312 },
         }),
       },
     },
