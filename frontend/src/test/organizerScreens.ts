@@ -197,3 +197,47 @@ export async function removeMenuItem(user: UserEvent, name: string) {
   const confirmation = await askToRemove(user, name)
   await user.click(within(confirmation).getByRole('button', { name: 'Retirer' }))
 }
+
+export const CUP_DEPOSIT_FIELD = 'Consigne gobelet (€)'
+
+export function editCupDepositButton() {
+  return screen.getByRole('button', { name: 'Modifier la consigne gobelet' })
+}
+
+export function cupDepositForm() {
+  return screen.getByRole('form', { name: 'Modifier la consigne gobelet' })
+}
+
+export function cupDepositField() {
+  return within(cupDepositForm()).getByRole('textbox', { name: CUP_DEPOSIT_FIELD })
+}
+
+// Intl writes "1,00 €" with a non-breaking space: the cup deposit line is matched with any space.
+function cupDepositText(amount: string) {
+  return (_: string, element: Element | null) =>
+    element !== null &&
+    element.children.length === 0 &&
+    (element.textContent ?? '').replace(/\s+/g, ' ') === `Consigne gobelet : ${amount}`
+}
+
+export function cupDepositLine(amount: string) {
+  return within(menuRegion()).getByText(cupDepositText(amount))
+}
+
+export async function findCupDepositLine(amount: string) {
+  return within(await findMenuRegion()).findByText(cupDepositText(amount))
+}
+
+export async function openCupDeposit(user: UserEvent) {
+  await findMenuRegion()
+  await user.click(editCupDepositButton())
+  return cupDepositForm()
+}
+
+export async function setCupDeposit(user: UserEvent, amount: string) {
+  const form = await openCupDeposit(user)
+  const field = cupDepositField()
+  await user.clear(field)
+  if (amount !== '') await user.type(field, amount)
+  await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+}
