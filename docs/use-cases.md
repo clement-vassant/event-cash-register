@@ -113,7 +113,7 @@ An item sold out during service comes with opening the stand (UC4).
 | A cup deposit of 0 means the stand does not lend cups (`lendsCups()` is false); above 0, it lends them. The screen shows « aucune » from `lendsCups`, it never compares the amount to 0 itself | — |
 | Setting the cup deposit replaces it, whatever its previous amount; setting the same amount again is accepted and counts as a change | — |
 | The cup deposit can be set only while the event is an `EventInPreparation`: only that state offers `SET_THE_CUP_DEPOSIT`, and only that state has `setTheCupDeposit` | — |
-| The event exists | `EventNotFound` |
+| The event exists; it is read before the amount is checked, so a negative cup deposit on an unknown event is refused as `EventNotFound` | `EventNotFound` |
 | A change is refused if another organizer saved the same event between its read and its save | `EventChangedMeanwhile` |
 
 **Expected behaviours.**
@@ -127,6 +127,7 @@ An item sold out during service comes with opening the stand (UC4).
 - Given the organizer leaves the amount empty or types something that is not an amount, when they confirm, then the field shows « Montant invalide » and nothing is sent to the API.
 - Given the organizer is changing the cup deposit, when they cancel, then nothing changes.
 - Given an unknown event, when the organizer sets its cup deposit, then the change is refused (`EventNotFound`), and the page reads the event again and shows « Événement introuvable ».
+- Given an unknown event, when someone sets its cup deposit to a negative amount, then the change is refused as `EventNotFound`, not `NegativeCupDeposit`.
 - Given another organizer saved a change of the same event meanwhile, when the organizer sets the cup deposit, then the change is refused (`EventChangedMeanwhile`): the screen shows « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » and reloads the event.
 - Given the server cannot be reached, when the organizer sets the cup deposit, then the screen shows « Impossible de joindre le serveur. Réessayez. » and keeps what was typed.
 - Given no valid organizer session, when someone sets the cup deposit, then the API answers 401 and the front sends them to the login page.

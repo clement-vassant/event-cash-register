@@ -26,7 +26,6 @@ const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
 
 // The open row keeps the link it was opened with, the one its submission follows.
 // A row only submits while it is open: it is, as long as it shows its form or its confirmation.
-// One row at a time, the cup deposit included.
 const NOT_OPEN = { kind: 'handledElsewhere' } as const
 
 type OpenRow =

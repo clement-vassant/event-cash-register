@@ -117,6 +117,16 @@ class SetTheCupDepositTest {
     }
 
     @Test
+    fun `should refuse a negative cup deposit of an unknown event as an unknown event`() {
+        val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        val result = setTheCupDeposit(SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100))
+
+        result shouldBeLeft EventNotFound
+        assertThat(events).hasNoEvent()
+    }
+
+    @Test
     fun `should refuse to set the cup deposit when another organizer changed the event meanwhile`() {
         // Given another organizer adds a crêpe between the read and the save of this cup deposit
         val event = givenAnEventInPreparation(cupDepositCents = 0)
