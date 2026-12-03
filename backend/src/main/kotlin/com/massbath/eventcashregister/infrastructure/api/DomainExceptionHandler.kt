@@ -29,6 +29,11 @@ class DomainExceptionHandler {
 
     // EVENT_NOT_FOUND reads "Event not found"; several refusals at once share a generic title.
     private fun DomainException.title(): String =
-        reasons.singleOrNull()?.code?.replace('_', ' ')?.lowercase()?.replaceFirstChar { it.uppercase() }
+        reasons
+            .singleOrNull()
+            ?.code
+            ?.replace('_', ' ')
+            ?.lowercase()
+            ?.replaceFirstChar { it.uppercase() }
             ?: "Request rejected"
 }
