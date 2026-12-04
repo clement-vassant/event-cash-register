@@ -263,7 +263,7 @@ class MyEventsAssert(
         return this
     }
 
-    fun listsIdsInOrder(vararg ids: EventId): MyEventsAssert {
+    fun listsIdsInOrder(ids: List<EventId>): MyEventsAssert {
         val expected = ids.map { it.value }
         if (actual.map { it.id } != expected) {
             failWithActualExpectedAndMessage(

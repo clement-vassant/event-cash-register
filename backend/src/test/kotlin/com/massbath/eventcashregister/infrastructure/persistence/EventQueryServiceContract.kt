@@ -116,7 +116,7 @@ interface EventQueryServiceContract {
         val listed = queries.findEventsOf(organization, today = LocalDate.of(2026, 12, 4))
 
         // Then
-        assertThatMyEvents(listed).listsIdsInOrder(low, high)
+        assertThatMyEvents(listed).listsIdsInOrder(listOf(low, high))
     }
 
     @Test
@@ -130,7 +130,7 @@ interface EventQueryServiceContract {
         val listed = queries.findEventsOf(organization, today = LocalDate.of(2026, 12, 4))
 
         // Then
-        assertThatMyEvents(listed).listsIdsInOrder(ours.id).doesNotList(theirs.id)
+        assertThatMyEvents(listed).listsIdsInOrder(listOf(ours.id)).doesNotList(theirs.id)
     }
 
     @Test

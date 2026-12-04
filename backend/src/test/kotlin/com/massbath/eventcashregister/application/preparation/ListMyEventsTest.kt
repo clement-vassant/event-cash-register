@@ -95,7 +95,7 @@ class ListMyEventsTest {
         val myEvents = listMyEvents(ourOrganization)
 
         // Then
-        assertThatMyEvents(myEvents).listsIdsInOrder(ours.id).doesNotList(theirs.id)
+        assertThatMyEvents(myEvents).listsIdsInOrder(listOf(ours.id)).doesNotList(theirs.id)
     }
 
     @Test
