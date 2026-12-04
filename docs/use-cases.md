@@ -2,7 +2,23 @@
 
 The living spec of each shipped use case, written in the ubiquitous language of the code (class, use case and error names, glossary terms in [glossary.md](glossary.md)). French appears only for on-screen labels, quoted (« Nouvel événement »).
 
-A use case is shipped when its tests pass. For each use case, this file says what the implementation must do: the business rules and the expected behaviours, as Given / When / Then scenarios in business terms. It does not name tests: each behaviour must be covered by a test at the right level (use case, integration, repository, screen or end-to-end), and the tests are found in the code.
+A use case is shipped when its tests pass. For each use case, this file says what the implementation must do, as a Gherkin `Feature`: a short description (what it does, who), then each business rule as a `Rule:`, illustrated by one or more `Example:`s. It does not name tests: each example must be covered by a test at the right level (use case, integration, repository, screen or end-to-end), and the tests are found in the code. Scenarios are declarative: they say what the user does and observes, never how (no clicks, fields, routes or HTTP codes; a refusal is named by its domain error); each example illustrates one rule, with one `When` and real data that matters to the outcome. Behaviours shared by every use case (no valid session, server unreachable, event changed meanwhile, an action whose link is missing) are written once, in a « Common behaviours » section, rather than in each use case. The `bdd-writer` agent holds the full formulation rules.
+
+For instance, a rule of UC3 in this layout:
+
+```gherkin
+Feature: Set the cup deposit
+
+  Rule: The cup deposit is 0 or more
+
+    Example: A negative cup deposit is refused
+      Given « Fête de l'école » is in preparation with a cup deposit of 1,00 €
+      When the organizer sets its cup deposit to -1,00 €
+      Then the cup deposit is refused as negative (`NegativeCupDeposit`)
+      And the cup deposit of « Fête de l'école » is still 1,00 €
+```
+
+UC1 to UC3 below are still written in the earlier layout (a *Business rules* table, then *Expected behaviours* as a list, shared behaviours repeated) until they are rewritten in this one, which will also create « Common behaviours ».
 
 ## UC1. Prepare an event (`PrepareAnEvent`)
 

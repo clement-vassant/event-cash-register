@@ -16,7 +16,7 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 ## Contexte à lire
 
 1. `CLAUDE.md`, puis le code du domaine concerné : `backend/src/main/kotlin/**/domain/` et les use cases `**/application/`.
-2. Ce que la conversation principale te transmet : la spec du use case (scénarios Given / When / Then), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
+2. Ce que la conversation principale te transmet : la spec du use case (règles et exemples en Gherkin, rédigés par `bdd-writer`, et ses questions ouvertes), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
 3. Les contraintes fixées, **à ne pas remettre en cause** :
    - Kotlin, Spring Boot, jOOQ, PostgreSQL ; architecture hexagonale (domain / application / infrastructure) ; jMolecules et ArchUnit ;
    - refus métier en exceptions du domaine, chacune dans une catégorie (`RejectedException`, `NotFoundException`, `ConflictException`), traduites en un seul point de l'API ; ni Arrow, ni `Either`, ni `Raise` (même en paramètre de contexte), ni `bind` (écartés : ne les repropose pas) ;
@@ -49,7 +49,7 @@ Pour chaque concept touché, un bloc :
 - **Niveau** : à changer, à discuter, ou OK.
 
 Puis :
-- les scénarios de test à ajouter ou à fusionner (nom du test en anglais) ;
+- les exemples à ajouter, à fusionner ou à retirer de la spec, chacun sous sa `Rule` (la conversation principale les fait formuler par `bdd-writer`) ;
 - les questions de design que le use case ouvre pour la suite ;
 - les points des revues précédentes que ce use case confirme ou contredit.
 

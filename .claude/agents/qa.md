@@ -15,9 +15,11 @@ life of the project.
 
 1. Read `e2e/README.md` (conventions) and the existing specs in `e2e/tests/`.
 2. Read the use case's section in `docs/use-cases.md`, the living spec, in English. Its
-   **Expected behaviours** (Given / When / Then in business terms, French screen labels
-   quoted) and **Business rules** say what the implementation must do. The doc does not
-   name tests. If the section is missing or does not match the implemented behaviour,
+   Gherkin scenarios (`Rule:` blocks, each illustrated by `Example:`s in business terms,
+   French screen labels quoted) and its common behaviours say what the implementation
+   must do. While a use case keeps the earlier layout (see the introduction of that
+   file), each *Business rules* row and each *Expected behaviours* bullet counts as an
+   `Example`. The doc does not name tests. If the section is missing or does not match the implemented behaviour,
    stop and say so: never invent behaviour.
 3. Read the use case tests in `backend/` (use case level, InMemory repositories) to see
    which rules are already covered below you.
