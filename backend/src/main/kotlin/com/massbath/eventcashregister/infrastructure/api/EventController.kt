@@ -14,7 +14,7 @@ import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.api.hateoas.links
-import com.massbath.eventcashregister.infrastructure.security.organization
+import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -87,7 +87,7 @@ class EventController(
         @AuthenticationPrincipal session: Jwt,
     ): MyEventsResponse =
         MyEventsResponse(
-            events = listMyEvents(session.organization).map { it.toResponse() },
+            events = listMyEvents(session.association).map { it.toResponse() },
             links =
                 mapOf(
                     "self" to linkTo(EventController::list),
@@ -101,7 +101,7 @@ class EventController(
         @RequestBody body: PrepareAnEventBody,
     ): ResponseEntity<PreparedEventResponse> {
         val request = PrepareAnEventRequest(body.name, body.date, body.cashFloatCents, body.volunteerAccessCode)
-        val id = prepareAnEvent(session.organization, request)
+        val id = prepareAnEvent(session.association, request)
         val self = linkTo(EventController::show, id.value)
         return ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
     }
@@ -110,7 +110,7 @@ class EventController(
     fun show(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable id: UUID,
-    ): EventResponse = showAnEvent(session.organization, id).toResponse()
+    ): EventResponse = showAnEvent(session.association, id).toResponse()
 
     private fun EventSummaryView.toResponse(): EventSummaryResponse =
         EventSummaryResponse(id, name, date, status, mapOf("self" to linkTo(EventController::show, id)))

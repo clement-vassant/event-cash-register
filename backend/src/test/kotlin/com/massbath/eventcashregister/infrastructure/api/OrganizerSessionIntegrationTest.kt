@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZATION_ID
+import com.massbath.eventcashregister.infrastructure.persistence.ASSOCIATION_ID
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -46,12 +46,12 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should give a session token whose subject is the organization the organizer logged in to`() {
+    fun `should give a session token whose subject is the association the organizer logged in to`() {
         val (_, payload, _) = logInAsOrganizer().split(".")
 
         val claims = JsonMapper().readTree(Base64.getUrlDecoder().decode(payload))
 
-        assertThat(claims.get("sub").asString()).isEqualTo(ORGANIZATION_ID)
+        assertThat(claims.get("sub").asString()).isEqualTo(ASSOCIATION_ID)
     }
 
     @Test
@@ -145,7 +145,7 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse an older session token whose subject is not an organization`() {
+    fun `should refuse an older session token whose subject is not an association`() {
         val olderToken = sessionTokenFor(subject = "organizer")
 
         openAnOrganizerRouteWith(olderToken).isRefusedForWantOfASession()

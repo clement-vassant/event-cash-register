@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.application.preparation
 
-import com.massbath.eventcashregister.domain.organization.OrganizationId
+import com.massbath.eventcashregister.domain.association.AssociationId
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.Clock
 import java.time.LocalDate
@@ -10,5 +10,5 @@ class ListMyEvents(
     private val queries: EventQueryService,
     private val clock: Clock,
 ) {
-    operator fun invoke(organization: OrganizationId): List<EventSummaryView> = queries.findEventsOf(organization, LocalDate.now(clock))
+    operator fun invoke(association: AssociationId): List<EventSummaryView> = queries.findEventsOf(association, LocalDate.now(clock))
 }

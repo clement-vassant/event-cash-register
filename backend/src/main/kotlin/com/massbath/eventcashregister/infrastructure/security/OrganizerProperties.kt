@@ -7,8 +7,8 @@ import java.util.UUID
 data class OrganizerProperties(
     val password: String,
     val tokenSecret: String,
-    // The organization the organizer logs in to; until organizations have accounts of their own, there is one, set at deployment.
-    val organizationId: UUID,
+    // The association the organizer logs in to; until associations have accounts of their own, there is one, set at deployment.
+    val associationId: UUID,
 ) {
     init {
         require(password.isNotBlank()) { "ORGANIZER_PASSWORD must not be blank: nobody could log in as the organizer" }

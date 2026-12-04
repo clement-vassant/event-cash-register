@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.Category
@@ -15,8 +17,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.anotherOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
 import org.assertj.core.api.Assertions.assertThat
@@ -37,7 +37,7 @@ interface EventRepositoryContract {
         events.save(event)
 
         // Then
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -46,7 +46,7 @@ interface EventRepositoryContract {
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -55,7 +55,7 @@ interface EventRepositoryContract {
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -64,7 +64,7 @@ interface EventRepositoryContract {
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -73,7 +73,7 @@ interface EventRepositoryContract {
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -87,48 +87,48 @@ interface EventRepositoryContract {
         events.save(withoutCups)
 
         // Then
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(withoutCups)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withoutCups)
     }
 
     @Test
     fun `should find no event for an unknown id`() {
         val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        assertThat(events.findBy(unknownId, ourOrganization)).isNull()
+        assertThat(events.findBy(unknownId, ourAssociation)).isNull()
     }
 
     @Test
     fun `should refuse to get an unknown event`() {
         val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        refusalOf { events.getBy(unknownId, ourOrganization) } shouldBe EventNotFound::class
-        refusalOf { events.getInPreparation(unknownId, ourOrganization) } shouldBe EventNotFound::class
+        refusalOf { events.getBy(unknownId, ourAssociation) } shouldBe EventNotFound::class
+        refusalOf { events.getInPreparation(unknownId, ourAssociation) } shouldBe EventNotFound::class
     }
 
     @Test
-    fun `should reload the organization an event was prepared for`() {
-        val event = villageFairInPreparation(organization = anotherOrganization)
+    fun `should reload the association an event was prepared for`() {
+        val event = villageFairInPreparation(association = anotherAssociation)
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, anotherOrganization)?.organization).isEqualTo(anotherOrganization)
+        assertThat(events.findBy(event.id, anotherAssociation)?.association).isEqualTo(anotherAssociation)
     }
 
     @Test
-    fun `should find no event of another organization`() {
-        val event = villageFairInPreparation(organization = ourOrganization)
+    fun `should find no event of another association`() {
+        val event = villageFairInPreparation(association = ourAssociation)
         events.save(event)
 
-        assertThat(events.findBy(event.id, anotherOrganization)).isNull()
+        assertThat(events.findBy(event.id, anotherAssociation)).isNull()
     }
 
     @Test
-    fun `should refuse to get an event of another organization as an unknown event`() {
-        val event = villageFairInPreparation(organization = ourOrganization)
+    fun `should refuse to get an event of another association as an unknown event`() {
+        val event = villageFairInPreparation(association = ourAssociation)
         events.save(event)
 
-        refusalOf { events.getBy(event.id, anotherOrganization) } shouldBe EventNotFound::class
-        refusalOf { events.getInPreparation(event.id, anotherOrganization) } shouldBe EventNotFound::class
+        refusalOf { events.getBy(event.id, anotherAssociation) } shouldBe EventNotFound::class
+        refusalOf { events.getInPreparation(event.id, anotherAssociation) } shouldBe EventNotFound::class
     }
 
     @Test
@@ -136,13 +136,13 @@ interface EventRepositoryContract {
         val event = villageFairInPreparation()
         events.save(event)
 
-        assertThat(events.getInPreparation(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.getInPreparation(event.id, ourAssociation)).isEqualTo(event)
     }
 
     // Map equality ignores order: the order of the menu is checked on its keys.
     private fun menuOrderOf(id: EventId): List<MenuItemId> =
         events
-            .findBy(id, ourOrganization)
+            .findBy(id, ourAssociation)
             ?.menu
             ?.items
             ?.keys
@@ -161,7 +161,7 @@ interface EventRepositoryContract {
         events.save(event)
 
         // Then
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
         assertThat(menuOrderOf(event.id)).containsExactly(crepeId, coffeeId, lemonadeId)
     }
 
@@ -171,7 +171,7 @@ interface EventRepositoryContract {
 
         events.save(event)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 
     @Test
@@ -193,7 +193,7 @@ interface EventRepositoryContract {
         events.save(revised)
 
         // Then
-        assertThat(events.findBy(revised.id, ourOrganization)).isEqualTo(revised)
+        assertThat(events.findBy(revised.id, ourAssociation)).isEqualTo(revised)
         assertThat(menuOrderOf(revised.id)).containsExactly(coffeeId, lemonadeId, crepeId)
     }
 
@@ -211,7 +211,7 @@ interface EventRepositoryContract {
         events.save(withoutLemonade)
 
         // Then
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(withoutLemonade)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withoutLemonade)
         assertThat(menuOrderOf(event.id)).containsExactly(coffeeId, crepeId)
     }
 
@@ -223,7 +223,7 @@ interface EventRepositoryContract {
 
         events.save(withEmptyMenu)
 
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(withEmptyMenu)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withEmptyMenu)
     }
 
     @Test
@@ -253,7 +253,7 @@ interface EventRepositoryContract {
         events.save(withNewLemonade)
 
         // Then
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(withNewLemonade)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withNewLemonade)
     }
 
     @Test
@@ -264,8 +264,8 @@ interface EventRepositoryContract {
         events.save(villageFair)
         events.save(summerFestival)
 
-        assertThat(events.findBy(villageFair.id, ourOrganization)).isEqualTo(villageFair)
-        assertThat(events.findBy(summerFestival.id, ourOrganization)).isEqualTo(summerFestival)
+        assertThat(events.findBy(villageFair.id, ourAssociation)).isEqualTo(villageFair)
+        assertThat(events.findBy(summerFestival.id, ourAssociation)).isEqualTo(summerFestival)
     }
 
     @Test
@@ -274,8 +274,8 @@ interface EventRepositoryContract {
         val coffeeId = MenuItemId.generate()
         val event = villageFairInPreparation(menu = menuOf(coffeeId to coffee))
         events.save(event)
-        val readByFirst = events.findBy(event.id, ourOrganization) as EventInPreparation
-        val readBySecond = events.findBy(event.id, ourOrganization) as EventInPreparation
+        val readByFirst = events.findBy(event.id, ourAssociation) as EventInPreparation
+        val readBySecond = events.findBy(event.id, ourAssociation) as EventInPreparation
         val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade)
         events.save(withLemonade)
 
@@ -284,7 +284,7 @@ interface EventRepositoryContract {
 
         // Then the first change is kept
         refusal shouldBe EventChangedMeanwhile::class
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(withLemonade)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withLemonade)
     }
 
     @Test
@@ -295,6 +295,6 @@ interface EventRepositoryContract {
         val refusal = refusalOf { events.save(villageFairInPreparation(id = event.id, name = "Summer festival")) }
 
         refusal shouldBe EventChangedMeanwhile::class
-        assertThat(events.findBy(event.id, ourOrganization)).isEqualTo(event)
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
     }
 }

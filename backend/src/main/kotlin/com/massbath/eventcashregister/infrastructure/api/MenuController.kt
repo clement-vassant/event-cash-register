@@ -7,7 +7,7 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
-import com.massbath.eventcashregister.infrastructure.security.organization
+import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -44,7 +44,7 @@ class MenuController(
         @PathVariable eventId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<AddedMenuItemResponse> {
-        val id = addAMenuItem(session.organization, AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents))
+        val id = addAMenuItem(session.association, AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents))
         return ResponseEntity
             .created(URI.create(linkTo(MenuController::revise, eventId, id.value).href))
             .body(AddedMenuItemResponse(id.value))
@@ -57,7 +57,7 @@ class MenuController(
         @PathVariable itemId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Unit> {
-        reviseAMenuItem(session.organization, ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents))
+        reviseAMenuItem(session.association, ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents))
         return ResponseEntity.noContent().build()
     }
 
@@ -67,7 +67,7 @@ class MenuController(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
     ): ResponseEntity<Unit> {
-        removeAMenuItem(session.organization, eventId, itemId)
+        removeAMenuItem(session.association, eventId, itemId)
         return ResponseEntity.noContent().build()
     }
 }

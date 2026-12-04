@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.CupDeposit
@@ -16,7 +17,6 @@ import com.massbath.eventcashregister.domain.event.EventName
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import org.assertj.core.api.AbstractAssert
 import java.time.LocalDate
@@ -53,14 +53,14 @@ class SavedEventsAssert(
         return EventInPreparationAssert(event as EventInPreparation)
     }
 
-    // Whatever its organization: the test checks what was saved, not what an organizer may read.
+    // Whatever its association: the test checks what was saved, not what an organizer may read.
     private fun savedEvent(id: EventId): Event? = actual.all().find { it.id == id }
 }
 
 class EventInPreparationAssert(
     event: EventInPreparation,
 ) : AbstractAssert<EventInPreparationAssert, EventInPreparation>(event, EventInPreparationAssert::class.java) {
-    fun belongsTo(organization: OrganizationId): EventInPreparationAssert = check("organization", actual.organization, organization)
+    fun belongsTo(association: AssociationId): EventInPreparationAssert = check("association", actual.association, association)
 
     fun isNamed(name: String): EventInPreparationAssert = check("name", actual.name, EventName.hydrate(name))
 

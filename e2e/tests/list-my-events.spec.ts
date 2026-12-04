@@ -5,7 +5,7 @@ import { and, given, test, then, when } from '../support/evidence';
 
 /**
  * List my events: the examples of docs/use-cases/list-my-events.md that a user sees.
- * The full order (same date, by name, then by id), the isolation between organizations and the refusals are
+ * The full order (same date, by name, then by id), the isolation between associations and the refusals are
  * proven by ListMyEventsTest and the integration tests; the empty list and the unreachable server by
  * MyEventsPage.test.tsx. The e2e database is shared and never reset: these journeys only check their own
  * uniquely named events, and their order relative to one another.
@@ -21,7 +21,7 @@ test.describe('ListMyEvents', () => {
     const organizer = new Organizer(page);
     const name = uniqueName('Fête du village');
 
-    await given('the organization has an event in preparation on 14/06/2027', async () => {
+    await given('the association has an event in preparation on 14/06/2027', async () => {
       await organizer.hasPreparedAnEventInAnEarlierSession({ name, ...villageFair });
     });
 
@@ -96,7 +96,7 @@ test.describe('ListMyEvents', () => {
     const farUpcoming = uniqueName('Fête de l’école');
     const past = uniqueName('Vide-grenier');
 
-    await given('the organization has an event in a month, one in a year and a half, and one a month ago', async () => {
+    await given('the association has an event in a month, one in a year and a half, and one a month ago', async () => {
       await organizer.isLoggedIn();
       await organizer.hasPreparedAnEvent({ ...villageFair, name: farUpcoming, date: isoDateInDays(540) });
       await organizer.hasPreparedAnEvent({ ...villageFair, name: past, date: isoDateInDays(-30) });

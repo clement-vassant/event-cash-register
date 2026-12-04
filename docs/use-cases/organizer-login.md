@@ -1,6 +1,6 @@
 # Organizer login
 
-Not a use case class of its own: the organizer session guards every organizer screen and write. The organizer logs in with the single password `ORGANIZER_PASSWORD` and holds a session token (a JWT with the `ORGANIZER` scope whose subject is their `OrganizationId`, valid 12 hours). What happens without a valid session is in [Common behaviours](common-behaviours.md).
+Not a use case class of its own: the organizer session guards every organizer screen and write. The organizer logs in with the single password `ORGANIZER_PASSWORD` and holds a session token (a JWT with the `ORGANIZER` scope whose subject is their `AssociationId`, valid 12 hours). What happens without a valid session is in [Common behaviours](common-behaviours.md).
 
 ```gherkin
 Feature: Log in as the organizer

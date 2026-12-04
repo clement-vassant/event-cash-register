@@ -1,9 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 
 /** An in-memory repository where another organizer saves a change right after each read. */
 class ChangedMeanwhileEventRepository(
@@ -15,6 +15,6 @@ class ChangedMeanwhileEventRepository(
 
     override fun findBy(
         id: EventId,
-        organization: OrganizationId,
-    ): Event? = events.findBy(id, organization)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
+        association: AssociationId,
+    ): Event? = events.findBy(id, association)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
 }

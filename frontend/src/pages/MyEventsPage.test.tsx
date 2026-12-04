@@ -116,7 +116,7 @@ describe('My events page', () => {
       expect(currentPath()).toBe('/admin/events/new')
     })
 
-    describe('when the organization has no event yet', () => {
+    describe('when the association has no event yet', () => {
       it('says "Aucun événement pour l\'instant."', async () => {
         server.use(eventsListed([]))
 

@@ -16,5 +16,5 @@ organizer:
   password: ${ORGANIZER_PASSWORD}
   # Secret (at least 32 bytes) that signs the organizer session tokens (HS256); the application refuses to start without it.
   token-secret: ${ORGANIZER_TOKEN_SECRET}
-  # The organization the organizer logs in to (a UUID), set at deployment; its events are out of reach if it ever changes.
-  organization-id: ${ORGANIZATION_ID}
+  # The association the organizer logs in to (a UUID), set at deployment; its events are out of reach if it ever changes.
+  association-id: ${ASSOCIATION_ID}

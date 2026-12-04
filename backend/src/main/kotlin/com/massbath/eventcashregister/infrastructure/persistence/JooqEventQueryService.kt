@@ -3,7 +3,7 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
-import com.massbath.eventcashregister.domain.organization.OrganizationId
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -15,14 +15,14 @@ class JooqEventQueryService(
     private val dsl: DSLContext,
 ) : EventQueryService {
     override fun findEventsOf(
-        organization: OrganizationId,
+        association: AssociationId,
         today: LocalDate,
     ): List<EventSummaryView> {
         val isPast = EVENT.DATE.lt(today)
         return dsl
             .select(EVENT.ID, EVENT.NAME, EVENT.DATE, EVENT.STATUS)
             .from(EVENT)
-            .where(EVENT.ORGANIZATION_ID.eq(organization.value))
+            .where(EVENT.ASSOCIATION_ID.eq(association.value))
             .orderBy(
                 DSL.`when`(isPast, 1).otherwise(0),
                 DSL.`when`(isPast, DSL.castNull(EVENT.DATE)).otherwise(EVENT.DATE).asc(),

@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
@@ -11,8 +13,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.anotherOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
@@ -36,7 +36,7 @@ class ShowAnEventTest {
         events.save(event)
 
         // When
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         // Then
         assertThat(view)
@@ -53,7 +53,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe, coffeeId to coffee))
         events.save(event)
 
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         assertThat(view).hasMenuItemsInOrder(listOf(lemonadeId, crepeId, coffeeId))
         assertThat(view)
@@ -68,7 +68,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(cupDepositCents = 0)
         events.save(event)
 
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         assertThat(view).hasCupDepositOfCents(0).doesNotLendCups()
     }
@@ -78,7 +78,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(cupDepositCents = 100)
         events.save(event)
 
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         assertThat(view).hasCupDepositOfCents(100).lendsCups()
     }
@@ -88,7 +88,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation()
         events.save(event)
 
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT)
     }
@@ -98,7 +98,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe))
         events.save(event)
 
-        val view = showAnEvent(ourOrganization, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id.value)
 
         assertThat(view).hasMenuItem(lemonadeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
         assertThat(view).hasMenuItem(crepeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
@@ -106,19 +106,19 @@ class ShowAnEventTest {
 
     @Test
     fun `should find no event for an unknown id`() {
-        val refusal = refusalOf { showAnEvent(ourOrganization, UUID.fromString("00000000-0000-0000-0000-000000000000")) }
+        val refusal = refusalOf { showAnEvent(ourAssociation, UUID.fromString("00000000-0000-0000-0000-000000000000")) }
 
         refusal shouldBe EventNotFound::class
     }
 
     @Test
-    fun `should refuse to show an event of another organization as if it did not exist`() {
+    fun `should refuse to show an event of another association as if it did not exist`() {
         // Given
-        val theirEvent = villageFairInPreparation(organization = anotherOrganization)
+        val theirEvent = villageFairInPreparation(association = anotherAssociation)
         events.save(theirEvent)
 
         // When
-        val refusal = refusalOf { showAnEvent(ourOrganization, theirEvent.id.value) }
+        val refusal = refusalOf { showAnEvent(ourAssociation, theirEvent.id.value) }
 
         // Then
         refusal shouldBe EventNotFound::class

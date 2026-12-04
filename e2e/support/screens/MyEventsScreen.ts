@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
-/** `/admin/events`: « Mes événements », the list of the organization's events, where the organizer lands. */
+/** `/admin/events`: « Mes événements », the list of the association's events, where the organizer lands. */
 export class MyEventsScreen {
   constructor(private readonly page: Page) {}
 

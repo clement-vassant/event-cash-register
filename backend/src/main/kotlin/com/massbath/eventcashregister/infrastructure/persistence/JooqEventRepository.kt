@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
@@ -17,7 +18,6 @@ import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.MENU_ITEM
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.EventRecord
@@ -75,7 +75,7 @@ class JooqEventRepository(
 
     override fun findBy(
         id: EventId,
-        organization: OrganizationId,
+        association: AssociationId,
     ): Event? =
         dsl.transactionResult { configuration ->
             val tx = configuration.dsl()
@@ -83,7 +83,7 @@ class JooqEventRepository(
                 tx
                     .selectFrom(EVENT)
                     .where(EVENT.ID.eq(id.value))
-                    .and(EVENT.ORGANIZATION_ID.eq(organization.value))
+                    .and(EVENT.ASSOCIATION_ID.eq(association.value))
                     .fetchOne() ?: return@transactionResult null
             val items =
                 tx
@@ -99,7 +99,7 @@ class JooqEventRepository(
             is EventInPreparation ->
                 EventRecord().apply {
                     this.id = this@toRecord.id.value
-                    this.organizationId = organization.value
+                    this.associationId = association.value
                     this.name = this@toRecord.name.value
                     this.date = this@toRecord.date.value
                     this.cashFloatCents = cashFloat.amount.cents
@@ -124,7 +124,7 @@ class JooqEventRepository(
 
     private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
         val id = EventId(id!!)
-        val organization = OrganizationId(organizationId!!)
+        val association = AssociationId(associationId!!)
         val name = EventName.hydrate(name!!)
         val date = EventDate(date!!)
         val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
@@ -134,7 +134,7 @@ class JooqEventRepository(
         val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
         return when (status) {
             IN_PREPARATION ->
-                EventInPreparation.hydrate(id, organization, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+                EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
             else -> error("Unknown event status $status for event $id")
         }
     }

@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.NegativeCupDeposit
@@ -9,8 +11,6 @@ import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.anotherOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -39,7 +39,7 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 0)
 
         // When
-        setTheCupDeposit(ourOrganization, cupDepositOf(event, 100))
+        setTheCupDeposit(ourAssociation, cupDepositOf(event, 100))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(100).lendsCups()
@@ -51,7 +51,7 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        setTheCupDeposit(ourOrganization, cupDepositOf(event, 200))
+        setTheCupDeposit(ourAssociation, cupDepositOf(event, 200))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(200).lendsCups()
@@ -63,7 +63,7 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        setTheCupDeposit(ourOrganization, cupDepositOf(event, 0))
+        setTheCupDeposit(ourAssociation, cupDepositOf(event, 0))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(0).doesNotLendCups()
@@ -73,7 +73,7 @@ class SetTheCupDepositTest {
     fun `should lend cups for a cup deposit of a single cent`() {
         val event = givenAnEventInPreparation(cupDepositCents = 0)
 
-        setTheCupDeposit(ourOrganization, cupDepositOf(event, 1))
+        setTheCupDeposit(ourAssociation, cupDepositOf(event, 1))
 
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(1).lendsCups()
     }
@@ -84,7 +84,7 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        setTheCupDeposit(ourOrganization, cupDepositOf(event, 100))
+        setTheCupDeposit(ourAssociation, cupDepositOf(event, 100))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasCupDepositOfCents(100).hasBeenChangedTimes(1)
@@ -97,7 +97,7 @@ class SetTheCupDepositTest {
         val event = givenAnEventInPreparation(cupDepositCents = 100)
 
         // When
-        val refusal = refusalOf { setTheCupDeposit(ourOrganization, cupDepositOf(event, cupDepositCents)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, cupDepositOf(event, cupDepositCents)) }
 
         // Then
         refusal shouldBe NegativeCupDeposit::class
@@ -108,7 +108,7 @@ class SetTheCupDepositTest {
     fun `should refuse to set the cup deposit of an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val refusal = refusalOf { setTheCupDeposit(ourOrganization, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = 100)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = 100)) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
@@ -118,7 +118,7 @@ class SetTheCupDepositTest {
     fun `should refuse a negative cup deposit of an unknown event as an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val refusal = refusalOf { setTheCupDeposit(ourOrganization, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100)) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
@@ -133,7 +133,7 @@ class SetTheCupDepositTest {
             ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val refusal = refusalOf { SetTheCupDeposit(changedMeanwhile)(ourOrganization, cupDepositOf(event, 100)) }
+        val refusal = refusalOf { SetTheCupDeposit(changedMeanwhile)(ourAssociation, cupDepositOf(event, 100)) }
 
         // Then the change of the other organizer is kept, and the stand still does not lend cups
         refusal shouldBe EventChangedMeanwhile::class
@@ -145,12 +145,12 @@ class SetTheCupDepositTest {
     }
 
     @Test
-    fun `should refuse to set the cup deposit of an event of another organization as if it did not exist`() {
+    fun `should refuse to set the cup deposit of an event of another association as if it did not exist`() {
         // Given
-        val theirEvent = villageFairInPreparation(organization = anotherOrganization, cupDepositCents = 0).also(events::save)
+        val theirEvent = villageFairInPreparation(association = anotherAssociation, cupDepositCents = 0).also(events::save)
 
         // When
-        val refusal = refusalOf { setTheCupDeposit(ourOrganization, cupDepositOf(theirEvent, 100)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, cupDepositOf(theirEvent, 100)) }
 
         // Then
         refusal shouldBe EventNotFound::class

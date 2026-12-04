@@ -1,9 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 
 /**
  * A repository where another organizer can be set to save a change of the event right after the next read,
@@ -27,9 +27,9 @@ class AnotherOrganizerEventRepository(
 
     override fun findBy(
         id: EventId,
-        organization: OrganizationId,
+        association: AssociationId,
     ): Event? =
-        events.findBy(id, organization)?.also { read ->
+        events.findBy(id, association)?.also { read ->
             changeAfterNextRead?.let { change ->
                 changeAfterNextRead = null
                 // A failure of this fake must not pass for the refusal under test.

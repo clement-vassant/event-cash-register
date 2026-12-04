@@ -1,9 +1,9 @@
-package com.massbath.eventcashregister.domain.organization
+package com.massbath.eventcashregister.domain.association
 
 import org.jmolecules.ddd.types.Identifier
 import java.util.UUID
 
 @JvmInline
-value class OrganizationId(
+value class AssociationId(
     val value: UUID,
 ) : Identifier

@@ -19,7 +19,7 @@ Au premier lancement, l'app s'ouvre toujours en thème clair, même si le télé
 
 ## Organisateur
 
-L'organisateur prépare les événements de son organisation (une association, par exemple) avant le jour J, depuis un ordinateur ou un téléphone. Il ne voit que les événements de son organisation. Pour l'instant, l'app sert une seule organisation, avec un seul mot de passe, fixés par la personne qui installe l'app.
+L'organisateur prépare les événements de son association (sportive, culturelle ou autre) avant le jour J, depuis un ordinateur ou un téléphone. Il ne voit que les événements de son association. Pour l'instant, l'app sert une seule association, avec un seul mot de passe, fixés par la personne qui installe l'app.
 
 ### Se connecter
 
@@ -46,13 +46,13 @@ Cliquez sur « Se déconnecter », en haut de chaque page de l'espace organisate
 
 ### Retrouver mes événements
 
-À quoi ça sert : voir d'un coup d'œil tous les événements de votre organisation et ouvrir celui sur lequel vous travaillez.
+À quoi ça sert : voir d'un coup d'œil tous les événements de votre association et ouvrir celui sur lequel vous travaillez.
 
 « Mes événements » est la page qui s'ouvre après la connexion. Depuis toute autre page de l'espace organisateur, « Retour à mes événements », en haut à gauche, y ramène.
 
 Chaque événement y montre son nom, sa date en toutes lettres (« lundi 14 juin 2027 ») et son état (« En préparation »). Les événements à venir viennent d'abord, du plus proche au plus lointain, l'événement du jour compris ; puis les événements passés, du plus récent au plus ancien. Deux événements le même jour sont rangés par nom. Les événements passés ne sont pas encore mis à part. Cliquez sur un événement pour ouvrir sa page.
 
-Tant que votre organisation n'a aucun événement, la page affiche « Aucun événement pour l'instant. » avec le bouton « Préparer un événement ». Ensuite, le bouton « Nouvel événement » apparaît en haut de la liste.
+Tant que votre association n'a aucun événement, la page affiche « Aucun événement pour l'instant. » avec le bouton « Préparer un événement ». Ensuite, le bouton « Nouvel événement » apparaît en haut de la liste.
 
 Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », avec le bouton « Réessayer » pour recharger la liste.
 
@@ -93,7 +93,7 @@ La page de l'événement s'ouvre juste après sa préparation, puis à chaque cl
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
 - « Carte », avec en tête la consigne gobelet (voir [Fixer la consigne gobelet](#fixer-la-consigne-gobelet)), puis ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
 
-Si l'adresse ne correspond à aucun événement de votre organisation, la page affiche « Événement introuvable » et propose « Retour à mes événements ». Une adresse inconnue de l'app affiche « Page introuvable ».
+Si l'adresse ne correspond à aucun événement de votre association, la page affiche « Événement introuvable » et propose « Retour à mes événements ». Une adresse inconnue de l'app affiche « Page introuvable ».
 
 ### Composer la carte
 
@@ -182,7 +182,7 @@ Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès b�
 
 - Modifier ou supprimer un événement préparé.
 - Ranger à part les événements passés dans « Mes événements ».
-- Servir plusieurs organisations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
+- Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
 - Ouvrir la buvette et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).

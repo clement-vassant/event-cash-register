@@ -3,9 +3,9 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventInPreparation
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 import java.time.LocalDate
 import java.util.Arrays
 
@@ -14,12 +14,12 @@ class InMemoryEventQueryService(
     private val events: InMemoryEventRepository,
 ) : EventQueryService {
     override fun findEventsOf(
-        organization: OrganizationId,
+        association: AssociationId,
         today: LocalDate,
     ): List<EventSummaryView> =
         events
             .all()
-            .filter { it.organization == organization }
+            .filter { it.association == association }
             .map { it.toSummary() }
             .sortedWith(
                 compareBy<EventSummaryView> { it.date.isBefore(today) }

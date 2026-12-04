@@ -1,6 +1,8 @@
 package com.massbath.eventcashregister.application.preparation
 
 import com.massbath.eventcashregister.application.preparation.MenuItemRequestFixtures.addLemonade
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
@@ -13,8 +15,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.anotherOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -39,7 +39,7 @@ class RemoveAMenuItemTest {
         val event = givenAnEventInPreparation(menuOf(coffeeId to coffee, lemonadeId to lemonade, crepeId to crepe))
 
         // When
-        removeAMenuItem(ourOrganization, event.id.value, lemonadeId.value)
+        removeAMenuItem(ourAssociation, event.id.value, lemonadeId.value)
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(coffeeId, crepeId))
@@ -49,7 +49,7 @@ class RemoveAMenuItemTest {
     fun `should leave an empty menu once its last item is removed`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        removeAMenuItem(ourOrganization, event.id.value, lemonadeId.value)
+        removeAMenuItem(ourAssociation, event.id.value, lemonadeId.value)
 
         assertThat(events).hasEventInPreparation(event.id).hasAnEmptyMenu()
     }
@@ -58,10 +58,10 @@ class RemoveAMenuItemTest {
     fun `should accept the name of a removed item again`() {
         // Given
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
-        removeAMenuItem(ourOrganization, event.id.value, lemonadeId.value)
+        removeAMenuItem(ourAssociation, event.id.value, lemonadeId.value)
 
         // When
-        val newLemonadeId = AddAMenuItem(events)(ourOrganization, addLemonade(event.id, name = "Lemonade 25 cl"))
+        val newLemonadeId = AddAMenuItem(events)(ourAssociation, addLemonade(event.id, name = "Lemonade 25 cl"))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasMenuItemsInOrder(listOf(newLemonadeId))
@@ -71,7 +71,7 @@ class RemoveAMenuItemTest {
     fun `should refuse to remove an unknown item`() {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
-        val refusal = refusalOf { removeAMenuItem(ourOrganization, event.id.value, UUID.randomUUID()) }
+        val refusal = refusalOf { removeAMenuItem(ourAssociation, event.id.value, UUID.randomUUID()) }
 
         refusal shouldBe MenuItemNotFound::class
         assertThat(events).hasEventUnchanged(event)
@@ -81,7 +81,7 @@ class RemoveAMenuItemTest {
     fun `should refuse to remove an item of an unknown event`() {
         val unknownEventId = UUID.fromString("00000000-0000-0000-0000-000000000000")
 
-        val refusal = refusalOf { removeAMenuItem(ourOrganization, unknownEventId, lemonadeId.value) }
+        val refusal = refusalOf { removeAMenuItem(ourAssociation, unknownEventId, lemonadeId.value) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
@@ -95,7 +95,7 @@ class RemoveAMenuItemTest {
             ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val refusal = refusalOf { RemoveAMenuItem(changedMeanwhile)(ourOrganization, event.id.value, lemonadeId.value) }
+        val refusal = refusalOf { RemoveAMenuItem(changedMeanwhile)(ourAssociation, event.id.value, lemonadeId.value) }
 
         // Then the change of the other organizer is kept, and the lemonade stays on the menu
         refusal shouldBe EventChangedMeanwhile::class
@@ -103,13 +103,13 @@ class RemoveAMenuItemTest {
     }
 
     @Test
-    fun `should refuse to remove an item of an event of another organization as if the event did not exist`() {
+    fun `should refuse to remove an item of an event of another association as if the event did not exist`() {
         // Given
         val theirEvent =
-            villageFairInPreparation(organization = anotherOrganization, menu = menuOf(lemonadeId to lemonade)).also(events::save)
+            villageFairInPreparation(association = anotherAssociation, menu = menuOf(lemonadeId to lemonade)).also(events::save)
 
         // When
-        val refusal = refusalOf { removeAMenuItem(ourOrganization, theirEvent.id.value, lemonadeId.value) }
+        val refusal = refusalOf { removeAMenuItem(ourAssociation, theirEvent.id.value, lemonadeId.value) }
 
         // Then
         refusal shouldBe EventNotFound::class

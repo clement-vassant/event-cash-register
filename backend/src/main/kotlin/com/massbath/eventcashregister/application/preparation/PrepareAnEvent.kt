@@ -1,11 +1,11 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.money.Money
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.LocalDate
 
@@ -21,12 +21,12 @@ class PrepareAnEvent(
     private val events: EventRepository,
 ) {
     operator fun invoke(
-        organization: OrganizationId,
+        association: AssociationId,
         request: PrepareAnEventRequest,
     ): EventId {
         val event =
             EventInPreparation.prepare(
-                organization,
+                association,
                 request.name,
                 EventDate(request.date),
                 Money.ofCents(request.cashFloatCents),

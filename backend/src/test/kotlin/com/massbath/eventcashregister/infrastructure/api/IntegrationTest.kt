@@ -1,7 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.massbath.eventcashregister.infrastructure.persistence.ASSOCIATION_ID
 import com.massbath.eventcashregister.infrastructure.persistence.AnotherOrganizerEventRepository
-import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZATION_ID
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_TOKEN_SECRET
 import com.massbath.eventcashregister.infrastructure.persistence.PostgresTest
@@ -75,7 +75,7 @@ abstract class IntegrationTest : PostgresTest() {
 
     /** A session token signed as the server signs them, for whatever subject, scope or lifetime the test needs. */
     protected fun sessionTokenFor(
-        subject: String = ORGANIZATION_ID,
+        subject: String = ASSOCIATION_ID,
         secret: String = ORGANIZER_TOKEN_SECRET,
         scope: String = "ORGANIZER",
         lifetime: Duration? = Duration.ofHours(12),
@@ -94,10 +94,10 @@ abstract class IntegrationTest : PostgresTest() {
     }
 
     /**
-     * Returns the session token of the organizer of another organization, new to this test, so that its events are its own.
-     * Nobody can log in to another organization yet: the token is signed as the server would sign it.
+     * Returns the session token of the organizer of another association, new to this test, so that its events are its own.
+     * Nobody can log in to another association yet: the token is signed as the server would sign it.
      */
-    protected fun logInAsAnotherOrganization(): String = sessionTokenFor(subject = UUID.randomUUID().toString())
+    protected fun logInAsAnotherAssociation(): String = sessionTokenFor(subject = UUID.randomUUID().toString())
 
     protected fun ResultActionsDsl.body(): JsonNode = JsonMapper().readTree(andReturn().response.contentAsString)
 

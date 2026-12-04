@@ -1,10 +1,10 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventInPreparation
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.anotherOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
-import com.massbath.eventcashregister.domain.organization.OrganizationId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventQueryService
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.TestClock
@@ -21,8 +21,8 @@ class ListMyEventsTest {
     private fun givenAnEvent(
         name: String,
         date: LocalDate,
-        organization: OrganizationId = ourOrganization,
-    ): EventInPreparation = villageFairInPreparation(organization = organization, name = name, date = date).also(events::save)
+        association: AssociationId = ourAssociation,
+    ): EventInPreparation = villageFairInPreparation(association = association, name = name, date = date).also(events::save)
 
     @Test
     fun `should list upcoming events from the nearest, then past events from the most recent`() {
@@ -35,7 +35,7 @@ class ListMyEventsTest {
         givenAnEvent("Village fair", LocalDate.of(2026, 6, 20))
 
         // When
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         // Then
         assertThatMyEvents(myEvents)
@@ -46,7 +46,7 @@ class ListMyEventsTest {
     fun `should list each event with its name, its date and its status`() {
         val event = givenAnEvent("School fair", LocalDate.of(2027, 6, 14))
 
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         assertThatMyEvents(myEvents)
             .hasEvent(event.id)
@@ -64,7 +64,7 @@ class ListMyEventsTest {
         clock.setTo(Instant.parse("2026-12-04T23:59:59Z"))
 
         // When
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         // Then
         assertThatMyEvents(myEvents).listsInOrder("Christmas market", "School fair", "Car boot sale")
@@ -79,30 +79,30 @@ class ListMyEventsTest {
         clock.setTo(Instant.parse("2026-12-05T00:00:00Z"))
 
         // When
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         // Then
         assertThatMyEvents(myEvents).listsInOrder("School fair", "Christmas market", "Car boot sale")
     }
 
     @Test
-    fun `should not list the events of another organization`() {
+    fun `should not list the events of another association`() {
         // Given
         val ours = givenAnEvent("Christmas market", LocalDate.of(2026, 12, 4))
-        val theirs = givenAnEvent("Flea market", LocalDate.of(2027, 2, 2), organization = anotherOrganization)
+        val theirs = givenAnEvent("Flea market", LocalDate.of(2027, 2, 2), association = anotherAssociation)
 
         // When
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         // Then
         assertThatMyEvents(myEvents).listsIdsInOrder(listOf(ours.id)).doesNotList(theirs.id)
     }
 
     @Test
-    fun `should list no event when the organization has none`() {
-        givenAnEvent("Flea market", LocalDate.of(2027, 2, 2), organization = anotherOrganization)
+    fun `should list no event when the association has none`() {
+        givenAnEvent("Flea market", LocalDate.of(2027, 2, 2), association = anotherAssociation)
 
-        val myEvents = listMyEvents(ourOrganization)
+        val myEvents = listMyEvents(ourAssociation)
 
         assertThatMyEvents(myEvents).listsNoEvent()
     }

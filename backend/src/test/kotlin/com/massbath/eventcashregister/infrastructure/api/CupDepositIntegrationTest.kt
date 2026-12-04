@@ -177,9 +177,9 @@ class CupDepositIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse to set the cup deposit of an event of another organization as an unknown event`() {
-        // Given the link of an event of another organization
-        val theirOrganizer = logInAsAnotherOrganization()
+    fun `should refuse to set the cup deposit of an event of another association as an unknown event`() {
+        // Given the link of an event of another association
+        val theirOrganizer = logInAsAnotherAssociation()
         val theirEvent = givenAnEventInPreparation(theirOrganizer)
         val setTheCupDeposit = setTheCupDepositLinkOf(theirEvent, theirOrganizer)
         val id = theirEvent.href.substringAfterLast('/')

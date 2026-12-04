@@ -461,14 +461,14 @@ class MenuIntegrationTest : IntegrationTest() {
     }
 
     @Nested
-    inner class EventOfAnotherOrganization {
+    inner class EventOfAnotherAssociation {
         private fun ResultActionsDsl.andExpectNoSuchEvent(event: Link) =
             andExpectProblem(404, "Event not found", "No event has the id ${event.href.substringAfterLast('/')}.", "EVENT_NOT_FOUND")
 
         @Test
-        fun `should refuse to add an item to an event of another organization as an unknown event`() {
-            // Given the links of an event of another organization
-            val theirOrganizer = logInAsAnotherOrganization()
+        fun `should refuse to add an item to an event of another association as an unknown event`() {
+            // Given the links of an event of another association
+            val theirOrganizer = logInAsAnotherAssociation()
             val theirEvent = givenAnEventInPreparation(theirOrganizer)
             val addAMenuItem = addAMenuItemLinkOf(theirEvent, theirOrganizer)
 
@@ -478,9 +478,9 @@ class MenuIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should refuse to revise an item of an event of another organization as an unknown event`() {
-            // Given the links of an item of another organization
-            val theirOrganizer = logInAsAnotherOrganization()
+        fun `should refuse to revise an item of an event of another association as an unknown event`() {
+            // Given the links of an item of another association
+            val theirOrganizer = logInAsAnotherAssociation()
             val theirEvent = givenAnEventInPreparation(theirOrganizer)
             val itemId = givenAnItem(theirEvent, theirOrganizer, item("Lemonade 25 cl", "DRINK", 200))
             val reviseAMenuItem = menuItemLinkOf(theirEvent, itemId, "reviseAMenuItem", theirOrganizer)
@@ -491,9 +491,9 @@ class MenuIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should refuse to remove an item of an event of another organization as an unknown event`() {
-            // Given the links of an item of another organization
-            val theirOrganizer = logInAsAnotherOrganization()
+        fun `should refuse to remove an item of an event of another association as an unknown event`() {
+            // Given the links of an item of another association
+            val theirOrganizer = logInAsAnotherAssociation()
             val theirEvent = givenAnEventInPreparation(theirOrganizer)
             val itemId = givenAnItem(theirEvent, theirOrganizer)
             val removeAMenuItem = menuItemLinkOf(theirEvent, itemId, "removeAMenuItem", theirOrganizer)

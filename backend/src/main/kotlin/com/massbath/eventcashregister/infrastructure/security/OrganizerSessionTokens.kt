@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.security
 
-import com.massbath.eventcashregister.domain.organization.OrganizationId
+import com.massbath.eventcashregister.domain.association.AssociationId
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
 import org.springframework.security.oauth2.jwt.JwsHeader
 import org.springframework.security.oauth2.jwt.JwtClaimsSet
@@ -20,13 +20,13 @@ class OrganizerSessionTokens(
     private val encoder: JwtEncoder,
     private val clock: Clock,
 ) {
-    fun issue(organization: OrganizationId): OrganizerSessionToken {
+    fun issue(association: AssociationId): OrganizerSessionToken {
         // A JWT counts in whole seconds: the expiry given to the front is the one the token carries.
         val issuedAt = clock.instant().truncatedTo(ChronoUnit.SECONDS)
         val claims =
             JwtClaimsSet
                 .builder()
-                .subject(organization.value.toString())
+                .subject(association.value.toString())
                 .issuedAt(issuedAt)
                 .expiresAt(issuedAt.plus(LIFETIME))
                 .claim(SCOPE_CLAIM, ORGANIZER_SCOPE)

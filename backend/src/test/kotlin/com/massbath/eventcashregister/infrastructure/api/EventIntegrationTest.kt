@@ -303,9 +303,9 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should refuse to show an event of another organization as an unknown event`() {
+        fun `should refuse to show an event of another association as an unknown event`() {
             // Given
-            val theirEvent = prepareAnEvent(villageFair, logInAsAnotherOrganization()).body()
+            val theirEvent = prepareAnEvent(villageFair, logInAsAnotherAssociation()).body()
             val id = theirEvent.get("id").asString()
 
             // When / Then
@@ -340,10 +340,10 @@ class EventIntegrationTest : IntegrationTest() {
     @Nested
     inner class ListMyEventsEndpoint {
         @Test
-        fun `should list the events of the organization, upcoming first, each with its link, and the link to prepare an event`() {
+        fun `should list the events of the association, upcoming first, each with its link, and the link to prepare an event`() {
             // Given today is 04/12/2026
             clock.setTo(Instant.parse("2026-12-04T10:00:00Z"))
-            val organizer = logInAsAnotherOrganization()
+            val organizer = logInAsAnotherAssociation()
             val schoolFair = givenAnEvent("School fair", "2027-06-14", organizer)
             val lotto = givenAnEvent("Lotto", "2027-02-02", organizer)
             val fleaMarket = givenAnEvent("Flea market", "2027-02-02", organizer)
@@ -377,8 +377,8 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should list no event, with the link to prepare one, for an organization without events`() {
-            listMyEvents(logInAsAnotherOrganization()).andExpect {
+        fun `should list no event, with the link to prepare one, for an association without events`() {
+            listMyEvents(logInAsAnotherAssociation()).andExpect {
                 status { isOk() }
                 content { json("""{ "events": [], $collectionLinks }""", JsonCompareMode.STRICT) }
             }
@@ -398,11 +398,11 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should not list the events of another organization`() {
+        fun `should not list the events of another association`() {
             // Given
-            val organizer = logInAsAnotherOrganization()
+            val organizer = logInAsAnotherAssociation()
             val ours = givenAnEvent("Christmas market", "2026-12-04", organizer)
-            givenAnEvent("Flea market", "2027-02-02", logInAsAnotherOrganization())
+            givenAnEvent("Flea market", "2027-02-02", logInAsAnotherAssociation())
 
             // When / Then
             listMyEvents(organizer).andExpect {
@@ -414,7 +414,7 @@ class EventIntegrationTest : IntegrationTest() {
         @Test
         fun `should open a listed event by following its link`() {
             // Given
-            val organizer = logInAsAnotherOrganization()
+            val organizer = logInAsAnotherAssociation()
             val id = givenAnEvent("Christmas market", "2026-12-04", organizer)
             val listed = listMyEvents(organizer).body().get("events").first()
 
@@ -429,7 +429,7 @@ class EventIntegrationTest : IntegrationTest() {
         @Test
         fun `should prepare an event by following the link of the list`() {
             // Given
-            val organizer = logInAsAnotherOrganization()
+            val organizer = logInAsAnotherAssociation()
             val prepareAnEvent = listMyEvents(organizer).body().link("prepareAnEvent")
 
             // When
@@ -449,7 +449,7 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
-        fun `should refuse to list events with a session token whose subject is not an organization`() {
+        fun `should refuse to list events with a session token whose subject is not an association`() {
             listMyEvents(sessionTokenFor(subject = "organizer")).andExpect { status { isUnauthorized() } }
         }
     }

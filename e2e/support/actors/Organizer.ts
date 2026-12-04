@@ -194,7 +194,7 @@ export class Organizer {
     await this.myEventsScreen.expectEvent(event);
   }
 
-  /** Among the organization's events, these are listed in this order. */
+  /** Among the association's events, these are listed in this order. */
   async seesMyEventsInThisOrder(names: string[]): Promise<void> {
     await this.myEventsScreen.expectInThisOrder(names);
   }
