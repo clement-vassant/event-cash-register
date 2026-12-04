@@ -18,6 +18,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat

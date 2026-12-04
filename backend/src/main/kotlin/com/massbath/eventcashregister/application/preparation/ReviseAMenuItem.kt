@@ -3,7 +3,6 @@ package com.massbath.eventcashregister.application.preparation
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
@@ -23,9 +22,8 @@ class ReviseAMenuItem(
     private val events: EventRepository,
 ) {
     operator fun invoke(request: ReviseAMenuItemRequest) {
-        val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
         val event = events.getInPreparation(EventId(request.eventId))
-        val changed = event.reviseAMenuItem(MenuItemId(request.itemId), item)
+        val changed = event.reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
     }
 }

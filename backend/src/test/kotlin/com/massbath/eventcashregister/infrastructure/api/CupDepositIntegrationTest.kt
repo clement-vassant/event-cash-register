@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.infrastructure.api
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.addAMenuItem
 import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.json.JsonCompareMode

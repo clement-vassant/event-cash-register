@@ -3,7 +3,6 @@ package com.massbath.eventcashregister.application.preparation
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
@@ -21,10 +20,9 @@ class AddAMenuItem(
     private val events: EventRepository,
 ) {
     operator fun invoke(request: AddAMenuItemRequest): MenuItemId {
-        val item = MenuItem.create(request.name, request.category, Money.ofCents(request.priceCents))
-        val id = MenuItemId.generate()
         val event = events.getInPreparation(EventId(request.eventId))
-        val changed = event.addAMenuItem(id, item)
+        val id = MenuItemId.generate()
+        val changed = event.addAMenuItem(id, request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
         return id
     }

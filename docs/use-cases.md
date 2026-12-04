@@ -56,7 +56,7 @@ Not a use case class of its own: the organizer session token guards UC1.
 
 **Who.** The organizer, with a valid organizer session token, as in UC1. Without one, the API answers 401; the front forgets the token, sends the organizer to the login page, then back to the event page.
 
-**Business rules.** Input refusals on the name and the price are reported at once, and come before the check of the names already on the menu. Every change starts from the menu as it is saved. The front only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](api.md)).
+**Business rules.** The event is read first, so an unknown event is refused as `EventNotFound` whatever the input. The event then checks the item as typed: input refusals on the name and the price are reported at once, and come before the check of the names already on the menu. Every change starts from the menu as it is saved. The front only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](api.md)).
 
 | Rule | Refusal (error type) |
 |---|---|
