@@ -27,6 +27,8 @@ export const lightTokens = {
   inversePrimary: '#B7C4FF',
   preparation: '#FFDDB3',
   onPreparation: '#2A1700',
+  open: '#B7F1B9',
+  onOpen: '#002107',
 }
 
 export type ColorTokens = typeof lightTokens
@@ -57,4 +59,6 @@ export const darkTokens: ColorTokens = {
   inversePrimary: '#1D4ED8',
   preparation: '#5C4200',
   onPreparation: '#FFDDB3',
+  open: '#1E5129',
+  onOpen: '#B7F1B9',
 }

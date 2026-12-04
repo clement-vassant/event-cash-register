@@ -1,3 +1,4 @@
+import LockOutlined from '@mui/icons-material/LockOutlined'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -21,6 +22,7 @@ const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const MENU_CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
+const MENU_FROZEN = 'La buvette est ouverte : la carte ne se modifie plus.'
 const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
 const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
 
@@ -94,6 +96,11 @@ export function MenuSection({ event, reload }: Props) {
       case 'changedMeanwhile':
         setOpenRow(null)
         setRegionAlert(changedMeanwhile)
+        await reloadSafely()
+        return { kind: 'handledElsewhere' }
+      case 'notInPreparation':
+        setOpenRow(null)
+        setRegionAlert(MENU_FROZEN)
         await reloadSafely()
         return { kind: 'handledElsewhere' }
       case 'itemGone':
@@ -208,6 +215,12 @@ export function MenuSection({ event, reload }: Props) {
       <Typography variant="h2" id="menu-title" tabIndex={-1}>
         Carte
       </Typography>
+      {event.status === 'OPEN' && (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+          <LockOutlined aria-hidden fontSize="small" />
+          <Typography>{MENU_FROZEN}</Typography>
+        </Stack>
+      )}
       {regionAlert !== null && <Banner tone="error">{regionAlert}</Banner>}
       {/* Always rendered, so that screen readers already watch the live region when an announcement arrives. */}
       <Box sx={announcement === '' ? visuallyHidden : undefined}>
