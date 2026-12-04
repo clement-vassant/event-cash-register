@@ -15,3 +15,5 @@ class MenuItemNameAlreadyTaken : ConflictException("Another item of the menu alr
 class MenuItemNotFound(
     id: MenuItemId,
 ) : NotFoundException("The menu has no item with the id ${id.value}.")
+
+class EmptyMenu : ConflictException("The stand cannot open with an empty menu.")

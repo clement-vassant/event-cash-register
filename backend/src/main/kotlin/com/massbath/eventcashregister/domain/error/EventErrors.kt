@@ -9,6 +9,8 @@ class EventNotFound(
 // Another organizer saved a change of the same event between the read and the save of this one.
 class EventChangedMeanwhile : ConflictException("Another change of the event was saved after it was read: read it again, then retry.")
 
+class EventNotInPreparation : ConflictException("The event is no longer in preparation.")
+
 class EmptyEventName : RejectedException("The name of the event cannot be empty.")
 
 class EventNameTooLong(

@@ -5,6 +5,10 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.our
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventInPreparation
+import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
+import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
+import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventQueryService
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.TestClock
@@ -53,6 +57,25 @@ class ListMyEventsTest {
             .isNamed("School fair")
             .isOn(LocalDate.of(2027, 6, 14))
             .isInPreparation()
+    }
+
+    @Test
+    fun `should list an event whose stand is open as open`() {
+        // Given
+        val event =
+            events.saveWithItsStandOpen(
+                villageFairInPreparation(
+                    name = "Christmas market",
+                    date = LocalDate.of(2026, 12, 4),
+                    menu = menuOf(MenuItemId.generate() to lemonade),
+                ),
+            )
+
+        // When
+        val myEvents = listMyEvents(ourAssociation)
+
+        // Then
+        assertThatMyEvents(myEvents).hasEvent(event.id).isNamed("Christmas market").isOpen()
     }
 
     @Test

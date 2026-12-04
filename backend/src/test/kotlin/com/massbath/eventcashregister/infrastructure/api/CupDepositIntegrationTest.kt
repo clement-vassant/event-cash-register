@@ -166,6 +166,27 @@ class CupDepositIntegrationTest : IntegrationTest() {
     }
 
     @Test
+    fun `should refuse to set the cup deposit once the stand is open with its error code`() {
+        // Given the organizer read the event page, then opened the stand from another tab
+        val organizer = logInAsOrganizer()
+        val event = givenAnEventInPreparation(organizer)
+        setTheCupDeposit(event, cupDeposit(100), organizer).andExpect { status { isNoContent() } }
+        val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+        follow(follow(event, organizer).body().link("addAMenuItem"), organizer, lemonade).andExpect { status { isCreated() } }
+        val eventPage = follow(event, organizer).body()
+        follow(eventPage.link("openTheStand"), organizer).andExpect { status { isNoContent() } }
+
+        // When / Then
+        follow(eventPage.link("setTheCupDeposit"), organizer, cupDeposit(200)).andExpectProblem(
+            409,
+            "Event not in preparation",
+            "The event is no longer in preparation.",
+            "EVENT_NOT_IN_PREPARATION",
+        )
+        follow(event, organizer).andExpect { jsonPath("$.cupDepositCents") { value(100) } }
+    }
+
+    @Test
     fun `should refuse to set the cup deposit of an unknown event with its error code`() {
         putACupDepositOnAnUnknownEvent(logInAsOrganizer())
             .andExpectProblem(404, "Event not found", "No event has the id $UNKNOWN_ID.", "EVENT_NOT_FOUND")

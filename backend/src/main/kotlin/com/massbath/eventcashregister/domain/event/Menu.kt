@@ -34,6 +34,8 @@ data class Menu private constructor(
         return Menu(LinkedHashMap(items).apply { remove(id) })
     }
 
+    fun isEmpty(): Boolean = items.isEmpty()
+
     private fun ensureContains(id: MenuItemId) {
         if (id !in items) throw MenuItemNotFound(id)
     }
