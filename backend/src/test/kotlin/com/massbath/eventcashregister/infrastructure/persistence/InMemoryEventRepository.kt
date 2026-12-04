@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.organization.OrganizationId
 
 class InMemoryEventRepository : EventRepository {
     private val events = linkedMapOf<EventId, Event>()
@@ -16,7 +17,12 @@ class InMemoryEventRepository : EventRepository {
         events[event.id] = event
     }
 
-    override fun findBy(id: EventId): Event? = events[id]
+    // An event of another organization is out of reach, as if it did not exist.
+    override fun findBy(
+        id: EventId,
+        organization: OrganizationId,
+    ): Event? = events[id]?.takeIf { it.organization == organization }
 
+    /** Every saved event, whatever its organization: what the tests check once the use case has run. */
     fun all(): List<Event> = events.values.toList()
 }

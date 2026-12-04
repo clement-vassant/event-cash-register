@@ -1,22 +1,18 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZATION_ID
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
-import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_TOKEN_SECRET
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
-import org.springframework.security.oauth2.jose.jws.MacAlgorithm
-import org.springframework.security.oauth2.jwt.JwsHeader
-import org.springframework.security.oauth2.jwt.JwtClaimsSet
-import org.springframework.security.oauth2.jwt.JwtEncoderParameters
-import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import tools.jackson.databind.json.JsonMapper
 import java.time.Duration
 import java.time.Instant
 import java.util.Base64
-import javax.crypto.spec.SecretKeySpec
 
 class OrganizerSessionIntegrationTest : IntegrationTest() {
     private val unknownEvent = "/api/events/00000000-0000-0000-0000-000000000000"
@@ -38,24 +34,6 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
             jsonPath("$.title") { value("Organizer session required") }
         }
 
-    private fun tokenSignedWith(
-        secret: String,
-        scope: String = "ORGANIZER",
-        lifetime: Duration? = Duration.ofHours(12),
-    ): String {
-        val encoder = NimbusJwtEncoder.withSecretKey(SecretKeySpec(secret.toByteArray(), "HmacSHA256")).build()
-        val now = clock.instant()
-        val claims =
-            JwtClaimsSet
-                .builder()
-                .subject("organizer")
-                .issuedAt(now)
-                .claim("scope", scope)
-                .apply { lifetime?.let { expiresAt(now.plus(it)) } }
-                .build()
-        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue
-    }
-
     @Test
     fun `should give the organizer a session token expiring in 12 hours for the right password`() {
         logIn(ORGANIZER_PASSWORD).andExpect {
@@ -65,6 +43,15 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
             jsonPath("$.expiresAt") { value("2027-06-14T20:00:00Z") }
             jsonPath("$.length()") { value(2) }
         }
+    }
+
+    @Test
+    fun `should give a session token whose subject is the organization the organizer logged in to`() {
+        val (_, payload, _) = logInAsOrganizer().split(".")
+
+        val claims = JsonMapper().readTree(Base64.getUrlDecoder().decode(payload))
+
+        assertThat(claims.get("sub").asString()).isEqualTo(ORGANIZATION_ID)
     }
 
     @Test
@@ -140,14 +127,14 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
 
     @Test
     fun `should refuse a token signed with another secret`() {
-        val forged = tokenSignedWith("another-secret-at-least-32-bytes-long!!")
+        val forged = sessionTokenFor(secret = "another-secret-at-least-32-bytes-long!!")
 
         openAnOrganizerRouteWith(forged).isRefusedForWantOfASession()
     }
 
     @Test
     fun `should refuse a token without the organizer scope`() {
-        val volunteerToken = tokenSignedWith(ORGANIZER_TOKEN_SECRET, scope = "VOLUNTEER")
+        val volunteerToken = sessionTokenFor(scope = "VOLUNTEER")
 
         openAnOrganizerRouteWith(volunteerToken).andExpect {
             status { isForbidden() }
@@ -158,8 +145,22 @@ class OrganizerSessionIntegrationTest : IntegrationTest() {
     }
 
     @Test
+    fun `should refuse an older session token whose subject is not an organization`() {
+        val olderToken = sessionTokenFor(subject = "organizer")
+
+        openAnOrganizerRouteWith(olderToken).isRefusedForWantOfASession()
+    }
+
+    @Test
+    fun `should refuse a session token without subject`() {
+        val withoutSubject = sessionTokenFor(subject = "")
+
+        openAnOrganizerRouteWith(withoutSubject).isRefusedForWantOfASession()
+    }
+
+    @Test
     fun `should refuse a session token without expiry`() {
-        val everlasting = tokenSignedWith(ORGANIZER_TOKEN_SECRET, lifetime = null)
+        val everlasting = sessionTokenFor(lifetime = null)
 
         openAnOrganizerRouteWith(everlasting).isRefusedForWantOfASession()
     }

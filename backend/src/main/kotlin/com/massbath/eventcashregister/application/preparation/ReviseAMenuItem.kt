@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.organization.OrganizationId
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.util.UUID
 
@@ -21,8 +22,11 @@ data class ReviseAMenuItemRequest(
 class ReviseAMenuItem(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: ReviseAMenuItemRequest) {
-        val event = events.getInPreparation(EventId(request.eventId))
+    operator fun invoke(
+        organization: OrganizationId,
+        request: ReviseAMenuItemRequest,
+    ) {
+        val event = events.getInPreparation(EventId(request.eventId), organization)
         val changed = event.reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
     }

@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.organization.OrganizationId
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.LocalDate
 
@@ -19,9 +20,13 @@ data class PrepareAnEventRequest(
 class PrepareAnEvent(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: PrepareAnEventRequest): EventId {
+    operator fun invoke(
+        organization: OrganizationId,
+        request: PrepareAnEventRequest,
+    ): EventId {
         val event =
             EventInPreparation.prepare(
+                organization,
                 request.name,
                 EventDate(request.date),
                 Money.ofCents(request.cashFloatCents),

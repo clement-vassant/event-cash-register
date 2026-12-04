@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.security
 
+import com.massbath.eventcashregister.domain.organization.OrganizationId
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -24,7 +25,7 @@ class OrganizerSessionController(
         @RequestBody body: LogInBody,
     ): ResponseEntity<Any> {
         if (!isOrganizerPassword(body.password)) return ResponseEntity.of(wrongPassword()).build()
-        return ResponseEntity.ok(tokens.issue())
+        return ResponseEntity.ok(tokens.issue(OrganizationId(organizer.organizationId)))
     }
 
     private fun wrongPassword(): ProblemDetail =

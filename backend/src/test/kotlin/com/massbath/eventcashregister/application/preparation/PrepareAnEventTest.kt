@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.error.EmptyEventName
 import com.massbath.eventcashregister.domain.error.EventNameTooLong
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.NegativeCashFloat
+import com.massbath.eventcashregister.domain.organization.OrganizationFixtures.ourOrganization
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
@@ -26,7 +27,7 @@ class PrepareAnEventTest {
         // Given no event
 
         // When
-        val id = prepareAnEvent(villageFair())
+        val id = prepareAnEvent(ourOrganization, villageFair())
 
         // Then
         assertThat(events)
@@ -39,16 +40,27 @@ class PrepareAnEventTest {
     }
 
     @Test
+    fun `should prepare the event for the organization of the organizer`() {
+        // Given the organizer is logged in to the account of their organization
+
+        // When
+        val id = prepareAnEvent(ourOrganization, villageFair())
+
+        // Then
+        assertThat(events).hasEventInPreparation(id).belongsTo(ourOrganization)
+    }
+
+    @Test
     fun `should prepare an event whose stand does not lend cups`() {
-        val id = prepareAnEvent(villageFair())
+        val id = prepareAnEvent(ourOrganization, villageFair())
 
         assertThat(events).hasEventInPreparation(id).hasCupDepositOfCents(0).doesNotLendCups()
     }
 
     @Test
     fun `should give each prepared event its own id`() {
-        val firstId = prepareAnEvent(villageFair())
-        val secondId = prepareAnEvent(villageFair().copy(name = "Summer festival"))
+        val firstId = prepareAnEvent(ourOrganization, villageFair())
+        val secondId = prepareAnEvent(ourOrganization, villageFair().copy(name = "Summer festival"))
 
         assertThat(firstId).isNotEqualTo(secondId)
         assertThat(events).hasEvents(2)
@@ -58,7 +70,7 @@ class PrepareAnEventTest {
     fun `should report every invalid field at once`() {
         val request = villageFair().copy(name = "", cashFloatCents = -1_000, volunteerAccessCode = "12")
 
-        val refusal = refusalOf { prepareAnEvent(request) }
+        val refusal = refusalOf { prepareAnEvent(ourOrganization, request) }
 
         refusal.shouldList(EmptyEventName::class, NegativeCashFloat::class, InvalidVolunteerAccessCode::class)
         assertThat(events).hasNoEvent()
@@ -68,7 +80,7 @@ class PrepareAnEventTest {
     inner class CashFloatRules {
         @Test
         fun `should accept an empty cash float`() {
-            val id = prepareAnEvent(villageFair().copy(cashFloatCents = 0))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(cashFloatCents = 0))
 
             assertThat(events).hasEventInPreparation(id).hasCashFloatOfCents(0)
         }
@@ -76,7 +88,7 @@ class PrepareAnEventTest {
         @ParameterizedTest
         @ValueSource(longs = [-1_000, -1])
         fun `should refuse a negative cash float`(cashFloatCents: Long) {
-            val refusal = refusalOf { prepareAnEvent(villageFair().copy(cashFloatCents = cashFloatCents)) }
+            val refusal = refusalOf { prepareAnEvent(ourOrganization, villageFair().copy(cashFloatCents = cashFloatCents)) }
 
             refusal shouldBe NegativeCashFloat::class
             assertThat(events).hasNoEvent()
@@ -88,7 +100,7 @@ class PrepareAnEventTest {
         @ParameterizedTest
         @ValueSource(strings = ["", "   "])
         fun `should refuse an event without a name`(name: String) {
-            val refusal = refusalOf { prepareAnEvent(villageFair().copy(name = name)) }
+            val refusal = refusalOf { prepareAnEvent(ourOrganization, villageFair().copy(name = name)) }
 
             refusal shouldBe EmptyEventName::class
             assertThat(events).hasNoEvent()
@@ -96,7 +108,7 @@ class PrepareAnEventTest {
 
         @Test
         fun `should refuse an event name longer than 80 characters`() {
-            val refusal = refusalOf { prepareAnEvent(villageFair().copy(name = "A".repeat(81))) }
+            val refusal = refusalOf { prepareAnEvent(ourOrganization, villageFair().copy(name = "A".repeat(81))) }
 
             refusal shouldBe EventNameTooLong::class
             assertThat(events).hasNoEvent()
@@ -106,7 +118,7 @@ class PrepareAnEventTest {
         fun `should accept an event name of exactly 80 characters`() {
             val name = "A".repeat(80)
 
-            val id = prepareAnEvent(villageFair().copy(name = name))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(name = name))
 
             assertThat(events).hasEventInPreparation(id).isNamed(name)
         }
@@ -115,14 +127,14 @@ class PrepareAnEventTest {
         fun `should count the event name length in characters rather than in UTF-16 units`() {
             val eightyBeerMugs = "🍺".repeat(80)
 
-            val id = prepareAnEvent(villageFair().copy(name = eightyBeerMugs))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(name = eightyBeerMugs))
 
             assertThat(events).hasEventInPreparation(id).isNamed(eightyBeerMugs)
         }
 
         @Test
         fun `should save the event name without its surrounding spaces`() {
-            val id = prepareAnEvent(villageFair().copy(name = "  Village fair  "))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(name = "  Village fair  "))
 
             assertThat(events).hasEventInPreparation(id).isNamed("Village fair")
         }
@@ -133,7 +145,7 @@ class PrepareAnEventTest {
         @ParameterizedTest
         @ValueSource(strings = ["12", "ab12", "1234567", "", "48 21", "٤٨٢١"])
         fun `should refuse an invalid volunteer access code`(volunteerAccessCode: String) {
-            val refusal = refusalOf { prepareAnEvent(villageFair().copy(volunteerAccessCode = volunteerAccessCode)) }
+            val refusal = refusalOf { prepareAnEvent(ourOrganization, villageFair().copy(volunteerAccessCode = volunteerAccessCode)) }
 
             refusal shouldBe InvalidVolunteerAccessCode::class
             assertThat(events).hasNoEvent()
@@ -142,14 +154,14 @@ class PrepareAnEventTest {
         @ParameterizedTest
         @ValueSource(strings = ["4821", "482193"])
         fun `should accept a volunteer access code of 4 to 6 digits`(volunteerAccessCode: String) {
-            val id = prepareAnEvent(villageFair().copy(volunteerAccessCode = volunteerAccessCode))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(volunteerAccessCode = volunteerAccessCode))
 
             assertThat(events).hasEventInPreparation(id).hasVolunteerAccessCode(volunteerAccessCode)
         }
 
         @Test
         fun `should keep the leading zero of a volunteer access code`() {
-            val id = prepareAnEvent(villageFair().copy(volunteerAccessCode = "0482"))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(volunteerAccessCode = "0482"))
 
             assertThat(events).hasEventInPreparation(id).hasVolunteerAccessCode("0482")
         }
@@ -161,7 +173,7 @@ class PrepareAnEventTest {
         fun `should accept a past event date`() {
             val lastSummer = LocalDate.of(2026, 6, 14)
 
-            val id = prepareAnEvent(villageFair().copy(date = lastSummer))
+            val id = prepareAnEvent(ourOrganization, villageFair().copy(date = lastSummer))
 
             assertThat(events).hasEventInPreparation(id).isOn(lastSummer)
         }

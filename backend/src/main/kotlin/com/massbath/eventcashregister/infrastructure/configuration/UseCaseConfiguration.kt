@@ -1,6 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
+import com.massbath.eventcashregister.application.preparation.EventQueryService
+import com.massbath.eventcashregister.application.preparation.ListMyEvents
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
@@ -9,11 +11,18 @@ import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventRepository
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import java.time.Clock
 
 @Configuration
 class UseCaseConfiguration {
     @Bean
     fun prepareAnEvent(events: EventRepository) = PrepareAnEvent(events)
+
+    @Bean
+    fun listMyEvents(
+        queries: EventQueryService,
+        clock: Clock,
+    ) = ListMyEvents(queries, clock)
 
     @Bean
     fun showAnEvent(events: EventRepository) = ShowAnEvent(events)

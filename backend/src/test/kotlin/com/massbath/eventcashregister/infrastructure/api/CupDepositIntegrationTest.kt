@@ -175,4 +175,18 @@ class CupDepositIntegrationTest : IntegrationTest() {
     fun `should refuse to set the cup deposit without an organizer session`() {
         putACupDepositOnAnUnknownEvent().andExpect { status { isUnauthorized() } }
     }
+
+    @Test
+    fun `should refuse to set the cup deposit of an event of another organization as an unknown event`() {
+        // Given the link of an event of another organization
+        val theirOrganizer = logInAsAnotherOrganization()
+        val theirEvent = givenAnEventInPreparation(theirOrganizer)
+        val setTheCupDeposit = setTheCupDepositLinkOf(theirEvent, theirOrganizer)
+        val id = theirEvent.href.substringAfterLast('/')
+
+        // When / Then
+        follow(setTheCupDeposit, logInAsOrganizer(), cupDeposit(100))
+            .andExpectProblem(404, "Event not found", "No event has the id $id.", "EVENT_NOT_FOUND")
+        follow(theirEvent, theirOrganizer).andExpectCupDepositOf(0, lendsCups = false)
+    }
 }

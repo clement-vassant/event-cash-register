@@ -77,7 +77,7 @@ class SecurityConfiguration {
             .withSecretKey(signingKey(organizer))
             .macAlgorithm(MacAlgorithm.HS256)
             .build()
-            .apply { setJwtValidator(JwtValidators.createDefaultWithValidators(notExpired)) }
+            .apply { setJwtValidator(JwtValidators.createDefaultWithValidators(notExpired, OrganizationSubject())) }
     }
 
     private fun signingKey(organizer: OrganizerProperties): SecretKey = SecretKeySpec(organizer.tokenSecret.toByteArray(), "HmacSHA256")
