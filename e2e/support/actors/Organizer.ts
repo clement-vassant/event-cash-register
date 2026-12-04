@@ -10,6 +10,9 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { MyEventsScreen } from '../screens/MyEventsScreen';
 import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/MenuSection';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
+import { ShareCashRegisterPanel } from '../screens/ShareCashRegisterPanel';
+import { StandOpening } from '../screens/StandOpening';
+import { VolunteerCashRegisterScreen } from '../screens/VolunteerCashRegisterScreen';
 
 /** The organizer: prepares events and composes their menu from the admin, on a laptop. */
 export class Organizer {
@@ -19,6 +22,9 @@ export class Organizer {
   private readonly eventScreen: EventScreen;
   private readonly menuSection: MenuSection;
   private readonly cupDepositRow: CupDepositRow;
+  private readonly standOpening: StandOpening;
+  private readonly sharePanel: ShareCashRegisterPanel;
+  private readonly volunteerCashRegister: VolunteerCashRegisterScreen;
   private readonly adminBanner: AdminBanner;
   private readonly appShell: AppShellScreen;
   private readonly api: OrganizerApi;
@@ -31,6 +37,9 @@ export class Organizer {
     this.eventScreen = new EventScreen(page);
     this.menuSection = new MenuSection(page);
     this.cupDepositRow = new CupDepositRow(page);
+    this.standOpening = new StandOpening(page);
+    this.sharePanel = new ShareCashRegisterPanel(page);
+    this.volunteerCashRegister = new VolunteerCashRegisterScreen(page);
     this.adminBanner = new AdminBanner(page);
     this.appShell = new AppShellScreen(page);
     this.api = new OrganizerApi(page);
@@ -76,6 +85,16 @@ export class Organizer {
   /** Arrangement only: the cup deposit is set through the API, once logged in. */
   async hasSetTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
     await this.api.setTheCupDeposit(eventId, cupDepositCents);
+  }
+
+  /** Arrangement only: the stand is opened through the API, once logged in. */
+  async hasOpenedTheStand(eventId: string): Promise<void> {
+    await this.api.openTheStand(eventId);
+  }
+
+  /** Arrangement only: the address the organizer shares with the volunteers, read from the API. */
+  async sharesTheCashRegisterLink(eventId: string): Promise<string> {
+    return this.api.cashRegisterPathOf(eventId);
   }
 
   // --- When ----------------------------------------------------------------
@@ -174,6 +193,22 @@ export class Organizer {
 
   async cancelsTheCupDepositChange(): Promise<void> {
     await this.cupDepositRow.cancel();
+  }
+
+  /** Through « Ouvrir la buvette », then « Ouvrir ». Waits until the page says the stand is open. */
+  async opensTheStand(): Promise<void> {
+    await this.standOpening.open();
+    await this.standOpening.expectOpenedAnnouncement();
+  }
+
+  /** Through « Ouvrir la buvette », then « Annuler ». */
+  async cancelsOpeningTheStand(): Promise<void> {
+    await this.standOpening.cancel();
+  }
+
+  /** The link of the share panel, in the same tab. */
+  async followsTheCashRegisterLink(): Promise<void> {
+    await this.sharePanel.followTheLink();
   }
 
   // --- Then ----------------------------------------------------------------
@@ -287,6 +322,44 @@ export class Organizer {
 
   async seesWhatTheyTyped(field: NewEventField, value: string): Promise<void> {
     await this.newEventScreen.expectValue(field, value);
+  }
+
+  async canOpenTheStand(): Promise<void> {
+    await this.standOpening.expectOffered();
+  }
+
+  async cannotOpenTheStand(reason: string): Promise<void> {
+    await this.standOpening.expectNotOffered(reason);
+  }
+
+  async seesTheStandOpened(): Promise<void> {
+    await this.standOpening.expectOpenedAnnouncement();
+  }
+
+  /** `status` as the chip reads it: `En préparation`, `Ouverte`. */
+  async seesTheEventStatus(status: string): Promise<void> {
+    await this.eventScreen.expectStatus(status);
+  }
+
+  /** The menu says it no longer changes, and neither it nor the cup deposit offers any change, nor the opening. */
+  async seesTheMenuFrozen(): Promise<void> {
+    await this.menuSection.expectFrozen();
+    await this.cupDepositRow.expectNotEditable();
+    await this.standOpening.expectNotOfferedAnyMore();
+  }
+
+  /** « Partager la caisse aux bénévoles »: QR code, link to the volunteer cash register, access code. */
+  async seesHowToShareTheCashRegister(eventId: string, accessCode: string): Promise<void> {
+    await this.sharePanel.expectDisplayed(eventId, accessCode);
+  }
+
+  /** Where the shared link leads: the page volunteers will see. */
+  async landsOnTheVolunteerCashRegister(): Promise<void> {
+    await this.volunteerCashRegister.expectSoonAvailable();
+  }
+
+  async seesNoWayToShareTheCashRegister(): Promise<void> {
+    await this.sharePanel.expectAbsent();
   }
 
   async seesTheLightTheme(): Promise<void> {
