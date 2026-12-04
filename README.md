@@ -28,6 +28,7 @@ Monorepo :
 - Il ouvre chaque événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
+- Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte et la consigne sont figées, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès ; le bénévole qui le scanne arrive sur une page qui annonce la caisse bientôt disponible.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
 Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases/](docs/use-cases/README.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
