@@ -51,8 +51,7 @@ class EventIntegrationTest : IntegrationTest() {
         id: String,
         name: String,
         date: String,
-    ) =
-        """
+    ) = """
         {
           "id": "$id",
           "name": "$name",
