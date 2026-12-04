@@ -18,7 +18,7 @@ Deux étages. Le premier tient en un écran (environ 350 mots) et se lit ; le se
 1. Titre                 le résultat pour l'utilisateur, pas le nom technique
 2. Une phrase en gras    tout le sujet
 3. 🟦 À toi de décider (n)   tableau : question · je propose · autre option
-4. Ce que voit l'utilisateur  croquis ASCII sur un exemple réel + tableau des cas
+4. Ce que voit l'utilisateur  schéma Mermaid sur un exemple réel + tableau des cas
 5. ⚠ Ce qui casse        migrations, déconnexions, risques de déploiement
 6. Hors périmètre        une ligne
 ── replié ──────────────────────────────────────────────
@@ -30,7 +30,7 @@ Règles :
 
 1. **Décisions d'abord.** Chaque question ouverte a ma recommandation en gras et l'autre option, en une ligne. Pas de question, pas de section : on écrit « Rien à décider ». Une question qui change le but de l'humain passe aussi en carte de décision.
 2. **Un seul niveau de détail à lire.** Le niveau en dessous est replié, avec un compteur qui dit ce qu'il cache (« Déjà tranché (4 points, rien à relire) », « Pour les agents (11 scénarios) »), pour que rien ne soit caché sans le dire.
-3. **Dessiner d'abord, sur un cas réel.** Un croquis ASCII de l'écran, ou un tableau, avec de vraies valeurs (noms, dates, montants), puis des mots seulement pour ce que le dessin ne montre pas.
+3. **Dessiner d'abord, sur un cas réel.** Un schéma [Mermaid](https://mermaid.js.org/) (bloc `mermaid` : `flowchart` pour un parcours d'écran en écran, `stateDiagram-v2` pour les états d'un agrégat), ou un tableau, avec de vraies valeurs (noms, dates, montants), puis des mots seulement pour ce que le dessin ne montre pas. Un nœud par écran ou par état, quelques lignes chacun : le schéma montre l'enchaînement, la maquette du designer montre la mise en page. Pas de croquis ASCII de plusieurs écrans, illisible une fois la largeur ou la police changée.
 4. **⚠ avant ce qui casse ou ce qui coûte à défaire** (schéma de base, données, sessions, configuration de déploiement).
 5. **Les termes du projet, définis à leur première apparition** quand le lecteur ne les a pas sous les yeux.
 6. **Les scénarios suivent l'agent `bdd-writer`** (Gherkin `Feature` → `Rule` → `Example`, un titre par exemple, une étape par ligne, refus nommés par leur erreur du domaine) : ce skill ne redéfinit pas leur format. Dans une proposition, ils vont au second étage, dans un bloc `gherkin`.
