@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
+import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -13,8 +14,8 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.testing.shouldBeLeft
-import com.massbath.eventcashregister.testing.shouldBeRight
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -91,6 +92,22 @@ interface EventRepositoryContract {
         val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         assertThat(events.findBy(unknownId)).isNull()
+    }
+
+    @Test
+    fun `should refuse to get an unknown event`() {
+        val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        refusalOf { events.getBy(unknownId) } shouldBe EventNotFound::class
+        refusalOf { events.getInPreparation(unknownId) } shouldBe EventNotFound::class
+    }
+
+    @Test
+    fun `should get a saved event in preparation`() {
+        val event = villageFairInPreparation()
+        events.save(event)
+
+        assertThat(events.getInPreparation(event.id)).isEqualTo(event)
     }
 
     // Map equality ignores order: the order of the menu is checked on its keys.
@@ -230,14 +247,14 @@ interface EventRepositoryContract {
         events.save(event)
         val readByFirst = events.findBy(event.id) as EventInPreparation
         val readBySecond = events.findBy(event.id) as EventInPreparation
-        val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade).shouldBeRight()
-        events.save(withLemonade).shouldBeRight()
+        val withLemonade = readByFirst.addAMenuItem(MenuItemId.generate(), lemonade)
+        events.save(withLemonade)
 
         // When the second one saves a change made on the menu read before the first change
-        val result = events.save(readBySecond.addAMenuItem(MenuItemId.generate(), crepe).shouldBeRight())
+        val refusal = refusalOf { events.save(readBySecond.addAMenuItem(MenuItemId.generate(), crepe)) }
 
         // Then the first change is kept
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events.findBy(event.id)).isEqualTo(withLemonade)
     }
 
@@ -246,9 +263,9 @@ interface EventRepositoryContract {
         val event = villageFairInPreparation()
         events.save(event)
 
-        val result = events.save(villageFairInPreparation(id = event.id, name = "Summer festival"))
+        val refusal = refusalOf { events.save(villageFairInPreparation(id = event.id, name = "Summer festival")) }
 
-        result shouldBeLeft EventChangedMeanwhile
+        refusal shouldBe EventChangedMeanwhile::class
         assertThat(events.findBy(event.id)).isEqualTo(event)
     }
 }

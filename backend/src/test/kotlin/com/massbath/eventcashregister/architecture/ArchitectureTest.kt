@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.architecture
 
+import com.massbath.eventcashregister.domain.error.DomainException
 import com.tngtech.archunit.core.domain.JavaCall.Predicates.target
 import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
 import com.tngtech.archunit.core.importer.ImportOption
@@ -7,9 +8,13 @@ import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
 import com.tngtech.archunit.lang.ArchRule
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
+import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import org.jmolecules.archunit.JMoleculesArchitectureRules
 import org.jmolecules.archunit.JMoleculesDddRules
+import org.jmolecules.ddd.annotation.Repository
+
+private const val NULLABLE = "org.jetbrains.annotations.Nullable"
 
 @AnalyzeClasses(
     packages = ["com.massbath.eventcashregister"],
@@ -56,6 +61,42 @@ class ArchitectureTest {
             .should()
             .callMethodWhere(target(nameMatching("hydrate(-.+)?")))
             .because("hydrate() rebuilds a stored object without validation, create() or a factory is the way in")
+
+    @ArchTest
+    val refusalsAreDeclaredByTheDomain: ArchRule =
+        classes()
+            .that()
+            .areAssignableTo(DomainException::class.java)
+            .should()
+            .resideInAPackage("..domain.error..")
+            .because("a refusal is a business concept, and the API answers it by its category alone")
+
+    // Kotlin marks the nullability of a return type with these annotations in the bytecode, which ArchUnit reads.
+    @ArchTest
+    val repositoryFindsMayComeBackEmpty: ArchRule =
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(Repository::class.java)
+            .and()
+            .haveNameStartingWith("find")
+            .should()
+            .beAnnotatedWith(NULLABLE)
+            .because("a find may come back empty, and its caller decides what that means")
+            .allowEmptyShould(true)
+
+    @ArchTest
+    val repositoryGetsNeverComeBackEmpty: ArchRule =
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(Repository::class.java)
+            .and()
+            .haveNameStartingWith("get")
+            .should()
+            .notBeAnnotatedWith(NULLABLE)
+            .because("a get that finds nothing throws a NotFoundException instead")
+            .allowEmptyShould(true)
 
     @ArchTest
     val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =

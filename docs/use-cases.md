@@ -10,7 +10,7 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 
 **Who.** The organizer, with a valid organizer session token (a JWT with the `ORGANIZER` scope, valid 12 hours, obtained with the single password `ORGANIZER_PASSWORD`). Without one, the API answers 401; the front forgets the token, sends the organizer to the login page (« Votre session a expiré, reconnectez-vous » if a token was refused), then back to the requested page.
 
-**Business rules.** Every refusal is reported at once (`EventPreparationError`, accumulated in `EventInPreparation.prepare()`), so the form shows each one under its field, and no event is saved.
+**Business rules.** Every refusal is reported at once (checked together in `EventInPreparation.prepare()`), so the form shows each one under its field, and no event is saved.
 
 | Rule | Refusal |
 |---|---|
@@ -20,7 +20,7 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 | The volunteer access code is 4 to 6 digits, leading zeros kept | `InvalidVolunteerAccessCode` |
 | A past event date is accepted (a malformed date is a 400 when reading the request, not a business refusal) | — |
 | The volunteer access code never shows in its text form (logs) | — |
-| Showing an unknown event (`ShowAnEvent`) is refused | `EventNotFound` (`EventLookupError`) |
+| Showing an unknown event (`ShowAnEvent`) is refused | `EventNotFound` |
 
 **Expected behaviours.**
 
@@ -56,7 +56,7 @@ Not a use case class of its own: the organizer session token guards UC1.
 
 **Who.** The organizer, with a valid organizer session token, as in UC1. Without one, the API answers 401; the front forgets the token, sends the organizer to the login page, then back to the event page.
 
-**Business rules.** Input refusals on the name and the price are reported at once (`MenuError`), and come before the check of the names already on the menu. Every change starts from the menu as it is saved. The front only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](api.md)).
+**Business rules.** Input refusals on the name and the price are reported at once, and come before the check of the names already on the menu. Every change starts from the menu as it is saved. The front only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](api.md)).
 
 | Rule | Refusal (error type) |
 |---|---|

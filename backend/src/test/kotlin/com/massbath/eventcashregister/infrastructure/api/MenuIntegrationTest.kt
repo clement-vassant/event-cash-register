@@ -141,8 +141,8 @@ class MenuIntegrationTest : IntegrationTest() {
         }
     }
 
-    private fun ResultActionsDsl.andExpectMenuItemRefused(vararg codes: String) =
-        andExpectProblem(400, "Menu item refused", "The menu item cannot be saved until every listed error is fixed.", *codes)
+    private fun ResultActionsDsl.andExpectInvalidPrice() =
+        andExpectProblem(400, "Invalid price", "The price of a menu item must be above zero.", "INVALID_PRICE")
 
     private fun ResultActionsDsl.andExpectNameAlreadyTaken() =
         andExpectProblem(
@@ -168,7 +168,7 @@ class MenuIntegrationTest : IntegrationTest() {
 
     private fun givenAnotherOrganizerAddsACrepeMeanwhile() =
         anotherOrganizer.changeTheEventAfterTheNextRead { read ->
-            (read as EventInPreparation).addAMenuItem(MenuItemId.generate(), crepe).getOrNull()!!
+            (read as EventInPreparation).addAMenuItem(MenuItemId.generate(), crepe)
         }
 
     @Nested
@@ -217,7 +217,7 @@ class MenuIntegrationTest : IntegrationTest() {
             val organizer = logInAsOrganizer()
             val event = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(event, item(priceCents = 0), organizer).andExpectMenuItemRefused("INVALID_PRICE")
+            addAMenuItem(event, item(priceCents = 0), organizer).andExpectInvalidPrice()
         }
 
         @Test
@@ -225,7 +225,8 @@ class MenuIntegrationTest : IntegrationTest() {
             val organizer = logInAsOrganizer()
             val event = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(event, item(name = "   "), organizer).andExpectMenuItemRefused("EMPTY_MENU_ITEM_NAME")
+            addAMenuItem(event, item(name = "   "), organizer)
+                .andExpectProblem(400, "Empty menu item name", "The name of a menu item cannot be empty.", "EMPTY_MENU_ITEM_NAME")
         }
 
         @Test
@@ -233,7 +234,12 @@ class MenuIntegrationTest : IntegrationTest() {
             val organizer = logInAsOrganizer()
             val event = givenAnEventInPreparation(organizer)
 
-            addAMenuItem(event, item(name = "A".repeat(41)), organizer).andExpectMenuItemRefused("MENU_ITEM_NAME_TOO_LONG")
+            addAMenuItem(event, item(name = "A".repeat(41)), organizer).andExpectProblem(
+                400,
+                "Menu item name too long",
+                "The name of a menu item cannot be longer than 40 characters.",
+                "MENU_ITEM_NAME_TOO_LONG",
+            )
         }
 
         @Test
@@ -242,7 +248,7 @@ class MenuIntegrationTest : IntegrationTest() {
             val event = givenAnEventInPreparation(organizer)
 
             addAMenuItem(event, item(name = "", priceCents = 0), organizer)
-                .andExpectMenuItemRefused("EMPTY_MENU_ITEM_NAME", "INVALID_PRICE")
+                .andExpectProblem(400, "Request rejected", "Every listed error must be fixed.", "EMPTY_MENU_ITEM_NAME", "INVALID_PRICE")
         }
 
         @Test
@@ -323,7 +329,7 @@ class MenuIntegrationTest : IntegrationTest() {
             val event = givenAnEventInPreparation(organizer)
             val itemId = givenAnItem(event, organizer)
 
-            reviseAMenuItem(event, itemId, item(priceCents = 0), organizer).andExpectMenuItemRefused("INVALID_PRICE")
+            reviseAMenuItem(event, itemId, item(priceCents = 0), organizer).andExpectInvalidPrice()
         }
 
         @Test

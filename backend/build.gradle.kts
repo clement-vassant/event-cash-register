@@ -22,7 +22,6 @@ repositories {
     mavenCentral()
 }
 
-val arrowVersion = "2.3.0"
 val jmoleculesVersion = "2025.0.3"
 val archunitVersion = "1.5.1"
 val jooqVersion = "3.21.9"
@@ -43,7 +42,6 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
-    implementation("io.arrow-kt:arrow-core:$arrowVersion")
     implementation("org.jmolecules:jmolecules-ddd")
     implementation("org.jmolecules:jmolecules-hexagonal-architecture")
     runtimeOnly("org.postgresql:postgresql")

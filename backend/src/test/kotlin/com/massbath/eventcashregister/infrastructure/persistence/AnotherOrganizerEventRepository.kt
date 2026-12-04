@@ -10,7 +10,7 @@ import com.massbath.eventcashregister.domain.event.EventRepository
  */
 class AnotherOrganizerEventRepository(
     private val events: EventRepository,
-) : EventRepository by events {
+) : EventRepository {
     private var changeAfterNextRead: ((Event) -> Event)? = null
 
     fun changeTheEventAfterTheNextRead(change: (Event) -> Event) {
@@ -21,11 +21,16 @@ class AnotherOrganizerEventRepository(
         changeAfterNextRead = null
     }
 
+    // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
+    override fun save(event: Event) = events.save(event)
+
     override fun findBy(id: EventId): Event? =
         events.findBy(id)?.also { read ->
             changeAfterNextRead?.let { change ->
                 changeAfterNextRead = null
-                events.save(change(read)).onLeft { error("The change of the other organizer could not be saved: $it") }
+                // A failure of this fake must not pass for the refusal under test.
+                runCatching { events.save(change(read)) }
+                    .onFailure { error("The change of the other organizer could not be saved: $it") }
             }
         }
 }
