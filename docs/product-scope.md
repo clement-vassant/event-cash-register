@@ -1,6 +1,6 @@
 # Cadrage du produit
 
-Ce document rassemble les décisions produit qui valent pour toute l'app : ce que la version en cours couvre, ce qu'elle laisse de côté, et les règles métier transverses. Le détail de chaque use case vit dans [use-cases.md](use-cases.md) ; ce que l'utilisateur peut déjà faire, dans [features.md](features.md).
+Ce document rassemble les décisions produit qui valent pour toute l'app : ce que la version en cours couvre, ce qu'elle laisse de côté, et les règles métier transverses. Le détail de chaque use case vit dans [use-cases.md](use-cases/README.md) ; ce que l'utilisateur peut déjà faire, dans [features.md](features.md).
 
 ## Version 1
 

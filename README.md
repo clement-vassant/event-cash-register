@@ -13,7 +13,7 @@ Monorepo :
 - [Lancer l'app en local](docs/running-locally.md)
 - [Thème et composants d'interface du front](docs/frontend-theme.md)
 - [Conventions d'API : orientée métier et HATEOAS](docs/api-conventions.md)
-- [Spec des use cases](docs/use-cases.md)
+- [Spec des use cases](docs/use-cases/README.md)
 - [API](docs/api.md)
 - [Architecture](docs/architecture.md)
 - [Cadrage du produit](docs/product-scope.md)
@@ -29,7 +29,7 @@ Monorepo :
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
-Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases.md](docs/use-cases.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
+Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases/](docs/use-cases/README.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
 
 ## Démarrer
 
