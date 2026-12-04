@@ -14,12 +14,10 @@ life of the project.
 ## Before you write anything
 
 1. Read `e2e/README.md` (conventions) and the existing specs in `e2e/tests/`.
-2. Read the use case's section in `docs/use-cases.md`, the living spec, in English. Its
+2. Read the use case's file in `docs/use-cases/`, the living spec, in English. Its
    Gherkin scenarios (`Rule:` blocks, each illustrated by `Example:`s in business terms,
    French screen labels quoted) and its common behaviours say what the implementation
-   must do. While a use case keeps the earlier layout (see the introduction of that
-   file), each *Business rules* row and each *Expected behaviours* bullet counts as an
-   `Example`. The doc does not name tests. If the section is missing or does not match the implemented behaviour,
+   must do. The doc does not name tests. If the section is missing or does not match the implemented behaviour,
    stop and say so: never invent behaviour.
 3. Read the use case tests in `backend/` (use case level, InMemory repositories) to see
    which rules are already covered below you.
@@ -70,7 +68,7 @@ tests are the thin top of the diamond. So:
 - QA evidence: the config records a video, a final screenshot and a trace for every test.
   Write each journey with the steps of `e2e/support/evidence.ts`: `given('<situation>', …)`,
   `when('<action>', …)`, then `then(page, '<outcome>', …)` and `and(page, '<outcome>', …)`,
-  in business language, taken from the use case's expected behaviours. Each Then and And
+  in business language, taken from the use case's examples. Each Then and And
   keeps a screenshot of what the person sees. No bare `// Given` comments: a step that is
   not a `test.step` does not reach the test book. Import `test` from `e2e/support/evidence.ts`,
   not from `@playwright/test`: it captions each step at the bottom of the video. In the CI,
@@ -121,8 +119,8 @@ If a use case needs new configuration (for example the organizer password), add 
 ## Report
 
 End with a short report:
-- expected behaviours covered by a journey, and the ones pending, with why,
-- new expected behaviours proposed to the human reviewer,
+- examples covered by a journey, and the ones pending, with why,
+- new examples proposed to the human reviewer,
 - result of the full suite run (passed / failed counts, and the failures),
 - where to see the evidence: `e2e/playwright-report/index.html` locally
   (`npx playwright show-report`), or the « Cahier de recette e2e » comment of the pull request,

@@ -4,7 +4,7 @@ import { given, test, then, when } from '../support/evidence';
 
 /**
  * The organizer's login to the admin (stateless session token, kept by the tab), described in
- * docs/use-cases.md (UC1, Organizer login). Not a use case class of its own: the back proves the token rules
+ * docs/use-cases/organizer-login.md. Not a use case class of its own: the back proves the token rules
  * (`OrganizerSessionIntegrationTest`), the screen tests prove each front reaction (`RequireOrganizer.test.tsx`,
  * `LoginPage.test.tsx`, `AdminLayout.test.tsx`); here, the journeys through the real stack.
  */

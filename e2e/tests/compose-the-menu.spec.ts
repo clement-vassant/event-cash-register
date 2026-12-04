@@ -3,7 +3,7 @@ import { uniqueName } from '../support/data';
 import { and, given, test, then, when } from '../support/evidence';
 
 /**
- * UC2, compose the menu. Expected behaviours: docs/use-cases.md (UC2).
+ * UC2, compose the menu. Rules and examples: docs/use-cases/compose-the-menu.md.
  * Every rule permutation (name length, case-insensitive duplicates, every invalid price...) is specified there:
  * here, one journey per criterion, through the real stack.
  */
