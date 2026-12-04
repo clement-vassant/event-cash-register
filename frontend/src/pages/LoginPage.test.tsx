@@ -1,12 +1,19 @@
 import { screen, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { organizerSession, ORGANIZER_PASSWORD, signInPending, storedSessionToken } from '../test/organizerApi'
+import {
+  eventsListed,
+  organizerSession,
+  ORGANIZER_PASSWORD,
+  signInPending,
+  storedSessionToken,
+  villageFairSummary,
+} from '../test/organizerApi'
 import { passwordField, signIn } from '../test/organizerScreens'
-import { renderAppAt } from '../test/renderApp'
+import { currentPath, renderAppAt } from '../test/renderApp'
 import { lastRequestTo, server } from '../test/server'
 
 describe('Login page', () => {
-  beforeEach(() => server.use(...organizerSession({ signedIn: false })))
+  beforeEach(() => server.use(...organizerSession({ signedIn: false }), eventsListed([villageFairSummary])))
 
   it('is titled "Connexion organisateur"', async () => {
     renderAppAt('/admin/login')
@@ -31,18 +38,19 @@ describe('Login page', () => {
 
     await signIn(user, ORGANIZER_PASSWORD)
 
-    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+    await screen.findByRole('heading', { level: 1, name: 'Mes événements' })
     expect(await lastRequestTo('POST', '/api/organizer/session').json()).toEqual({
       password: ORGANIZER_PASSWORD,
     })
   })
 
-  it('opens the new event form once the password is accepted', async () => {
+  it('opens "Mes événements" once the password is accepted', async () => {
     const { user } = renderAppAt('/admin/login')
 
     await signIn(user)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/admin/events')
   })
 
   it('shows an error under the password field when the password is wrong', async () => {

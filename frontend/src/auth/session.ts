@@ -1,4 +1,5 @@
 export const LOGIN_PATH = '/admin/login'
+export const MY_EVENTS_PATH = '/admin/events'
 export const NEW_EVENT_PATH = '/admin/events/new'
 
 export type LoginState = { from?: unknown; sessionExpired?: boolean }
@@ -13,7 +14,7 @@ export function safeReturnPath(from: unknown): string {
   ) {
     return from
   }
-  return NEW_EVENT_PATH
+  return MY_EVENTS_PATH
 }
 
 // sessionStorage rather than localStorage: the session survives a reload but ends with the tab.

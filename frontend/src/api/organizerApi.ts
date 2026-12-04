@@ -43,7 +43,22 @@ export type PrepareAnEventBody = {
 
 export type PreparedEvent = { id: string; _links: { self: Link } }
 
+export type EventSummaryView = {
+  id: string
+  name: string
+  date: string
+  status: EventStatus
+  _links: { self: Link }
+}
+
+export type MyEvents = {
+  events: EventSummaryView[]
+  _links: { self: Link; prepareAnEvent?: Link }
+}
+
 export const organizerApi = {
+  // The organizer's way in: every other resource is reached from the links of this list.
+  listMyEvents: () => request('GET', '/api/events'),
   // A wrong password also answers 401: the login page shows it, it is no expired session.
   logIn: (password: string) => request('POST', '/api/organizer/session', { password }, { authenticated: false }),
   // The new-event screen has no resource to start from yet, until "Mes événements" offers prepareAnEvent.

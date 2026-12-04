@@ -7,8 +7,10 @@ import {
   eventPreparationRefused,
   eventPreparationServerError,
   eventPreparationUnreadable,
+  eventsListed,
   organizerSession,
   villageFair,
+  villageFairSummary,
   type EventPreparationErrorCode,
 } from '../test/organizerApi'
 import {
@@ -31,6 +33,17 @@ async function sentEvent() {
 
 describe('New event page', () => {
   beforeEach(() => server.use(...organizerSession({ signedIn: true })))
+
+  it('goes back to "Mes événements" from "Retour à mes événements"', async () => {
+    server.use(eventsListed([villageFairSummary]))
+    const { user } = renderAppAt('/admin/events/new')
+    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+
+    await user.click(screen.getByRole('link', { name: 'Retour à mes événements' }))
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/admin/events')
+  })
 
   it('names the browser tab "Nouvel événement – Caisse buvette"', async () => {
     renderAppAt('/admin/events/new')

@@ -6,15 +6,17 @@ import type { ReactNode } from 'react'
 import { ThemeModeToggle } from '../theme/ThemeModeToggle'
 
 type AppShellProps = {
+  back?: ReactNode
   actions?: ReactNode
   children: ReactNode
 }
 
-export function AppShell({ actions, children }: AppShellProps) {
+export function AppShell({ back, actions, children }: AppShellProps) {
   return (
     <>
       <AppBar>
         <Toolbar>
+          {back}
           {/* Not a heading: each page owns its own <h1>. */}
           <Typography component="span" variant="h2" sx={{ flexGrow: 1 }}>
             Caisse buvette

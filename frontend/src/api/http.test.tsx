@@ -2,10 +2,12 @@ import { cleanup, screen } from '@testing-library/react'
 import {
   eventFound,
   eventPrepared,
+  eventsListed,
   organizerSession,
   SESSION_TOKEN,
   storedSessionToken,
   villageFair,
+  villageFairSummary,
 } from '../test/organizerApi'
 import { prepareEvent, signIn } from '../test/organizerScreens'
 import { renderAppAt } from '../test/renderApp'
@@ -13,9 +15,15 @@ import { lastRequestTo, server } from '../test/server'
 
 describe('Session token', () => {
   it('sends the session token received at login with the next API calls', async () => {
-    server.use(...organizerSession({ signedIn: false }), eventPrepared(villageFair.id), ...eventFound(villageFair))
+    server.use(
+      ...organizerSession({ signedIn: false }),
+      eventsListed([]),
+      eventPrepared(villageFair.id),
+      ...eventFound(villageFair),
+    )
     const { user } = renderAppAt('/admin/login')
     await signIn(user)
+    await user.click(await screen.findByRole('link', { name: 'Préparer un événement' }))
 
     await prepareEvent(user)
 
@@ -27,20 +35,20 @@ describe('Session token', () => {
   })
 
   it('sends no session token with the login request', async () => {
-    server.use(...organizerSession({ signedIn: true }))
+    server.use(...organizerSession({ signedIn: true }), eventsListed([villageFairSummary]))
     const { user } = renderAppAt('/admin/login')
 
     await signIn(user)
 
-    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+    await screen.findByRole('heading', { level: 1, name: 'Mes événements' })
     expect(lastRequestTo('POST', '/api/organizer/session').headers.get('Authorization')).toBeNull()
   })
 
   it('keeps the organizer signed in when the app is opened again in the same tab', async () => {
-    server.use(...organizerSession({ signedIn: false }))
+    server.use(...organizerSession({ signedIn: false }), eventsListed([villageFairSummary]))
     const { user } = renderAppAt('/admin/login')
     await signIn(user)
-    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+    await screen.findByRole('heading', { level: 1, name: 'Mes événements' })
     cleanup()
 
     renderAppAt('/admin/events/new')

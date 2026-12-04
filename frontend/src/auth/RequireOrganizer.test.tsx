@@ -2,11 +2,13 @@ import { screen } from '@testing-library/react'
 import {
   eventFound,
   eventPreparationUnauthorized,
+  eventsListed,
   eventUnauthorizedOnce,
   organizerSession,
   storedSessionToken,
   storeSessionToken,
   villageFair,
+  villageFairSummary,
 } from '../test/organizerApi'
 import { prepareEvent, signIn } from '../test/organizerScreens'
 import { currentAddress, currentPath, renderAppAt } from '../test/renderApp'
@@ -75,15 +77,15 @@ describe('Admin pages', () => {
   })
 
   it.each(['https://phishing.example/admin/', '//phishing.example/admin/', '/caisse/42'])(
-    'opens the new event form after logging in when the page to return to, %s, is not an admin page',
+    'opens "Mes événements" after logging in when the page to return to, %s, is not an admin page',
     async (from) => {
-      server.use(...organizerSession({ signedIn: false }))
+      server.use(...organizerSession({ signedIn: false }), eventsListed([villageFairSummary]))
       const { user } = renderAppAt('/admin/login', { from })
 
       await signIn(user)
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })).toBeInTheDocument()
-      expect(currentPath()).toBe('/admin/events/new')
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+      expect(currentPath()).toBe('/admin/events')
     },
   )
 

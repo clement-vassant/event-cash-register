@@ -241,3 +241,18 @@ export async function setCupDeposit(user: UserEvent, amount: string) {
   if (amount !== '') await user.type(field, amount)
   await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
 }
+
+export const MY_EVENTS_PAGE = '/admin/events'
+
+export function findMyEventsTitle() {
+  return screen.findByRole('heading', { level: 1, name: 'Mes événements' })
+}
+
+// One list item per event, each holding a link to the event page.
+export async function findEventRows() {
+  return within(await screen.findByRole('list', { name: 'Mes événements' })).findAllByRole('listitem')
+}
+
+export function eventLink(name: string) {
+  return screen.getByRole('link', { name: new RegExp(`^${name}`) })
+}

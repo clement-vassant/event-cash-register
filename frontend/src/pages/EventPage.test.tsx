@@ -1,14 +1,16 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import {
   eventFound,
   eventLoadFailsOnce,
   eventLoadPending,
   eventNotFound,
+  eventsListed,
   organizerSession,
   villageFair,
+  villageFairSummary,
 } from '../test/organizerApi'
 import { descriptionListPairs } from '../test/organizerScreens'
-import { renderAppAt } from '../test/renderApp'
+import { currentPath, renderAppAt } from '../test/renderApp'
 import { server } from '../test/server'
 
 const eventPage = `/admin/events/${villageFair.id}`
@@ -62,6 +64,17 @@ describe('Event page', () => {
         ["Code d'accès bénévoles", '4821'],
       ])
     })
+
+    it('goes back to "Mes événements" from "Retour à mes événements"', async () => {
+      server.use(eventsListed([villageFairSummary]))
+      const { user } = renderAppAt(eventPage)
+      await screen.findByRole('heading', { level: 1, name: 'Village fair' })
+
+      await user.click(screen.getByRole('link', { name: 'Retour à mes événements' }))
+
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+      expect(currentPath()).toBe('/admin/events')
+    })
   })
 
   it('keeps the leading zero of the access code', async () => {
@@ -90,12 +103,15 @@ describe('Event page', () => {
       await waitFor(() => expect(document.title).toBe('Événement introuvable – Caisse buvette'))
     })
 
-    it('offers to prepare a new event', async () => {
+    it('leads back to "Mes événements"', async () => {
+      server.use(eventsListed([villageFairSummary]))
       const { user } = renderAppAt(`/admin/events/${unknownId}`)
+      await screen.findByRole('heading', { level: 1, name: 'Événement introuvable' })
 
-      await user.click(await screen.findByRole('link', { name: 'Préparer un nouvel événement' }))
+      await user.click(within(screen.getByRole('main')).getByRole('link', { name: 'Retour à mes événements' }))
 
-      expect(await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })).toBeInTheDocument()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+      expect(currentPath()).toBe('/admin/events')
     })
   })
 
