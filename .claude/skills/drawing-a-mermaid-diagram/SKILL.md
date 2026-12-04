@@ -24,7 +24,7 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 
 1. **Un message par schéma, neuf nœuds au plus.** Au-delà, on coupe en deux schémas ou on renvoie les cas secondaires au tableau. Le chemin nominal et une ou deux branches suffisent ; les refus et les cas limites vont dans le tableau « Situation · Ce qui se passe ».
 2. **Un exemple réel.** Les nœuds montrent de vraies valeurs, comme les scénarios : « Fête du village », « Limonade 25 cl · 2,00 € », « code 4821 », jamais « Événement X » ni « Article 1 ».
-3. **Des libellés courts, une idée par ligne.** Quatre à six lignes par nœud au plus, **25 caractères par ligne au plus** : au-delà, Mermaid coupe la ligne là où il veut (« Fête du village · En / préparation »). On coupe soi-même avec `<br/>`. Un `―` seul sur sa ligne sépare le titre de l'écran de son contenu.
+3. **Des libellés courts, une idée par ligne.** Six lignes par nœud au plus, **25 caractères par ligne au plus** : au-delà, Mermaid coupe la ligne là où il veut (« Fête du village · En / préparation »). On coupe soi-même avec `<br/>`. Un `―` seul sur sa ligne sépare le titre de l'écran de son contenu.
 4. **Du texte simple.** Aucune balise HTML autre que `<br/>` : ni `<b>`, ni `<i>`, ni `<span>`, que bien des rendus affichent telles quelles. Pas de mise en forme Markdown (`**gras**`, chaînes entre accents graves) non plus : tous les rendus ne la suivent pas. Pour faire ressortir un nœud, une classe (règle 7).
 5. **Des formes qui ont un sens, toujours les mêmes** :
    - `id["…"]` rectangle : un écran ;
@@ -35,17 +35,17 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 7. **Au plus un nœud mis en avant**, celui que le use case change, avec une bordure épaisse qui reste lisible en clair comme en sombre, jamais une couleur de fond :
    ```
    classDef changed stroke-width:3px
-   class open changed
+   class opened changed
    ```
-8. **Des identifiants courts et parlants, en anglais** (`prep`, `confirm`, `open`, `InPreparation`) : ils ne s'affichent pas mais se relisent dans le diff. Évite `end` et les identifiants qui commencent par `o` ou `x` juste après un trait (`A---oB`), que Mermaid lit comme de la syntaxe.
+8. **Des identifiants courts et parlants, en anglais** (`prep`, `confirm`, `opened`, `EventInPreparation`), pris au glossaire quand le code a déjà le nom : ils ne s'affichent pas mais se relisent dans le diff. Évite `end` et les identifiants qui commencent par `o` ou `x` juste après un trait collés au trait sans espace (`A---oB`), que Mermaid lit comme une flèche à cercle ou à croix.
 9. **Des libellés toujours entre guillemets droits** `"…"` dès qu'ils contiennent une ponctuation ; à l'intérieur, les guillemets français « … » plutôt que `"`, qui casse le rendu.
 10. **Une seule direction par type** : `flowchart TD` (de haut en bas), car un parcours de plusieurs écrans de gauche à droite devient trop large et se lit en tout petit dans une colonne de texte ; `stateDiagram-v2` en `direction LR`, car ses états tiennent en une ou deux lignes. Pas de `subgraph` pour séparer les acteurs : une flèche qui y entre traverse son titre ; la forme du nœud (règle 5) suffit.
 
 ### États d'un agrégat
 
-- Chaque état se déclare avec son libellé d'écran et un identifiant du code : `state "Ouverte<br/>carte et consigne figées" as Open`. Ce qui distingue l'état tient dans sa deuxième ligne, pas dans une `note`, que Mermaid place loin de son état.
+- Chaque état se déclare avec son libellé d'écran et un identifiant du code : `state "Ouverte<br/>prix figés" as OpenEvent`. Ce qui distingue l'état tient dans sa deuxième ligne, pas dans une `note`, que Mermaid place loin de son état.
 - Une transition porte l'action métier telle que l'humain la voit (« Ouvrir la buvette »), et `[*]` marque le départ.
-- Pas de boucle d'un état sur lui-même pour les modifications : son libellé se détache de la flèche. Dis-le dans la deuxième ligne de l'état (« carte et consigne modifiables »).
+- Pas de boucle d'un état sur lui-même pour les modifications : son libellé se détache de la flèche. Dis-le dans la deuxième ligne de l'état (« carte modifiable »).
 
 ## Avant de rendre le document
 
@@ -54,29 +54,29 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 
 ## Exemple : ouvrir la buvette
 
-Un parcours (`flowchart`), puis les états de l'événement (`stateDiagram-v2`), sur le même exemple réel.
+Un parcours (`flowchart`), puis les états de l'événement (`stateDiagram-v2`), sur le même exemple réel. Les écrans sont ceux de la spec « Ouvrir la buvette » au moment où ce skill a été écrit : l'exemple illustre la forme, il ne fait pas foi pour le produit, dont la référence reste `docs/use-cases/`.
 
 ```mermaid
 flowchart TD
     prep["Fête du village<br/>En préparation<br/>―<br/>Limonade 25 cl · 2,00 €<br/>Crêpe · 2,50 €<br/>Consigne · 1,00 €"]
     confirm(["Ouvrir la buvette ?<br/>Les prix ne pourront<br/>plus changer."])
-    open["Fête du village<br/>Ouverte<br/>―<br/>Carte figée<br/>QR code · code 4821"]
+    opened["Fête du village<br/>Ouverte<br/>―<br/>Carte figée<br/>QR code · code 4821"]
     soon[/"Téléphone du bénévole<br/>La caisse sera<br/>bientôt disponible."/]
     prep -- "Ouvrir la buvette" --> confirm
-    confirm -- "Ouvrir" --> open
+    confirm -- "Ouvrir" --> opened
     confirm -. "Annuler" .-> prep
-    open -. "un bénévole<br/>scanne le QR code" .-> soon
+    opened -. "un bénévole<br/>scanne le QR code" .-> soon
     classDef changed stroke-width:3px
-    class open changed
+    class opened changed
 ```
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    state "En préparation<br/>carte et consigne modifiables" as InPreparation
-    state "Ouverte<br/>carte et consigne figées" as Open
-    [*] --> InPreparation : Préparer
-    InPreparation --> Open : Ouvrir la buvette
+    state "En préparation<br/>carte modifiable" as EventInPreparation
+    state "Ouverte<br/>prix figés" as OpenEvent
+    [*] --> EventInPreparation : Préparer un événement
+    EventInPreparation --> OpenEvent : Ouvrir la buvette
 ```
 
 Sous ces schémas, le tableau des cas dit le reste : carte vide, buvette déjà ouverte dans un autre onglet, modification refusée.

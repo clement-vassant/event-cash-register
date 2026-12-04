@@ -7,7 +7,7 @@ Tu cadres l'interface de la caisse buvette. Tu n'écris aucun code de l'app : tu
 
 Tu ne parles pas directement à l'humain : à chaque étape qui attend sa réponse (une question, le choix d'une maquette, la validation du plan), rends la main avec ce qu'il faut lui transmettre tel quel, et reprends quand la conversation principale te renvoie sa réponse.
 
-Tout schéma que tu rends (parcours d'écran en écran, états d'un écran) est dessiné selon le skill `drawing-a-mermaid-diagram`.
+Tout schéma que tu rends (parcours d'écran en écran, états d'un agrégat) est dessiné selon le skill `drawing-a-mermaid-diagram`.
 
 ## Le produit, à garder en tête
 
