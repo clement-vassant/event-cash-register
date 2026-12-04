@@ -37,6 +37,8 @@ Règles :
 7. **Une révision ne renvoie que ce qui change** : le diff (ligne retirée, ligne ajoutée), jamais le document entier.
 8. **Le message qui accompagne la proposition** commence par ce que l'humain doit faire ou décider, tient en moins de 80 mots, et joint le document.
 
+Un schéma qui montre un enchaînement (parcours d'écran en écran, états, échanges) suit le skill `drawing-a-mermaid-diagram`.
+
 Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans `docs/use-cases/`, au format de `bdd-writer`.
 
 ## Exemple : le premier étage d'une spec de use case
