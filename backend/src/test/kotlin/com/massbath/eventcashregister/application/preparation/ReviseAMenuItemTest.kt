@@ -6,6 +6,7 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.our
 import com.massbath.eventcashregister.domain.error.EmptyMenuItemName
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import com.massbath.eventcashregister.domain.error.InvalidPrice
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNameTooLong
@@ -23,6 +24,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -247,5 +249,18 @@ class ReviseAMenuItemTest {
         // Then
         refusal shouldBe EventNotFound::class
         assertThat(events).hasEventUnchanged(theirEvent)
+    }
+
+    @Test
+    fun `should refuse to revise an item once the stand is open and keep its price`() {
+        // Given
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        // When
+        val refusal = refusalOf { reviseAMenuItem(ourAssociation, reviseIntoLemonade(openEvent.id, lemonadeId, priceCents = 250)) }
+
+        // Then
+        refusal shouldBe EventNotInPreparation::class
+        assertThat(events).hasEventUnchanged(openEvent)
     }
 }

@@ -15,6 +15,7 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.MenuItemName
+import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
@@ -26,6 +27,7 @@ import org.jooq.DSLContext
 import org.springframework.stereotype.Component
 
 internal const val IN_PREPARATION = "IN_PREPARATION"
+internal const val OPEN = "OPEN"
 
 @Component
 class JooqEventRepository(
@@ -95,19 +97,20 @@ class JooqEventRepository(
         }
 
     private fun Event.toRecord(): EventRecord =
-        when (this) {
-            is EventInPreparation ->
-                EventRecord().apply {
-                    this.id = this@toRecord.id.value
-                    this.associationId = association.value
-                    this.name = this@toRecord.name.value
-                    this.date = this@toRecord.date.value
-                    this.cashFloatCents = cashFloat.amount.cents
-                    this.volunteerAccessCode = accessCode.value
-                    this.status = IN_PREPARATION
-                    this.cupDepositCents = cupDeposit.amount.cents
-                    this.version = this@toRecord.version
+        EventRecord().apply {
+            this.id = this@toRecord.id.value
+            this.associationId = association.value
+            this.name = this@toRecord.name.value
+            this.date = this@toRecord.date.value
+            this.cashFloatCents = cashFloat.amount.cents
+            this.volunteerAccessCode = accessCode.value
+            this.status =
+                when (this@toRecord) {
+                    is EventInPreparation -> IN_PREPARATION
+                    is OpenEvent -> OPEN
                 }
+            this.cupDepositCents = cupDeposit.amount.cents
+            this.version = this@toRecord.version
         }
 
     private fun Event.menuItemRecords(): List<MenuItemRecord> =
@@ -135,6 +138,7 @@ class JooqEventRepository(
         return when (status) {
             IN_PREPARATION ->
                 EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+            OPEN -> OpenEvent.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
             else -> error("Unknown event status $status for event $id")
         }
     }

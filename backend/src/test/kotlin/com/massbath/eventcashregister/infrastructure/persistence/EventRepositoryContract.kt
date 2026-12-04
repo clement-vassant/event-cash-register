@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.ano
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -17,6 +18,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
 import org.assertj.core.api.Assertions.assertThat
@@ -137,6 +139,47 @@ interface EventRepositoryContract {
         events.save(event)
 
         assertThat(events.getInPreparation(event.id, ourAssociation)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should save and reload an open event`() {
+        // Given
+        val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), cupDepositCents = 100)
+
+        // When
+        val openEvent = events.saveWithItsStandOpen(event)
+
+        // Then
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(openEvent)
+    }
+
+    @Test
+    fun `should reload the menu of an open event in order`() {
+        // Given
+        val coffeeId = MenuItemId.generate()
+        val lemonadeId = MenuItemId.generate()
+        val crepeId = MenuItemId.generate()
+
+        // When
+        val prepared = villageFairInPreparation(menu = menuOf(crepeId to crepe, coffeeId to coffee, lemonadeId to lemonade))
+        val openEvent = events.saveWithItsStandOpen(prepared)
+
+        // Then
+        assertThat(menuOrderOf(openEvent.id)).containsExactly(crepeId, coffeeId, lemonadeId)
+    }
+
+    @Test
+    fun `should get an open event as it is`() {
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        assertThat(events.getBy(openEvent.id, ourAssociation)).isEqualTo(openEvent)
+    }
+
+    @Test
+    fun `should refuse to get an open event to prepare it`() {
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        refusalOf { events.getInPreparation(openEvent.id, ourAssociation) } shouldBe EventNotInPreparation::class
     }
 
     // Map equality ignores order: the order of the menu is checked on its keys.

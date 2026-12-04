@@ -140,7 +140,7 @@ export function eventPreparationPending() {
   return http.post('/api/events', () => delay('infinite'))
 }
 
-export type EventStatus = 'IN_PREPARATION'
+export type EventStatus = 'IN_PREPARATION' | 'OPEN'
 
 export type Category = 'DRINK' | 'FOOD'
 
@@ -174,17 +174,32 @@ export const reviseAMenuItemHref = (eventId: string, itemId: string) =>
   `${removeAMenuItemHref(eventId, itemId)}/revision`
 
 export const setTheCupDepositHref = (eventId: string) => `${eventSelfHref(eventId)}/deposit-per-cup`
+export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/stand-opening`
+
+// The path of the volunteer cash register, as the view of an open event carries it.
+export const cashRegisterPath = (eventId: string) => `/caisse/${eventId}`
 
 const ANY_ADD_A_MENU_ITEM = addAMenuItemHref(':eventId')
 const ANY_REVISE_A_MENU_ITEM = reviseAMenuItemHref(':eventId', ':itemId')
 const ANY_REMOVE_A_MENU_ITEM = removeAMenuItemHref(':eventId', ':itemId')
 
-export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem' | 'setTheCupDeposit'
+export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem' | 'setTheCupDeposit' | 'openTheStand'
 
 // `unavailable` lists the actions the API does not offer: their links are left out, as the back does.
-export type LinkOptions = { unavailable?: EventRelation[] }
+// `cashRegisterPathAs` replaces the path of the volunteer cash register of an open event, for paths the front cannot guess.
+export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: string }
 
-export function withLinks(event: EventView, { unavailable = [] }: LinkOptions = {}) {
+// An open event offers no action at all and carries the path of its volunteer cash register; an event in
+// preparation offers to open its stand only once its menu holds an item.
+export function withLinks(event: EventView, { unavailable = [], cashRegisterPathAs }: LinkOptions = {}) {
+  if (event.status === 'OPEN') {
+    return {
+      ...event,
+      menu: event.menu.map((item) => ({ ...item, _links: {} })),
+      cashRegisterPath: cashRegisterPathAs ?? cashRegisterPath(event.id),
+      _links: { self: { href: eventSelfHref(event.id), method: 'GET' } },
+    }
+  }
   const offered = (relation: EventRelation, link: Link) => (unavailable.includes(relation) ? {} : { [relation]: link })
   return {
     ...event,
@@ -199,6 +214,7 @@ export function withLinks(event: EventView, { unavailable = [] }: LinkOptions = 
       self: { href: eventSelfHref(event.id), method: 'GET' },
       ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
       ...offered('setTheCupDeposit', { href: setTheCupDepositHref(event.id), method: 'PUT' }),
+      ...(event.menu.length > 0 ? offered('openTheStand', { href: openTheStandHref(event.id), method: 'POST' }) : {}),
     },
   }
 }
@@ -336,6 +352,13 @@ export function eventWithMenu(
         return new HttpResponse(null, { status: 204 })
       }),
     ),
+    http.post(
+      openTheStandHref(event.id),
+      withSessionToken(() => {
+        current = { ...current, status: 'OPEN' }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
   ]
 }
 
@@ -351,6 +374,7 @@ function menuRefusal(status: number, errors: string[], request: Request) {
     ],
     EVENT_NOT_FOUND: ['Event not found', `No event has the id ${eventId}.`],
     MENU_ITEM_NOT_FOUND: ['Menu item not found', `The menu has no item with the id ${itemId}.`],
+    EVENT_NOT_IN_PREPARATION: ['Event not in preparation', 'The event is no longer in preparation.'],
   }
   const [title, detail] = problems[errors[0]] ?? rejection(errors)
   return problem(status, title, detail, instance, { errors })
@@ -412,7 +436,11 @@ export function menuWritePending() {
   return [http.post(ANY_ADD_A_MENU_ITEM, pending), http.put(ANY_REVISE_A_MENU_ITEM, pending), http.delete(ANY_REMOVE_A_MENU_ITEM, pending)]
 }
 
-export type CupDepositErrorCode = 'NEGATIVE_CUP_DEPOSIT' | 'EVENT_NOT_FOUND' | 'EVENT_CHANGED_MEANWHILE'
+export type CupDepositErrorCode =
+  | 'NEGATIVE_CUP_DEPOSIT'
+  | 'EVENT_NOT_FOUND'
+  | 'EVENT_CHANGED_MEANWHILE'
+  | 'EVENT_NOT_IN_PREPARATION'
 
 const ANY_SET_THE_CUP_DEPOSIT = setTheCupDepositHref(':eventId')
 
@@ -425,6 +453,7 @@ export function cupDepositRefused(status: 400 | 404 | 409, code: CupDepositError
       'Event changed meanwhile',
       'Another change of the event was saved after it was read: read it again, then retry.',
     ],
+    EVENT_NOT_IN_PREPARATION: ['Event not in preparation', 'The event is no longer in preparation.'],
   }
   const [title, detail] = problems[code]
   return http.put(
@@ -448,6 +477,52 @@ export function cupDepositWriteNetworkError() {
 
 export function cupDepositWritePending() {
   return http.put(ANY_SET_THE_CUP_DEPOSIT, () => delay('infinite'))
+}
+
+export type StandOpeningErrorCode =
+  | 'EVENT_NOT_IN_PREPARATION'
+  | 'EMPTY_MENU'
+  | 'EVENT_CHANGED_MEANWHILE'
+  | 'EVENT_NOT_FOUND'
+
+const ANY_OPEN_THE_STAND = openTheStandHref(':eventId')
+
+// As StandOpeningIntegrationTest expects the refusals of the opening: one code, in `errors`.
+export function standOpeningRefused(code: StandOpeningErrorCode) {
+  const problems: Record<StandOpeningErrorCode, [status: number, title: string, detail: string]> = {
+    EVENT_NOT_IN_PREPARATION: [409, 'Event not in preparation', 'The event is no longer in preparation.'],
+    EMPTY_MENU: [409, 'Empty menu', 'The stand cannot open with an empty menu.'],
+    EVENT_CHANGED_MEANWHILE: [
+      409,
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: [404, 'Event not found', 'No event has this id.'],
+  }
+  const [status, title, detail] = problems[code]
+  return http.post(
+    ANY_OPEN_THE_STAND,
+    withSessionToken(({ request }) => problem(status, title, detail, new URL(request.url).pathname, { errors: [code] })),
+    { once: true },
+  )
+}
+
+export function standOpeningUnauthorizedOnce() {
+  return http.post(ANY_OPEN_THE_STAND, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+    once: true,
+  })
+}
+
+export function standOpeningServerError() {
+  return http.post(ANY_OPEN_THE_STAND, () => new HttpResponse(null, { status: 500 }))
+}
+
+export function standOpeningNetworkError() {
+  return http.post(ANY_OPEN_THE_STAND, () => HttpResponse.error())
+}
+
+export function standOpeningPending() {
+  return http.post(ANY_OPEN_THE_STAND, () => delay('infinite'))
 }
 
 // "Mes événements": the summary of each event, as ListMyEvents answers it, in the order the API sorted it.

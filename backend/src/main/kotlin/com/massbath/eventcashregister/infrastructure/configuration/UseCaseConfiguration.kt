@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.infrastructure.configuration
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
+import com.massbath.eventcashregister.application.preparation.OpenTheStand
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
@@ -38,4 +39,7 @@ class UseCaseConfiguration {
 
     @Bean
     fun setTheCupDeposit(events: EventRepository) = SetTheCupDeposit(events)
+
+    @Bean
+    fun openTheStand(events: EventRepository) = OpenTheStand(events)
 }

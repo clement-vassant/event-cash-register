@@ -5,4 +5,5 @@ enum class EventAction {
     REVISE_A_MENU_ITEM,
     REMOVE_A_MENU_ITEM,
     SET_THE_CUP_DEPOSIT,
+    OPEN_THE_STAND,
 }

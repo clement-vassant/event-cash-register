@@ -8,7 +8,7 @@ Le front s'appuie sur [MUI](https://mui.com/material-ui/) (`@mui/material`), ave
 |---|---|
 | `frontend/src/theme/colorTokens.ts` | Rôles de couleur Material 3, clairs (`lightTokens`) et sombres (`darkTokens`), écrits en dur : aucune couleur n'est calculée à l'exécution |
 | `frontend/src/theme/theme.ts` | `appTheme` : palettes claire et sombre, forme, typographie et réglages de chaque composant MUI |
-| `frontend/src/theme/m3.d.ts` | Augmentation des types MUI : `palette.m3` et la variante de bouton `tonal` |
+| `frontend/src/theme/m3.d.ts` | Augmentation des types MUI : `palette.m3`, `palette.preparation` et `palette.open` (couleurs de `Chip`), et la variante de bouton `tonal` |
 | `frontend/src/theme/AppThemeProvider.tsx` | Fournit `appTheme` et `CssBaseline` à toute l'app ; mémorise le thème choisi |
 | `frontend/src/theme/ThemeModeToggle.tsx` | Bouton de bascule clair / sombre de la barre du haut |
 | `frontend/src/theme/VolunteerScope.tsx` | Portée des écrans bénévoles : cibles tactiles de 56 px |
@@ -19,7 +19,14 @@ Le front s'appuie sur [MUI](https://mui.com/material-ui/) (`@mui/material`), ave
 
 ## Couleurs
 
-`colorTokens.ts` contient les rôles Material 3 générés une fois depuis `#1D4ED8`, avec deux ajustements : `primary` en clair est forcé à `#1D4ED8`, et `preparation` / `onPreparation` est une teinte ambre propre à l’app, exposée aussi en `palette.preparation` (par exemple `<Chip color="preparation">` pour la puce « En préparation »).
+`colorTokens.ts` contient les rôles Material 3 générés une fois depuis `#1D4ED8`, avec deux ajustements : `primary` en clair est forcé à `#1D4ED8`, et deux rôles propres à l’app servent aux puces de statut d’un événement (`ui/EventStatusChip.tsx`) : `preparation` / `onPreparation`, une teinte ambre exposée aussi en `palette.preparation` (`<Chip color="preparation">` pour la puce « En préparation »), et `open` / `onOpen`, un vert exposé en `palette.open` (`<Chip color="open">` pour la puce « Ouverte »).
+
+| Rôle | Clair | Sombre |
+|---|---|---|
+| `preparation` / `onPreparation` | `#FFDDB3` / `#2A1700` | `#5C4200` / `#FFDDB3` |
+| `open` / `onOpen` | `#B7F1B9` / `#002107` | `#1E5129` / `#B7F1B9` |
+
+Seule exception aux couleurs du thème : le QR code de la caisse bénévoles reste noir sur blanc dans les deux thèmes, pour rester lisible par un téléphone.
 
 `theme.ts` les branche sur la palette MUI :
 
@@ -31,6 +38,7 @@ Le front s'appuie sur [MUI](https://mui.com/material-ui/) (`@mui/material`), ave
 | `surfaceContainerLow` | `palette.background.paper` |
 | `onSurface` / `onSurfaceVariant` | `palette.text.primary` / `text.secondary` |
 | `outlineVariant` | `palette.divider` |
+| `preparation` / `onPreparation`, `open` / `onOpen` | `palette.preparation`, `palette.open` (`main` / `contrastText`) |
 | tous les rôles, y compris ceux que MUI n'a pas (`secondaryContainer`, `surfaceContainer`, `preparation`…) | `palette.m3.<rôle>` |
 
 Le thème est déclaré avec `cssVariables` : dans un `sx` ou un `styleOverrides`, une couleur se lit sur `theme.vars.palette…` pour suivre le thème clair ou sombre sans recalcul.

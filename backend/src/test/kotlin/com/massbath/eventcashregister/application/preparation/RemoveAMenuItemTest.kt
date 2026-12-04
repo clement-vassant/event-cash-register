@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.ano
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventInPreparation
@@ -15,6 +16,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -114,5 +116,18 @@ class RemoveAMenuItemTest {
         // Then
         refusal shouldBe EventNotFound::class
         assertThat(events).hasEventUnchanged(theirEvent)
+    }
+
+    @Test
+    fun `should refuse to remove an item once the stand is open and keep it on the menu`() {
+        // Given
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        // When
+        val refusal = refusalOf { removeAMenuItem(ourAssociation, openEvent.id.value, lemonadeId.value) }
+
+        // Then
+        refusal shouldBe EventNotInPreparation::class
+        assertThat(events).hasEventUnchanged(openEvent)
     }
 }

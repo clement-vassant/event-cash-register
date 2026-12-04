@@ -30,3 +30,9 @@ object EventFixtures {
             version = version,
         )
 }
+
+/** Saves [event] as prepared, then with its stand open: the repository only takes each version of an event after the previous one. */
+fun EventRepository.saveWithItsStandOpen(event: EventInPreparation): OpenEvent {
+    save(event)
+    return event.openTheStand().also(::save)
+}

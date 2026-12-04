@@ -7,6 +7,10 @@ import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPr
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
+import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
+import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.testing.assertThatMyEvents
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
@@ -58,6 +62,27 @@ interface EventQueryServiceContract {
             .isNamed("Christmas market")
             .isOn(LocalDate.of(2026, 12, 4))
             .isInPreparation()
+    }
+
+    @Test
+    fun `should list an event whose stand is open as open`() {
+        // Given
+        val association = aNewAssociation()
+        val event =
+            events.saveWithItsStandOpen(
+                villageFairInPreparation(
+                    association = association,
+                    name = "Christmas market",
+                    date = LocalDate.of(2026, 12, 4),
+                    menu = menuOf(MenuItemId.generate() to lemonade),
+                ),
+            )
+
+        // When
+        val listed = queries.findEventsOf(association, today = LocalDate.of(2026, 12, 4))
+
+        // Then
+        assertThatMyEvents(listed).hasEvent(event.id).isNamed("Christmas market").isOpen()
     }
 
     @Test

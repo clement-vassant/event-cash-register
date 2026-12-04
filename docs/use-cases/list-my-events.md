@@ -1,6 +1,6 @@
 # List my events (`ListMyEvents`)
 
-**What it does.** Every `Event` belongs to an association (`AssociationId`), the tenant of the app: a sports club or any other non-profit association. The organizer acts for the association whose account they logged in to, and only ever sees or changes that association's events: the event of another association is refused as if it did not exist, by every use case that reads or changes an event (`ShowAnEvent`, `AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`, `SetTheCupDeposit`). « Mes événements » lists the association's events, read through `ListMyEvents` (`EventSummaryView`: name, date, status). Each event links to its page (`self`), and the list carries the link `prepareAnEvent`, shown as « Nouvel événement » (« Préparer un événement » when there is no event yet). After logging in, the organizer lands on « Mes événements », and the top bar of the other organizer pages leads back to it (« Retour à mes événements »). « Today » is the date in UTC. For now there is one association, set when the app is deployed (`ASSOCIATION_ID`); adding associations and their accounts is a use case of its own.
+**What it does.** Every `Event` belongs to an association (`AssociationId`), the tenant of the app: a sports club or any other non-profit association. The organizer acts for the association whose account they logged in to, and only ever sees or changes that association's events: the event of another association is refused as if it did not exist, by every use case that reads or changes an event (`ShowAnEvent`, `AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`, `SetTheCupDeposit`, `OpenTheStand`). « Mes événements » lists the association's events, read through `ListMyEvents` (`EventSummaryView`: name, date, status, « En préparation » or « Ouverte »). Each event links to its page (`self`), and the list carries the link `prepareAnEvent`, shown as « Nouvel événement » (« Préparer un événement » when there is no event yet). After logging in, the organizer lands on « Mes événements », and the top bar of the other organizer pages leads back to it (« Retour à mes événements »). « Today » is the date in UTC. For now there is one association, set when the app is deployed (`ASSOCIATION_ID`); adding associations and their accounts is a use case of its own.
 
 **Who.** The organizer, with a valid organizer session whose subject is their `AssociationId` (see [Organizer login](organizer-login.md) and [Common behaviours](common-behaviours.md)).
 
@@ -41,6 +41,7 @@ Feature: List my events
         | revises « Limonade 25 cl » of      |
         | removes « Limonade 25 cl » from    |
         | sets to 1,00 € the cup deposit of  |
+        | opens the stand of                 |
 
   Rule: Upcoming events come first, from the nearest; then past events, from the most recent
 
@@ -73,6 +74,11 @@ Feature: List my events
       Given the association has « Fête de l'école » on 14/06/2027, in preparation
       When the organizer lists their events
       Then they read « Fête de l'école », « lundi 14 juin 2027 » and « En préparation »
+
+    Example: An event whose stand is open
+      Given the association has « Marché de Noël » on 04/12/2026, its stand open
+      When the organizer lists their events
+      Then they read « Marché de Noël » and « Ouverte »
 
     Example: Choosing an event opens its page
       Given the association has « Marché de Noël »
