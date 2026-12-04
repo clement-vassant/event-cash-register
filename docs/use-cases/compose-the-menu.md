@@ -1,6 +1,6 @@
 # UC2. Compose the menu (`AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`)
 
-**What it does.** While the `Event` is an `EventInPreparation`, the organizer composes its `Menu` from the event page (« Carte »). They add a `MenuItem` (« Ajouter un article »): its `MenuItemName`, its `Category` (`DRINK` « Boissons » or `FOOD` « Nourriture ») and its `Price`. They revise an item in its row (« Modifier »): a revision replaces the whole item, which keeps its `MenuItemId` and its place on the menu. They remove an item (« Retirer ») after confirming. Items are shown in the order they were added, which will be the order of the till. The menu is read through `ShowAnEvent` (`EventView`), which loads the `Event` aggregate and carries its `availableActions`: `ADD_A_MENU_ITEM` on the event, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM` on each item, turned by the API into the links `addAMenuItem`, `reviseAMenuItem` and `removeAMenuItem`. The event is read first, then the item is checked as typed, then against the names already on the menu; every change starts from the menu as it is saved. The screen only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](../api.md)). The menu frozen when the stand opens and items sold out during service come with opening the stand (UC4) and closing it (UC10).
+**What it does.** While the `Event` is an `EventInPreparation`, the organizer composes its `Menu` from the event page (« Carte »). They add a `MenuItem` (« Ajouter un article »): its `MenuItemName`, its `Category` (`DRINK` « Boissons » or `FOOD` « Nourriture ») and its `Price`. They revise an item in its row (« Modifier »): a revision replaces the whole item, which keeps its `MenuItemId` and its place on the menu. They remove an item (« Retirer ») after confirming. Items are shown in the order they were added, which will be the order of the till. The menu is read through `ShowAnEvent` (`EventView`), which loads the `Event` aggregate and carries its `availableActions`: `ADD_A_MENU_ITEM` on the event, `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM` on each item, turned by the API into the links `addAMenuItem`, `reviseAMenuItem` and `removeAMenuItem`. The event is read first, then the item is checked as typed, then against the names already on the menu; every change starts from the menu as it is saved. The screen only checks that the price typed is an amount (« Montant invalide »); everything else is decided by the API ([api.md](../api.md)). Once the stand is open ([Open the stand](open-the-stand.md)), the menu is frozen: the `OpenEvent` offers none of these actions, and a change sent anyway is refused as the event is no longer in preparation (`EventNotInPreparation`).
 
 **Who.** The organizer, with a valid organizer session (see [Common behaviours](common-behaviours.md)).
 
@@ -19,6 +19,20 @@ Feature: Compose the menu
       And « Limonade 25 cl » offers `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`
       And its page shows « Ajouter un article »
       And « Modifier » and « Retirer » on « Limonade 25 cl »
+
+    Scenario Outline: The stand opened meanwhile
+      Given the organizer is on the page of « Fête du village », with « Limonade 25 cl » at 2,00 € on its menu
+      And its stand was opened meanwhile
+      When the organizer <changes>
+      Then the change is refused as the event is no longer in preparation (`EventNotInPreparation`)
+      And they read « La buvette est ouverte : la carte ne se modifie plus. »
+      And they see « Fête du village » as it is now saved, « Ouverte », with « Limonade 25 cl » at « 2,00 € »
+
+      Examples:
+        | changes                              |
+        | adds « Crêpe »                       |
+        | revises « Limonade 25 cl » to 2,50 € |
+        | removes « Limonade 25 cl »           |
 
   Rule: An added item goes after the items already on the menu
 
@@ -213,4 +227,4 @@ Feature: Compose the menu
         | remove « Limonade 25 cl »  |
 ```
 
-An item sold out during service comes with opening the stand (UC4).
+An item sold out during service is not shipped yet.

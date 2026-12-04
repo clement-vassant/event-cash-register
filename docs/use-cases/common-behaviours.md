@@ -39,6 +39,7 @@ Feature: Common behaviours
         | revise « Limonade 25 cl »                                  |
         | remove « Limonade 25 cl »                                  |
         | set the cup deposit of « Fête du village » to 1,00 €       |
+        | open the stand of « Fête du village »                      |
 
   Rule: Once logged in again, the organizer is back where they were
 
@@ -54,6 +55,7 @@ Feature: Common behaviours
         | « Nouvel événement », while preparing an event                 | « Nouvel événement »                            |
         | the page of « Fête du village », while changing its menu       | the page of « Fête du village »                 |
         | the page of « Fête du village », while setting its cup deposit | the page of « Fête du village »                 |
+        | the page of « Fête du village », while opening its stand       | the page of « Fête du village »                 |
 
   Rule: A change is refused if another organizer saved the same event between its read and its save
 
@@ -70,6 +72,7 @@ Feature: Common behaviours
         | revises « Limonade 25 cl »           | La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.   | the menu  |
         | removes « Limonade 25 cl »           | La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.   | the menu  |
         | sets its cup deposit to 1,00 €       | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
+        | opens its stand                      | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
 
   Rule: When the server cannot be reached, the organizer is told and keeps what they typed
 
@@ -87,6 +90,12 @@ Feature: Common behaviours
         | removes « Limonade 25 cl »                           |
         | sets the cup deposit of « Fête du village » to 1,00 € |
 
+    Example: The server cannot be reached while opening the stand
+      Given the server cannot be reached
+      When the organizer confirms opening the stand of « Fête du village »
+      Then they read « Impossible de joindre le serveur. Réessayez. »
+      And they are still asked « Ouvrir la buvette ? »
+
   Rule: An action shows on screen only when the event offers it
 
     Scenario Outline: An action the event does not offer has no button
@@ -100,4 +109,5 @@ Feature: Common behaviours
         | `REVISE_A_MENU_ITEM` on « Limonade 25 cl »  | « Modifier » on « Limonade 25 cl »          |
         | `REMOVE_A_MENU_ITEM` on « Limonade 25 cl »  | « Retirer » on « Limonade 25 cl »           |
         | `SET_THE_CUP_DEPOSIT`                       | « Modifier » on « Consigne gobelet »        |
+        | `OPEN_THE_STAND`                            | « Ouvrir la buvette »                       |
 ```

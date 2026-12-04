@@ -12,6 +12,10 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Bénévole | | La personne qui encaisse pendant l'événement, sur son téléphone |
 | Événement | `Event` | Une soirée ou une journée de buvette, avec son fond de caisse et son code d'accès bénévoles |
 | Événement en préparation | `EventInPreparation`, statut `IN_PREPARATION` (« En préparation » à l'écran) | L'état dans lequel naît un événement, avant l'ouverture de la buvette ; le seul où la carte se compose |
+| Buvette | *stand* (`OpenTheStand`, `openTheStand()`) | Le comptoir de l'événement, où les bénévoles servent et encaissent ; son état reste celui de l'événement (`OpenEvent`). On ne dit pas *bar* |
+| Ouvrir la buvette | use case `OpenTheStand`, action `OPEN_THE_STAND`, `openTheStand()`, garde `canOpenTheStand()` | Faire passer l'événement en préparation à `OpenEvent`, si sa carte a au moins un article : la carte et la consigne gobelet sont figées. La date de l'événement ne conditionne pas l'ouverture |
+| Buvette ouverte | `OpenEvent`, statut `OPEN` (« Ouverte » à l'écran) | L'événement pendant le service : sa carte et sa consigne gobelet ne changent plus, et il n'offre aucune action |
+| Caisse bénévoles | `cashRegisterPath` (dans `EventView`, `/caisse/{eventId}`) | La page que les bénévoles ouvrent sur leur téléphone, par le QR code que l'organisateur partage une fois la buvette ouverte ; le chemin n'existe que pour un événement ouvert |
 | Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J, avec une carte vide |
 | Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès, statut, consigne gobelet et carte |
 | Nom de l'événement | `EventName` | Non vide (espaces autour retirés), 80 caractères au plus |
@@ -30,9 +34,9 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Consigne gobelet | `CupDeposit` | Montant payé pour chaque gobelet réutilisable prêté, rendu quand le gobelet revient ; le même pour tous les gobelets de l'événement, 0 € ou plus. Un nouvel événement a une consigne de 0 (`CupDeposit.NONE`) |
 | Prêter des gobelets | `lendsCups()` (`lendsCups` dans `EventView`) | Ce que fait la buvette quand la consigne est au-dessus de 0 ; à 0, elle n'en prête pas (« Consigne gobelet : aucune » à l'écran) |
 | Fixer la consigne gobelet | use case `SetTheCupDeposit`, action `SET_THE_CUP_DEPOSIT`, `setTheCupDeposit()` | Remplacer la consigne gobelet de l'événement, en préparation |
-| Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article, et fixer la consigne gobelet. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
+| Action disponible | `EventAction`, `availableActions` | Ce que l'état de l'événement permet de faire maintenant : en préparation, ajouter, modifier et retirer un article, fixer la consigne gobelet et, si la carte a au moins un article, ouvrir la buvette ; une buvette ouverte n'en offre aucune. Une action porte le nom de son use case ; l'API en fait un lien, et l'écran n'affiche le bouton que si ce lien est là |
 
-Refus métier (`DomainException`), chacun dans une seule catégorie. Règle non respectée (`RejectedException`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`, `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `NegativeCupDeposit` ; plusieurs à la fois sur un même formulaire : `Rejections` (vérifiés ensemble par `checkAll`). Élément introuvable (`NotFoundException`) : `EventNotFound`, `MenuItemNotFound`. Conflit avec l'état actuel (`ConflictException`) : `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), `MenuItemNameAlreadyTaken`.
+Refus métier (`DomainException`), chacun dans une seule catégorie. Règle non respectée (`RejectedException`) : `EmptyEventName`, `EventNameTooLong`, `NegativeCashFloat`, `InvalidVolunteerAccessCode`, `EmptyMenuItemName`, `MenuItemNameTooLong`, `InvalidPrice`, `NegativeCupDeposit` ; plusieurs à la fois sur un même formulaire : `Rejections` (vérifiés ensemble par `checkAll`). Élément introuvable (`NotFoundException`) : `EventNotFound`, `MenuItemNotFound`. Conflit avec l'état actuel (`ConflictException`) : `EventChangedMeanwhile` (l'événement a été modifié entre la lecture et l'enregistrement), `MenuItemNameAlreadyTaken`, `EventNotInPreparation` (l'événement n'est plus en préparation : buvette déjà ouverte, ou carte et consigne figées), `EmptyMenu` (ouvrir la buvette avec une carte vide).
 
 On dit « écriture » pour un use case qui modifie un agrégat, plutôt que « commande », mot réservé à la commande du client.
 
@@ -42,9 +46,7 @@ Ils viennent du design et peuvent encore changer avec la revue du modèle.
 
 | Terme métier | Dans le code | Définition |
 |---|---|---|
-| Ouvrir la buvette | `open()` | Faire passer l'événement en préparation à `OpenEvent` : les ventes sont autorisées, les prix figés |
-| Clôturer la buvette | `close()` | Faire passer l'événement ouvert à `ClosedEvent` : compter la caisse ; plus aucune vente possible |
-| Buvette ouverte | `OpenEvent` | L'événement pendant le service : les prix sont figés, seuls les articles en rupture changent |
+| Clôturer la buvette | `closeTheStand()` | Faire passer l'événement ouvert à `ClosedEvent` : compter la caisse ; plus aucune vente possible |
 | Buvette clôturée | `ClosedEvent` | L'événement après le service : la carte ne change plus |
 | En rupture | `soldOut` | Article temporairement retiré de la vente pendant le service ; il reste sur la carte, à son prix |
 | Commande | `Order` | Ce que le bénévole compose pour un client, avant paiement |

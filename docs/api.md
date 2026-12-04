@@ -44,6 +44,7 @@ Point d'entrée de l'organisateur : les événements de son association, et le l
 ```
 
 - `events` liste les événements à venir d'abord (le jour même compris), du plus proche au plus lointain, puis les événements passés, du plus récent au plus ancien ; à date égale, par nom (comparé caractère par caractère, selon les points de code Unicode), puis par `id`. Il est vide pour une association sans événement. Le jour est la date UTC de l'horloge du serveur (`Clock.systemUTC()`) : entre minuit et 1 h ou 2 h, heure de Paris, c'est encore la veille.
+- `status` de chaque événement vaut `IN_PREPARATION` ou `OPEN` (buvette ouverte).
 - `_links` de chaque événement : `self`, sa lecture par `GET /api/events/{id}`.
 - `_links` de la liste : `self`, et `prepareAnEvent`, que le front suit pour préparer un événement.
 - 401 « Organizer session required » sans session organisateur.
@@ -77,13 +78,25 @@ L'événement appartient à l'association du jeton, pour toujours.
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
             "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"},
-            "setTheCupDeposit": {"href": "/api/events/<uuid>/cup-deposit", "method": "PUT"}}}
+            "setTheCupDeposit": {"href": "/api/events/<uuid>/cup-deposit", "method": "PUT"},
+            "openTheStand": {"href": "/api/events/<uuid>/opening", "method": "POST"}}}
 ```
 
-- `status` vaut `IN_PREPARATION`.
+Une fois la buvette ouverte :
+
+```json
+{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "OPEN",
+ "cupDepositCents": 100, "lendsCups": true,
+ "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {}}],
+ "cashRegisterPath": "/caisse/<uuid>",
+ "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}
+```
+
+- `status` vaut `IN_PREPARATION` (en préparation) ou `OPEN` (buvette ouverte).
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
 - `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
-- `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation.
+- `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation. Ce n'est pas une route d'API, donc pas un lien.
+- `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre association.
 
@@ -102,10 +115,11 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refu
 | `INVALID_PRICE` | 400 | Invalid price | prix nul ou négatif |
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | Menu item name already taken | un autre article de la carte porte ce nom, sans tenir compte de la casse |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la carte ne change plus |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | article inconnu sur la carte de cet événement |
 
-Les refus se vérifient dans cet ordre, et seul le premier qui s'applique est renvoyé : erreurs de saisie, puis `EVENT_NOT_FOUND`, `MENU_ITEM_NOT_FOUND`, `MENU_ITEM_NAME_ALREADY_TAKEN`, et enfin `EVENT_CHANGED_MEANWHILE` à l'enregistrement. Une modification mal saisie d'un article inconnu reçoit donc 400. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
+Les refus se vérifient dans cet ordre, et seul le premier qui s'applique est renvoyé : `EVENT_NOT_FOUND`, `EVENT_NOT_IN_PREPARATION`, puis les erreurs de saisie, `MENU_ITEM_NOT_FOUND`, `MENU_ITEM_NAME_ALREADY_TAKEN`, et enfin `EVENT_CHANGED_MEANWHILE` à l'enregistrement. Une modification mal saisie d'un article inconnu reçoit donc 400. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
 
 Le front atteint ces routes par les liens `addAMenuItem`, `reviseAMenuItem` et `removeAMenuItem` de `GET /api/events/{id}`.
 
@@ -128,7 +142,7 @@ Même corps que l'ajout : la modification remplace tout l'article, qui garde son
 ### `DELETE /api/events/{eventId}/menu/items/{itemId}` : retirer un article
 
 - 204.
-- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `EVENT_CHANGED_MEANWHILE`.
+- 404 `EVENT_NOT_FOUND` ou `MENU_ITEM_NOT_FOUND` ; 409 `EVENT_NOT_IN_PREPARATION` ou `EVENT_CHANGED_MEANWHILE`.
 
 ## Consigne gobelet
 
@@ -149,6 +163,27 @@ La consigne remplace la précédente, quel que soit son montant ; 0 veut dire qu
 |---|---|---|---|
 | `NEGATIVE_CUP_DEPOSIT` | 400 | Negative cup deposit | consigne négative |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la consigne ne change plus |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
 Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
+
+## Ouverture de la buvette
+
+### `POST /api/events/{eventId}/opening` : ouvrir la buvette
+
+Le front l'atteint par le lien `openTheStand` de `GET /api/events/{id}`, présent seulement pour un événement en préparation dont la carte a au moins un article. Pas de corps.
+
+L'événement passe à l'état `OPEN` : sa carte et sa consigne gobelet ne changent plus, et `GET /api/events/{id}` porte désormais `cashRegisterPath`. Une seconde ouverture est refusée : `POST`, et non `PUT`, parce que l'action ne se rejoue pas à l'identique ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
+
+- 204.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est déjà ouverte |
+| `EMPTY_MENU` | 409 | Empty menu | la carte n'a aucun article |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de l'ouverture ; relire puis recommencer |
+
+Sans session organisateur, la route répond 401 « Organizer session required ».

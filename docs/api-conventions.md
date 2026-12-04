@@ -39,8 +39,9 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - `val availableActions: Set<EventAction>` est une propriété abstraite de la `sealed interface Event` : chaque état est obligé d'y répondre.
 - Les états sont des types : une méthode d'écriture n'existe que sur l'état qui la permet (`addAMenuItem()` seulement sur `EventInPreparation`), c'est le compilateur qui garde. Les méthodes d'écriture ne relisent donc pas `availableActions` ; elles partagent avec lui la même règle :
   - ce qui dépend de l'état vient du type ;
-  - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la méthode d'écriture et par `availableActions` ;
-  - le passage d'un état à l'autre est une fonction du domaine (par exemple `Event.inPreparation(): EventInPreparation`, qui lève `EventNotInPreparation`), pas un `when` dans le use case.
+  - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la méthode d'écriture et par `availableActions` (`canOpenTheStand()`, carte non vide, pour `OPEN_THE_STAND` et `openTheStand()`) ;
+  - exiger un état est l'affaire du port du domaine, pas d'un `when` dans le use case : `EventRepository.getInPreparation()` rend un `EventInPreparation` ou lève `EventNotInPreparation`, par un `when` exhaustif sur les états ;
+  - le passage d'un état à l'autre est une fonction du domaine sur l'état de départ (`EventInPreparation.openTheStand(): OpenEvent`).
 - Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
 - Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
 - Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Le tri selon la session (organisateur ou bénévole) se fait dans l'infrastructure de sécurité, pas dans le domaine.

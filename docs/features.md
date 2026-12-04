@@ -50,7 +50,7 @@ Cliquez sur « Se déconnecter », en haut de chaque page de l'espace organisate
 
 « Mes événements » est la page qui s'ouvre après la connexion. Depuis toute autre page de l'espace organisateur, « Retour à mes événements », en haut à gauche, y ramène.
 
-Chaque événement y montre son nom, sa date en toutes lettres (« lundi 14 juin 2027 ») et son état (« En préparation »). Les événements à venir viennent d'abord, du plus proche au plus lointain, l'événement du jour compris ; puis les événements passés, du plus récent au plus ancien. Deux événements le même jour sont rangés par nom. Les événements passés ne sont pas encore mis à part. Cliquez sur un événement pour ouvrir sa page.
+Chaque événement y montre son nom, sa date en toutes lettres (« lundi 14 juin 2027 ») et son état : « En préparation », ou « Ouverte » une fois la buvette ouverte. Les événements à venir viennent d'abord, du plus proche au plus lointain, l'événement du jour compris ; puis les événements passés, du plus récent au plus ancien. Deux événements le même jour sont rangés par nom. Les événements passés ne sont pas encore mis à part. Cliquez sur un événement pour ouvrir sa page.
 
 Tant que votre association n'a aucun événement, la page affiche « Aucun événement pour l'instant. » avec le bouton « Préparer un événement ». Ensuite, le bouton « Nouvel événement » apparaît en haut de la liste.
 
@@ -87,7 +87,8 @@ Les erreurs sur le nom, le fond de caisse et le code s'affichent en même temps,
 
 La page de l'événement s'ouvre juste après sa préparation, puis à chaque clic sur l'événement dans « Mes événements ». Elle affiche :
 
-- le nom de l'événement et son état, « En préparation » ;
+- le nom de l'événement et son état, « En préparation » ou « Ouverte » ;
+- en préparation, le bouton « Ouvrir la buvette » (voir [Ouvrir la buvette](#ouvrir-la-buvette)) ; une fois la buvette ouverte, « Partager la caisse aux bénévoles » ;
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
@@ -101,7 +102,7 @@ Si l'adresse ne correspond à aucun événement de votre association, la page af
 
 Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture »), avec deux boutons, « Modifier » et « Retirer ».
 
-Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant.
+Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant. Une fois la buvette ouverte, la carte ne se modifie plus : elle affiche « La buvette est ouverte : la carte ne se modifie plus. ».
 
 #### Ajouter un article
 
@@ -148,7 +149,8 @@ D'autres messages peuvent s'afficher en haut de la carte, qui est alors relue te
 
 - « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil ; votre changement n'est pas enregistré ;
 - « Cet article n'est plus sur la carte. » : l'article que vous modifiez ou retirez a déjà été retiré entre-temps ;
-- « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais la carte n'a pas pu être relue.
+- « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais la carte n'a pas pu être relue ;
+- « La buvette est ouverte : la carte ne se modifie plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; votre changement n'est pas enregistré.
 
 Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le formulaire reste rempli. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement (voir [Se reconnecter quand la session a expiré](#se-reconnecter-quand-la-session-a-expiré)) ; le changement en cours n'est pas enregistré.
 
@@ -172,11 +174,37 @@ Ce que l'app refuse, avec le message affiché sous le champ ; ce que vous avez t
 | Montant vide ou qui n'est pas un montant | « Montant invalide » |
 | Montant négatif | « La consigne ne peut pas être négative. » |
 
-Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte ne se modifie plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+
+### Ouvrir la buvette
+
+À quoi ça sert : le jour J, figer la carte et la consigne gobelet avant les premières ventes, et donner aux bénévoles l'accès à la caisse. Une fois la buvette ouverte, les prix et la consigne ne changent plus.
+
+1. Sur la page de l'événement, sous son état « En préparation », cliquez sur « Ouvrir la buvette ». Le bouton n'apparaît que si la carte a au moins un article ; tant qu'elle est vide, la page affiche à sa place « Ajoutez au moins un article pour ouvrir la buvette. ».
+2. L'app demande « Ouvrir la buvette ? » et prévient : « Les prix et la consigne ne pourront plus être modifiés. ». Cliquez sur « Ouvrir » pour confirmer (le bouton affiche « Ouverture… » pendant l'enregistrement), ou sur « Annuler » : rien ne change, l'événement reste « En préparation ».
+3. L'app confirme « La buvette est ouverte. » et l'événement passe « Ouverte », sur sa page comme dans « Mes événements ». La carte et la consigne gobelet restent affichées telles que vous les avez préparées, sans boutons « Ajouter un article », « Modifier » ni « Retirer ».
+
+La date de l'événement n'empêche pas d'ouvrir : vous pouvez ouvrir la buvette avant ou après le jour prévu. Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
+
+Ce que l'app refuse, avec le message affiché en haut de la page, qui montre ensuite l'événement tel qu'il est enregistré :
+
+| Situation | Message |
+|---|---|
+| La buvette a déjà été ouverte, par exemple depuis un autre onglet | « La buvette n'est plus en préparation : la page montre son état actuel. » |
+| La carte a été vidée entre-temps | « Ajoutez au moins un article pour ouvrir la buvette. » |
+| Quelqu'un d'autre a modifié l'événement au même moment | « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » |
+
+Si l'événement n'existe plus, la page affiche « Événement introuvable ». Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et la question « Ouvrir la buvette ? » reste affichée pour réessayer. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement, toujours « En préparation ».
+
+#### Partager la caisse aux bénévoles
+
+Une fois la buvette ouverte, la page de l'événement affiche « Partager la caisse aux bénévoles » : un QR code, le lien de la caisse bénévoles et, à côté, le « Code d'accès bénévoles ». Les bénévoles scannent le QR code avec leur téléphone, puis saisiront le code d'accès. Pour envoyer le lien par message, cliquez sur « Copier le lien » : l'app confirme « Lien copié. », ou affiche « Copie impossible : sélectionnez le lien. » si le navigateur refuse la copie.
 
 ## Bénévole
 
-Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès bénévoles choisi à la préparation servira à l'ouvrir.
+### Ouvrir la caisse bénévoles
+
+En scannant le QR code que l'organisateur partage une fois la buvette ouverte, le bénévole arrive sur « Caisse bénévoles », sans mot de passe. Pour l'instant, la page affiche « La caisse sera bientôt disponible. » et invite à la garder : « Gardez cette page : c'est ici que vous entrerez dans la caisse avec le code d'accès. ». L'écran de vente n'existe pas encore.
 
 ## Pas encore possible
 
@@ -185,7 +213,8 @@ Rien pour l'instant : l'écran de vente n'existe pas encore. Le code d'accès b�
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
-- Ouvrir la buvette et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
+- Entrer dans la caisse avec le code d'accès et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
+- Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».
 - Compter les gobelets prêtés à chaque commande, et rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
 - Changer le mot de passe de l'organisateur depuis l'app : il est fixé à l'installation.
