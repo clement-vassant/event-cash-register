@@ -28,7 +28,7 @@ Tu tiens la documentation de la caisse buvette à jour, PR par PR : la doc arriv
 
 ### Spec vivante (pour les agents et la revue)
 
-- `docs/use-cases.md` : la spec vivante de chaque use case livré, **en anglais**, dans le langage ubiquitaire du code : *What it does*, *Who*, table *Business rules* `Rule | Refusal`, puis *Expected behaviours* en courts scénarios Given / When / Then en termes métier, sans lien vers les tests (ni colonne Test, ni nom de test, ni identifiant) ; les libellés d'écran y restent en français, entre guillemets.
+- `docs/use-cases.md` : la spec vivante de chaque use case livré, **en anglais**, dans le langage ubiquitaire du code : une `Feature` par use case, en Gherkin : sa description (*What it does*, *Who*), puis chaque règle métier en `Rule:` illustrée par ses `Example:`, au format et selon les règles de formulation de l'agent `bdd-writer` ; les comportements communs à tous les use cases une seule fois, dans « Common behaviours » ; sans lien vers les tests (ni nom de test, ni identifiant) ; les libellés d'écran y restent en français, entre guillemets. Les scénarios viennent de la spec validée : reporte-les tels qu'ils ont été livrés, et si le code s'en écarte, signale l'écart au lieu de réécrire la règle.
 
 Crée un fichier s'il manque, et ajoute-le aux liens du README.
 

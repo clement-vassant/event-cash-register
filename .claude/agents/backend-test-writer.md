@@ -22,7 +22,7 @@ Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de l
 
 ## Conventions
 
-- Tout en anglais : noms de classes, de tests, de variables, données. La spec du use case vit dans `docs/use-cases.md` (en anglais) : déduis les tests de use case, d'intégration et de repository de sa table *Business rules* et de ses *Expected behaviours* ; la doc ne nomme pas les tests, ne l'y ajoute pas. Si tu testes une règle absente de la spec, signale-la.
+- Tout en anglais : noms de classes, de tests, de variables, données. La spec du use case vit dans `docs/use-cases.md` (en anglais) : déduis les tests de use case, d'intégration et de repository de ses `Rule` et de leurs `Example` (au moins un test par `Example` qui concerne le back, au niveau du diamant qui convient ; une ligne d'un `Scenario Outline` est un exemple) et des « Common behaviours » qui s'appliquent ; la doc ne nomme pas les tests, ne l'y ajoute pas. Si tu testes une règle absente de la spec, signale-la.
 - Nom de test en phrase entre backticks, qui dit le résultat : `` `should refuse to open the bar when the menu is empty` ``.
 - Structure Given / When / Then visible (lignes vides ou commentaires `// Given`).
 - Refus : vérifie le refus exact, `refusalOf { useCase(…) } shouldBe EmptyMenu::class` (`shouldList(…)` pour plusieurs à la fois, `testing/RefusalAssertions.kt`), puis l'état laissé dans le repository ; jamais seulement « une exception a été levée ».

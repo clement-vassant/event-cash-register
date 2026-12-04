@@ -4,6 +4,22 @@ The living spec of each shipped use case, written in the ubiquitous language of 
 
 A use case is shipped when its tests pass. For each use case, this file says what the implementation must do: the business rules and the expected behaviours, as Given / When / Then scenarios in business terms. It does not name tests: each behaviour must be covered by a test at the right level (use case, integration, repository, screen or end-to-end), and the tests are found in the code.
 
+Each use case is written as a Gherkin `Feature`: a short description (what it does, who), then each business rule as a `Rule:`, illustrated by one or more `Example:`s. Scenarios are declarative: they say what the user does and observes, never how (no clicks, fields, routes or HTTP codes); each example illustrates one rule, with one `When` and real data that matters to the outcome. Behaviours shared by every use case (no valid session, server unreachable, event changed meanwhile, an action whose link is missing) are written once, in a « Common behaviours » section, rather than in each use case. The `bdd-writer` agent holds the full formulation rules.
+
+```gherkin
+Feature: List my events
+
+  Rule: Upcoming events come first, from the nearest; then past events, from the most recent
+
+    Example: Events on the same date come by name
+      Given the organization has « Loto » on 02/02/2027
+      And « Brocante » on 02/02/2027
+      When the organizer lists their events
+      Then they get « Brocante », then « Loto »
+```
+
+UC1 to UC3 below are still written in the earlier layout (a *Business rules* table, then *Expected behaviours* as a list, shared behaviours repeated) until they are rewritten in this one, which will also create « Common behaviours ».
+
 ## UC1. Prepare an event (`PrepareAnEvent`)
 
 **What it does.** The organizer prepares an `Event` before the big day: its `EventName`, `EventDate`, `CashFloat` and the `VolunteerAccessCode` volunteers will type on their phones. The event is born as an `EventInPreparation` (status `IN_PREPARATION`, « En préparation » on screen), with an empty menu. The organizer then lands on the event page, read through `ShowAnEvent` (`EventView`), which shows all of this, volunteer access code included. The volunteer access code need not be unique across events: the till link carries the `EventId`.
