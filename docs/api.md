@@ -6,9 +6,11 @@ Les réponses portent leurs liens (`_links`, un objet `relation → { href, meth
 
 ## Session organisateur
 
-L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se connecte avec le mot de passe unique `ORGANIZER_PASSWORD` et reçoit un jeton de session (JWT signé en HS256 avec `ORGANIZER_TOKEN_SECRET`, sujet `organizer`, scope `ORGANIZER`), valable 12 heures. Il l'envoie ensuite sur chaque requête dans l'en-tête `Authorization: Bearer <jeton>`.
+L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se connecte avec le mot de passe unique `ORGANIZER_PASSWORD` et reçoit un jeton de session (JWT signé en HS256 avec `ORGANIZER_TOKEN_SECRET`, scope `ORGANIZER`), valable 12 heures. Le sujet du jeton (`sub`) est l'`OrganizationId` de l'organisation pour laquelle il agit, aujourd'hui toujours `ORGANIZATION_ID`, fixé au déploiement. Il l'envoie ensuite sur chaque requête dans l'en-tête `Authorization: Bearer <jeton>`.
 
-Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié ou n'a pas été signé avec ce secret. Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403 « Organizer access required ».
+Chaque route ne voit que les événements de l'organisation du jeton : l'événement d'une autre organisation reçoit 404 `EVENT_NOT_FOUND`, comme un événement inconnu, sur toutes les routes qui visent un événement.
+
+Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, ou quand son sujet n'est pas un `OrganizationId` (UUID canonique ; un jeton émis avant les organisations, de sujet `organizer`, est donc refusé). Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403 « Organizer access required ».
 
 Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`.
 
@@ -28,7 +30,27 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 
 ## Événements
 
+### `GET /api/events` : mes événements
+
+Point d'entrée de l'organisateur : les événements de son organisation, et le lien pour en préparer un.
+
+- 200 :
+
+```json
+{"events": [{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "status": "IN_PREPARATION",
+             "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}],
+ "_links": {"self": {"href": "/api/events", "method": "GET"},
+            "prepareAnEvent": {"href": "/api/events", "method": "POST"}}}
+```
+
+- `events` liste les événements à venir d'abord (le jour même compris), du plus proche au plus lointain, puis les événements passés, du plus récent au plus ancien ; à date égale, par nom (comparé caractère par caractère, selon les points de code Unicode), puis par `id`. Il est vide pour une organisation sans événement. Le jour est la date UTC de l'horloge du serveur (`Clock.systemUTC()`) : entre minuit et 1 h ou 2 h, heure de Paris, c'est encore la veille.
+- `_links` de chaque événement : `self`, sa lecture par `GET /api/events/{id}`.
+- `_links` de la liste : `self`, et `prepareAnEvent`, que le front suit pour préparer un événement.
+- 401 « Organizer session required » sans session organisateur.
+
 ### `POST /api/events` : préparer un événement
+
+L'événement appartient à l'organisation du jeton, pour toujours.
 
 ```json
 {"name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}
@@ -63,7 +85,7 @@ Il n'y a pas de route de déconnexion : le front oublie le jeton. Un jeton déj�
 - `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
 - `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
-- 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu.
+- 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre organisation.
 
 ## Carte
 
@@ -80,7 +102,7 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refu
 | `INVALID_PRICE` | 400 | Invalid price | prix nul ou négatif |
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | Menu item name already taken | un autre article de la carte porte ce nom, sans tenir compte de la casse |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
-| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre organisation |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | article inconnu sur la carte de cet événement |
 
 Les refus se vérifient dans cet ordre, et seul le premier qui s'applique est renvoyé : erreurs de saisie, puis `EVENT_NOT_FOUND`, `MENU_ITEM_NOT_FOUND`, `MENU_ITEM_NAME_ALREADY_TAKEN`, et enfin `EVENT_CHANGED_MEANWHILE` à l'enregistrement. Une modification mal saisie d'un article inconnu reçoit donc 400. Une catégorie autre que `DRINK` ou `FOOD`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, chaque route répond 401 « Organizer session required ».
@@ -126,7 +148,7 @@ La consigne remplace la précédente, quel que soit son montant ; 0 veut dire qu
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `NEGATIVE_CUP_DEPOSIT` | 400 | Negative cup deposit | consigne négative |
-| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre organisation |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
 Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».

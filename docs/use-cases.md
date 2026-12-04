@@ -8,7 +8,7 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 
 **What it does.** The organizer prepares an `Event` before the big day: its `EventName`, `EventDate`, `CashFloat` and the `VolunteerAccessCode` volunteers will type on their phones. The event is born as an `EventInPreparation` (status `IN_PREPARATION`, « En préparation » on screen), with an empty menu. The organizer then lands on the event page, read through `ShowAnEvent` (`EventView`), which shows all of this, volunteer access code included. The volunteer access code need not be unique across events: the till link carries the `EventId`.
 
-**Who.** The organizer, with a valid organizer session token (a JWT with the `ORGANIZER` scope, valid 12 hours, obtained with the single password `ORGANIZER_PASSWORD`). Without one, the API answers 401; the front forgets the token, sends the organizer to the login page (« Votre session a expiré, reconnectez-vous » if a token was refused), then back to the requested page.
+**Who.** The organizer, with a valid organizer session token (a JWT with the `ORGANIZER` scope whose subject is their `OrganizationId`, valid 12 hours, obtained with the password `ORGANIZER_PASSWORD`). Without one, the API answers 401; the front forgets the token, sends the organizer to the login page (« Votre session a expiré, reconnectez-vous » if a token was refused), then back to the requested page.
 
 **Business rules.** Every refusal is reported at once (checked together in `EventInPreparation.prepare()`), so the form shows each one under its field, and no event is saved.
 
@@ -35,14 +35,14 @@ A use case is shipped when its tests pass. For each use case, this file says wha
 - Given the organizer leaves the date empty, when they confirm, then the API cannot read the request (400, no business refusal) and the date field shows « Date invalide ».
 - Given the organizer has prepared an event with the code 4821, when they open the event page, then they find « Code d'accès bénévoles » 4821 there, in clear.
 - Given valid details, when the organizer prepares an event, then the answer carries its `EventId` and the link to show it (`self`), and the event page opens on that event.
-- Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable », with a link « Préparer un nouvel événement ».
+- Given an unknown `EventId`, when the organizer opens its event page, then the event is not found (`EventNotFound`, 404) and the page shows « Événement introuvable », with a link « Retour à mes événements ».
 - Given a visitor who is not logged in, when they open « Nouvel événement », then they are sent to the login page.
 
 ### Organizer login
 
 Not a use case class of its own: the organizer session token guards UC1.
 
-- Given the organizer is on the login page, when they type the organizer password, then they reach the admin on « Nouvel événement », with « Se déconnecter », and hold a session token valid 12 hours.
+- Given the organizer is on the login page, when they type the organizer password, then they reach the admin on « Mes événements », with « Se déconnecter », and hold a session token valid 12 hours.
 - Given the organizer is on the login page, when they type a wrong password, then they are told « Mot de passe incorrect », the field is emptied and they stay on the login page.
 - Given a session token that is expired, tampered with, signed by someone else, without the `ORGANIZER` scope, without an expiry or malformed, when it reaches the API, then the API refuses it (401).
 - Given a tab that holds no session, when the organizer opens an event page (with a query string), then they are asked for the password without being told the session expired; once logged in, they are back on that exact page, query string included.
@@ -134,7 +134,7 @@ An item sold out during service comes with opening the stand (UC4).
 
 ## List my events (`ListMyEvents`)
 
-**What it does.** Every `Event` belongs to an organization (`OrganizationId`), the tenant of the app: an association, for instance. The organizer acts for the organization whose account they are logged in to, and only ever sees or changes that organization's events. « Mes événements » lists them, read through `ListMyEvents` (`EventSummaryView`: name, date, status), upcoming events first; each event links to its page (`self`), and the list carries the link `prepareAnEvent`, which the screen shows as « Nouvel événement ». After logging in, the organizer lands on « Mes événements ». For now there is one organization, set when the app is deployed (`ORGANIZATION_ID`); adding organizations and their accounts is a use case of its own.
+**What it does.** Every `Event` belongs to an organization (`OrganizationId`), the tenant of the app: an association, for instance. The organizer acts for the organization they logged in to, and only ever sees or changes that organization's events. « Mes événements » lists them, read through `ListMyEvents` (`EventSummaryView`: name, date, status), upcoming events first; each event links to its page (`self`), and the list carries the link `prepareAnEvent`, which the screen shows as « Nouvel événement ». After logging in, the organizer lands on « Mes événements ». For now there is one organization, set when the app is deployed (`ORGANIZATION_ID`); adding organizations and their accounts is a use case of its own.
 
 **Who.** The organizer, with a valid organizer session token whose subject is their `OrganizationId`. Without one, the API answers 401 and the front sends the organizer to the login page, then back to « Mes événements ».
 
@@ -154,12 +154,13 @@ An item sold out during service comes with opening the stand (UC4).
 - Given another organization has events, when the organizer lists their events, then none of them is listed.
 - Given the organization has no event, when the organizer lists their events, then the list is empty.
 - Given an event of another organization, when the organizer shows it, then it is refused (`EventNotFound`) and the page shows « Événement introuvable ».
-- Given an event of another organization, when the organizer adds a menu item to it or sets its cup deposit, then it is refused (`EventNotFound`) and the event is unchanged.
+- Given an event of another organization, when the organizer adds, revises or removes one of its menu items or sets its cup deposit, then it is refused (`EventNotFound`) and the event is unchanged.
 - Given a session token whose subject is not an `OrganizationId`, when it reaches the API, then the API answers 401.
 - Given the organizer is logged in, when they open « Mes événements », then they see each event with its name, its date (« lundi 14 juin 2027 ») and its status (« En préparation »), and clicking an event opens its event page.
-- Given the list carries the link `prepareAnEvent`, when the organizer opens « Mes événements », then « Nouvel événement » leads to the event form; without that link, the button is not shown.
-- Given the organization has no event yet, when the organizer opens « Mes événements », then the page says « Aucun événement pour l'instant. » with « Préparer un événement ».
-- Given the server cannot be reached, when the organizer opens « Mes événements », then the page says so and offers « Réessayer ».
-- Given the organizer is on an event page, when they click « Retour à mes événements », then they are back on the list.
+- Given the organization has events and the list carries the link `prepareAnEvent`, when the organizer opens « Mes événements », then « Nouvel événement » leads to the event form; without that link, the button is not shown.
+- Given the organization has no event yet, when the organizer opens « Mes événements », then the page says « Aucun événement pour l'instant. » with « Préparer un événement », which leads to the event form, instead of « Nouvel événement »; without the link `prepareAnEvent`, neither is shown.
+- Given the server cannot be reached, when the organizer opens « Mes événements », then the page shows « Impossible de joindre le serveur. Réessayez. » and offers « Réessayer », which lists the events once the server answers.
+- Given the organizer is on an event page or on « Nouvel événement », when they click « Retour à mes événements » in the top bar, then they are back on « Mes événements »; « Mes événements » itself has no such button.
+- Given an event opened from « Mes événements », when its page loads, then it follows the event's `self` link from the list.
 - Given the organizer logs in, when they reach the admin, then they land on « Mes événements ».
 - Given a visitor who is not logged in, when they open « Mes événements », then they are sent to the login page.

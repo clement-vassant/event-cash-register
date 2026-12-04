@@ -23,8 +23,9 @@ Monorepo :
 ## Ce que l'app sait faire
 
 - L'organisateur se connecte avec un mot de passe unique, se déconnecte, et se reconnecte quand sa session (12 heures) a expiré, sans perdre la page où il était.
+- Il arrive sur « Mes événements », la liste des événements de son organisation, à venir d'abord, et y revient depuis chaque page.
 - Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
-- Il retrouve l'événement sur sa page, code d'accès des bénévoles compris.
+- Il ouvre chaque événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
@@ -42,7 +43,7 @@ mise run check     # avant de pousser : mêmes vérifications que la CI
 mise tasks         # toutes les tâches
 ```
 
-L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session ; `mise run dev` prend par défaut `organizer` et un secret local factice, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
+L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session, ni sans `ORGANIZATION_ID`, l'UUID de l'organisation à laquelle l'organisateur se connecte ; `mise run dev` prend par défaut `organizer`, un secret local factice et un UUID local, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
 
 ```bash
 ORGANIZER_PASSWORD=mon-mot-de-passe mise run dev   # puis http://localhost:5173, connexion avec ce mot de passe
@@ -56,10 +57,10 @@ Le détail est dans [CONTRIBUTING.md](CONTRIBUTING.md). Les commandes sans mise 
 cd backend
 ./gradlew test          # tests (PostgreSQL via Testcontainers)
 ./gradlew ktlintCheck   # style
-ORGANIZER_PASSWORD=mon-mot-de-passe ORGANIZER_TOKEN_SECRET=$(openssl rand -base64 48) ./gradlew bootRun   # API sur http://localhost:8080
+ORGANIZER_PASSWORD=mon-mot-de-passe ORGANIZER_TOKEN_SECRET=$(openssl rand -base64 48) ORGANIZATION_ID=$(uuidgen) ./gradlew bootRun   # API sur http://localhost:8080
 ```
 
-Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
+Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Organisation de l'organisateur : `ORGANIZATION_ID`, obligatoire, un UUID fixé une fois pour toutes (en changer rend inaccessibles les événements existants, voir [docs/product-scope.md](docs/product-scope.md#organisations)). Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
 Les tests du back démarrent leur propre PostgreSQL avec Testcontainers : Docker doit tourner.
 
 ## Frontend

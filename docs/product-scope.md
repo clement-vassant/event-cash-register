@@ -18,7 +18,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 
 ## Organisations
 
-L'organisation (une association, par exemple) est le tenant de l'application : chaque événement appartient à une organisation, et par lui sa carte, ses ventes et son bilan ; une organisation n'accède jamais aux données d'une autre. L'organisateur agit pour l'organisation dont il a ouvert le compte.
+L'organisation (une association, par exemple) est le tenant de l'application : chaque événement appartient à une organisation, et par lui sa carte, ses ventes et son bilan ; une organisation n'accède jamais aux données d'une autre. L'organisateur agit pour l'organisation à laquelle il s'est connecté.
 
 En V1 pour l'instant, une seule organisation, fixée au déploiement (`ORGANIZATION_ID`). Ajouter une organisation, son compte et sa connexion fera l'objet d'un use case à part. Changer `ORGANIZATION_ID` après coup rendrait inaccessibles tous les événements existants.
 
