@@ -16,6 +16,7 @@ Monorepo :
 - [Spec des use cases](docs/use-cases.md)
 - [API](docs/api.md)
 - [Architecture](docs/architecture.md)
+- [Cadrage du produit](docs/product-scope.md)
 - [Glossaire](docs/glossary.md)
 - [Contribuer](CONTRIBUTING.md)
 

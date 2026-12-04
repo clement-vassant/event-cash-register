@@ -30,7 +30,7 @@ tests are the thin top of the diamond. So:
 
 - Cover **every user-facing expected behaviour** with an e2e journey. One that cannot be
   tested yet (it depends on a use case not built) is a `test.fixme` with the reason.
-- A user-visible outcome the doc misses: propose it to Clément in your report as a new
+- A user-visible outcome the doc misses: propose it to the human reviewer in your report as a new
   expected behaviour; do not add it yourself.
 - Do not duplicate pure rule permutations (boundaries, every invalid value) that the use
   case tests already prove. One representative failure per kind of error is enough.
@@ -120,7 +120,7 @@ If a use case needs new configuration (for example the organizer password), add 
 
 End with a short report:
 - expected behaviours covered by a journey, and the ones pending, with why,
-- new expected behaviours proposed to Clément,
+- new expected behaviours proposed to the human reviewer,
 - result of the full suite run (passed / failed counts, and the failures),
 - where to see the evidence: `e2e/playwright-report/index.html` locally
   (`npx playwright show-report`), or the « Cahier de recette e2e » comment of the pull request,
