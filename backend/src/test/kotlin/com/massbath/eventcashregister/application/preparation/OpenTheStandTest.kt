@@ -61,8 +61,16 @@ class OpenTheStandTest {
             .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
             .hasCupDepositOfCents(100)
             .lendsCups()
-        assertThat(events).hasOpenEvent(event.id).hasMenuItem(lemonadeId).named("Lemonade 25 cl").pricedAtCents(200)
-        assertThat(events).hasOpenEvent(event.id).hasMenuItem(crepeId).named("Crêpe").pricedAtCents(300)
+        assertThat(events)
+            .hasOpenEvent(event.id)
+            .hasMenuItem(lemonadeId)
+            .named("Lemonade 25 cl")
+            .pricedAtCents(200)
+        assertThat(events)
+            .hasOpenEvent(event.id)
+            .hasMenuItem(crepeId)
+            .named("Crêpe")
+            .pricedAtCents(300)
     }
 
     @Test
