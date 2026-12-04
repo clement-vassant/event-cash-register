@@ -20,12 +20,12 @@ class OrganizationSubject : OAuth2TokenValidator<Jwt> {
         }
 
     companion object {
-        fun organizationOf(token: Jwt): OrganizationId? =
-            token.subject
-                ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                // UUID.fromString also reads shortened forms such as "1-2-3-4-5": only the canonical one is an id.
-                ?.takeIf { it.toString() == token.subject.lowercase() }
-                ?.let(::OrganizationId)
+        fun organizationOf(token: Jwt): OrganizationId? {
+            val subject = token.subject ?: return null
+            val id = runCatching { UUID.fromString(subject) }.getOrNull() ?: return null
+            // UUID.fromString also reads shortened forms such as "1-2-3-4-5": only the canonical one is an id.
+            return if (id.toString() == subject.lowercase()) OrganizationId(id) else null
+        }
     }
 }
 
