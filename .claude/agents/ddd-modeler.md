@@ -53,4 +53,4 @@ Puis :
 - les questions de design que le use case ouvre pour la suite ;
 - les points des revues précédentes que ce use case confirme ou contredit.
 
-Sois concis : une proposition qui ne change rien au code n'a pas sa place.
+Sois concis : une proposition qui ne change rien au code n'a pas sa place. Ouvre ta réponse par les points **à changer** et **à discuter**, chacun en une ligne avec ta proposition, pour que la conversation principale les présente comme décisions selon le skill `presenting-a-proposal` ; les points OK viennent ensuite, en une liste courte.
