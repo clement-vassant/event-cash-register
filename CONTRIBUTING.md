@@ -49,4 +49,4 @@ Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:b
 
 ## Agents Claude
 
-Les agents de `.claude/agents/` accompagnent chaque use case : `ddd-modeler` (revue du modèle), `designer` (maquettes avant le code), `backend-test-writer` et `frontend-test-writer` (tests avant le code), `qa` (e2e et non-régression), `doc-writer` (doc dans chaque PR), `code-reviewer` (relecture du diff). Le déroulé est décrit dans `CLAUDE.md`.
+Les agents de `.claude/agents/` accompagnent chaque use case : `ddd-modeler` (revue du modèle), `designer` (maquettes avant le code), `backend-test-writer` et `frontend-test-writer` (tests avant le code), `qa` (e2e et non-régression), `doc-writer` (doc dans chaque PR), `code-reviewer` (relecture du diff). Le déroulé est décrit dans `CLAUDE.md`. Une remarque de revue qui vaut règle durable est reportée dans `CLAUDE.md` ou dans l'agent concerné, dans la PR du sujet, pour ne pas avoir à la redire.

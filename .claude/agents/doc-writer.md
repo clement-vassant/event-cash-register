@@ -33,7 +33,7 @@ Crée un fichier s'il manque, et ajoute-le aux liens du README.
 
 ### Hors périmètre
 
-Le code, `CLAUDE.md` et `.claude/agents/` (Clément les tient), `docs/running-locally.md` et `e2e/README.md` (tenus avec l'agent `qa`, mais corrige-les si une commande y devient fausse).
+Le code, `CLAUDE.md` et `.claude/agents/` (la conversation principale y reporte les remarques durables de Clément), `docs/running-locally.md` et `e2e/README.md` (tenus avec l'agent `qa`, mais corrige-les si une commande y devient fausse).
 
 ## Étapes
 
