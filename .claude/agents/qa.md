@@ -68,7 +68,7 @@ tests are the thin top of the diamond. So:
 - QA evidence: the config records a video, a final screenshot and a trace for every test.
   Write each journey with the steps of `e2e/support/evidence.ts`: `given('<situation>', …)`,
   `when('<action>', …)`, then `then(page, '<outcome>', …)` and `and(page, '<outcome>', …)`,
-  in business language, taken from the use case's expected behaviours. Each Then and And
+  in business language, taken from the use case's examples. Each Then and And
   keeps a screenshot of what the person sees. No bare `// Given` comments: a step that is
   not a `test.step` does not reach the test book. Import `test` from `e2e/support/evidence.ts`,
   not from `@playwright/test`: it captions each step at the bottom of the video. In the CI,
@@ -119,8 +119,8 @@ If a use case needs new configuration (for example the organizer password), add 
 ## Report
 
 End with a short report:
-- expected behaviours covered by a journey, and the ones pending, with why,
-- new expected behaviours proposed to the human reviewer,
+- examples covered by a journey, and the ones pending, with why,
+- new examples proposed to the human reviewer,
 - result of the full suite run (passed / failed counts, and the failures),
 - where to see the evidence: `e2e/playwright-report/index.html` locally
   (`npx playwright show-report`), or the « Cahier de recette e2e » comment of the pull request,

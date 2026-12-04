@@ -20,7 +20,7 @@ Feature: Common behaviours
 
     Example: A tab without a session is not told the session expired
       Given a tab that holds no organizer session
-      When the organizer opens the page of « Fête du village »
+      When the organizer shows « Fête du village »
       Then they are asked for the organizer password
       And they are not told « Votre session a expiré, reconnectez-vous »
 
@@ -87,6 +87,7 @@ Feature: Common behaviours
 
       Examples:
         | changes                                              |
+        | prepares « Fête du village »                         |
         | adds « Limonade 25 cl » to the menu                  |
         | revises « Limonade 25 cl »                           |
         | removes « Limonade 25 cl »                           |
@@ -186,7 +187,7 @@ Feature: Prepare an event
       When the organizer prepares « Fête du village » on 14/06/2025
       Then « Fête du village » is prepared
 
-  Rule: The cash float must be an amount and the date must be given
+  Rule: The cash float typed must be an amount
 
     Scenario Outline: A cash float that is not an amount
       When the organizer prepares « Fête du village » with the cash float « <typed> »
@@ -197,6 +198,8 @@ Feature: Prepare an event
         | typed     |
         |           |
         | dix euros |
+
+  Rule: The event date must be given
 
     Example: A missing date
       When the organizer prepares « Fête du village » with no date
@@ -212,6 +215,11 @@ Feature: Prepare an event
       And they read « Événement introuvable », with « Préparer un nouvel événement »
 
   Rule: The volunteer access code never shows in the logs
+
+    Example: The access code is hidden in its text form
+      Given « Fête du village » was prepared with the volunteer access code 4821
+      When its volunteer access code is written to the logs
+      Then the logs do not show 4821
 ```
 
 ### Organizer login
@@ -282,7 +290,8 @@ Feature: Compose the menu
       When the organizer shows « Fête du village »
       Then the event offers `ADD_A_MENU_ITEM`
       And « Limonade 25 cl » offers `REVISE_A_MENU_ITEM` and `REMOVE_A_MENU_ITEM`
-      And its page shows « Ajouter un article », and « Modifier » and « Retirer » on « Limonade 25 cl »
+      And its page shows « Ajouter un article »
+      And « Modifier » and « Retirer » on « Limonade 25 cl »
 
   Rule: An added item goes after the items already on the menu
 
@@ -381,6 +390,11 @@ Feature: Compose the menu
       Then the menu shows « Limonade 25 cl »
 
   Rule: Two events may each have an item of the same name
+
+    Example: Another event already has an item of that name
+      Given « Fête de l'école » has « Limonade 25 cl » on its menu
+      When the organizer adds « Limonade 25 cl » to « Fête du village »
+      Then the menu of « Fête du village » shows « Limonade 25 cl »
 
   Rule: A revised item is checked like an added one
 
