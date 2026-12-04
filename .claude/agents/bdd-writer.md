@@ -40,27 +40,27 @@ Lis la carte comme un signal :
 
 Chaque use case est une `Feature`. Sa description libre (*What it does*, *Who*) précède les règles. Chaque règle métier devient un `Rule:`, et ses exemples des `Example:` en dessous. Tout est en anglais, dans le langage ubiquitaire du glossaire ; seuls les libellés d'écran restent en français, entre guillemets (« Mes événements »).
 
+Exemple de format, tiré de règles déjà livrées (UC3) :
+
 ```gherkin
-Feature: List my events
-  The organizer acts for the organization whose account they are logged in to.
-  « Mes événements » lists that organization's events, and only those.
+Feature: Set the cup deposit
+  A customer pays a deposit for a reusable cup and gets it back with the cup.
+  The deposit is the same for every cup of the event.
 
-  Rule: Upcoming events come first, from the nearest; then past events, from the most recent
+  Rule: The cup deposit is 0 or more
 
-    Background:
-      Given today is 04/12/2026
+    Example: A negative cup deposit is refused
+      Given « Fête de l'école » is in preparation with a cup deposit of 1,00 €
+      When the organizer sets its cup deposit to -1,00 €
+      Then the cup deposit is refused as negative (`NegativeCupDeposit`)
+      And the cup deposit of « Fête de l'école » is still 1,00 €
 
-    Example: An event taking place today is still upcoming
-      Given the organization has « Marché de Noël » on 04/12/2026
-      And « Kermesse » on 20/06/2026
-      When the organizer lists their events
-      Then they get « Marché de Noël », then « Kermesse »
+  Rule: A cup deposit of 0 means the stand does not lend cups
 
-    Example: Events on the same date come by name
-      Given the organization has « Loto » on 02/02/2027
-      And « Brocante » on 02/02/2027
-      When the organizer lists their events
-      Then they get « Brocante », then « Loto »
+    Example: Setting the cup deposit back to 0
+      Given « Fête de l'école » is in preparation with a cup deposit of 1,00 €
+      When the organizer sets its cup deposit to 0
+      Then they read « Consigne gobelet : aucune »
 ```
 
 Les dix règles de formulation, tirées de la référence Gherkin, de « Writing better Gherkin » (Cucumber), de BRIEF (Seb Rose et Gáspár Nagy, *Formulation*) et de Dan North (« What's in a Story? ») :
@@ -68,7 +68,7 @@ Les dix règles de formulation, tirées de la référence Gherkin, de « Writing
 1. **Une règle métier = un `Rule:`**, formulé comme une règle (« Upcoming events come first »), illustré par un ou plusieurs exemples.
 2. **Un exemple illustre une seule règle** (*Focused*). Il ne doit pas pouvoir casser quand une autre règle change. Un grand exemple qui mêle plusieurs facettes d'une règle se découpe en un exemple par facette.
 3. **Déclaratif : le quoi, pas le comment** (*Intention revealing*). Ni « click », ni « button », ni « field », ni « page loads » ; ni route, ni code HTTP, ni nom de table. Demande-toi : « cette phrase changerait-elle si l'écran ou l'API changeait ? » Si oui, réécris-la. Écris comme en 1922, sans ordinateur : « the organizer chooses « Marché de Noël » », pas « clicks the row ». Un libellé d'écran reste permis dans un *Then*, parce que c'est ce que l'on observe (« they read « Aucun événement pour l'instant. » »).
-4. **Le langage du métier, toujours les mêmes mots** (*Business language*). Les termes du glossaire, sans ambiguïté ; une même idée se dit toujours de la même façon, dans tous les use cases (« the organizer lists their events », pas tantôt « views », tantôt « opens the list »). Un refus se dit en mots (« « Loto » is not found ») ; son nom d'erreur (`EventNotFound`) et son code HTTP vivent dans `docs/api.md`, pas dans les étapes.
+4. **Le langage du métier, toujours les mêmes mots** (*Business language*). Les termes du glossaire, sans ambiguïté ; une même idée se dit toujours de la même façon, dans tous les use cases (« the organizer lists their events », pas tantôt « views », tantôt « opens the list »). Un refus se dit en mots, suivi du nom de son erreur du domaine, qui fait partie du langage ubiquitaire (« the cup deposit is refused as negative (`NegativeCupDeposit`) ») ; son code d'API et son statut HTTP vivent dans `docs/api.md`, pas dans les étapes.
 5. **Des données réelles, seulement celles qui comptent** (*Real data*, *Essential*). Des noms, des dates et des montants concrets (« Marché de Noël », 04/12/2026, « 2,00 € ») plutôt que « event A » ; mais aucun détail sans effet sur le résultat : une règle qui ne dépend pas de la date ne montre pas de date.
 6. **Given = l'état, When = un seul événement, Then = un résultat observable** (Dan North). Les *Given* décrivent tout le contexte nécessaire et rien de plus, à l'état ou au passé, sans geste d'interface ; un *Given* qui manque est une hypothèse cachée. Un seul *When* par exemple : les exemples d'une même règle ne diffèrent en général que par leur contexte. Un *Then* dit ce que l'utilisateur ou un autre système observe (ce qu'il lit, ce qu'il obtient, ce qui n'a pas changé), jamais une ligne en base.
 7. **Court** (*Brief*) : 3 à 5 étapes. Une seule idée par étape : un « and » au milieu d'une étape en fait deux. Un « or » dans un *When* en fait deux exemples, ou un `Scenario Outline`.
