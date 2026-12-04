@@ -8,6 +8,11 @@ export class AdminBanner {
     await expect(this.logOutButton()).toBeVisible();
   }
 
+  /** Shown on every admin page but « Mes événements » itself. */
+  async backToMyEvents(): Promise<void> {
+    await this.page.getByRole('banner').getByRole('link', { name: 'Retour à mes événements', exact: true }).click();
+  }
+
   async logOut(): Promise<void> {
     await this.logOutButton().click();
   }

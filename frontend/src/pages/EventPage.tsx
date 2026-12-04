@@ -5,22 +5,28 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link as RouterLink, useParams } from 'react-router-dom'
+import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { followLink, type Link as ApiLink } from '../api/links'
 import { organizerApi, type EventView } from '../api/organizerApi'
-import { NEW_EVENT_PATH } from '../auth/session'
+import { MY_EVENTS_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
 import { Banner } from '../ui/Banner'
 
+export type EventPageState = { self?: ApiLink }
+
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
-const STATUS_LABELS: Record<EventView['status'], string> = { IN_PREPARATION: 'En préparation' }
+const STATUS_LABELS: Record<EventView['status'], string> = {
+  IN_PREPARATION: 'En préparation',
+}
 
 export function EventPage() {
   const { eventId = '' } = useParams()
+  // Opened from "Mes événements", the page follows the event's own link; opened from its address, it only knows the id.
+  const self = (useLocation().state as EventPageState | null)?.self
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
   const titleRef = useRef<HTMLHeadingElement>(null)
 
@@ -30,8 +36,8 @@ export function EventPage() {
 
   useEffect(() => {
     let active = true
-    organizerApi
-      .showAnEvent(eventId)
+    const read = self !== undefined ? followLink(self) : organizerApi.showAnEvent(eventId)
+    read
       .then((response) => {
         if (!active) return
         if (response.status === 200) setLoaded({ kind: 'found', event: response.body as EventView })
@@ -43,7 +49,7 @@ export function EventPage() {
     return () => {
       active = false
     }
-  }, [eventId])
+  }, [eventId, self])
 
   // Read again after a menu change, without going back through the loading state nor moving the focus.
   const reload = useCallback(async (self: ApiLink): Promise<ReloadOutcome> => {
@@ -76,8 +82,8 @@ export function EventPage() {
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
           <Typography variant="h1">Événement introuvable</Typography>
           <Typography>Cet événement n'existe pas ou plus. Vérifiez le lien.</Typography>
-          <Link component={RouterLink} to={NEW_EVENT_PATH}>
-            Préparer un nouvel événement
+          <Link component={RouterLink} to={MY_EVENTS_PATH}>
+            Retour à mes événements
           </Link>
         </Stack>
       )
@@ -94,7 +100,13 @@ export function EventPage() {
           <Paper variant="outlined" sx={{ p: 2 }}>
             <Box
               component="dl"
-              sx={{ m: 0, display: 'grid', gridTemplateColumns: 'max-content 1fr', columnGap: 3, rowGap: 1.5 }}
+              sx={{
+                m: 0,
+                display: 'grid',
+                gridTemplateColumns: 'max-content 1fr',
+                columnGap: 3,
+                rowGap: 1.5,
+              }}
             >
               <Typography component="dt" color="text.secondary">
                 Date

@@ -43,10 +43,24 @@ export type PrepareAnEventBody = {
 
 export type PreparedEvent = { id: string; _links: { self: Link } }
 
+export type EventSummaryView = {
+  id: string
+  name: string
+  date: string
+  status: EventStatus
+  _links: { self: Link }
+}
+
+export type MyEvents = {
+  events: EventSummaryView[]
+  _links: { self: Link; prepareAnEvent?: Link }
+}
+
 export const organizerApi = {
+  listMyEvents: () => request('GET', '/api/events'),
   // A wrong password also answers 401: the login page shows it, it is no expired session.
   logIn: (password: string) => request('POST', '/api/organizer/session', { password }, { authenticated: false }),
-  // The new-event screen has no resource to start from yet, until "Mes événements" offers prepareAnEvent.
+  // Only for the new-event form opened from its own address: from "Mes événements", it follows prepareAnEvent.
   prepareAnEvent: (event: PrepareAnEventBody) => request('POST', '/api/events', event),
   // An event page opened from its address only knows the id in it.
   showAnEvent: (id: string) => request('GET', `/api/events/${encodeURIComponent(id)}`),

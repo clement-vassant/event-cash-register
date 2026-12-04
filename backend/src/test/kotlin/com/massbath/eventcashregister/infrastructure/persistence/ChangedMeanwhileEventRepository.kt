@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
@@ -12,5 +13,8 @@ class ChangedMeanwhileEventRepository(
     // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
     override fun save(event: Event) = events.save(event)
 
-    override fun findBy(id: EventId): Event? = events.findBy(id)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
+    override fun findBy(
+        id: EventId,
+        association: AssociationId,
+    ): Event? = events.findBy(id, association)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
 }

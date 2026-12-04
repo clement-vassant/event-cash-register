@@ -7,12 +7,14 @@ import { AppShellScreen } from '../screens/AppShellScreen';
 import { CupDepositRow } from '../screens/CupDepositRow';
 import { EventScreen } from '../screens/EventScreen';
 import { LoginScreen } from '../screens/LoginScreen';
+import { MyEventsScreen } from '../screens/MyEventsScreen';
 import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/MenuSection';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
 
 /** The organizer: prepares events and composes their menu from the admin, on a laptop. */
 export class Organizer {
   private readonly loginScreen: LoginScreen;
+  private readonly myEventsScreen: MyEventsScreen;
   private readonly newEventScreen: NewEventScreen;
   private readonly eventScreen: EventScreen;
   private readonly menuSection: MenuSection;
@@ -24,6 +26,7 @@ export class Organizer {
 
   constructor(page: Page) {
     this.loginScreen = new LoginScreen(page);
+    this.myEventsScreen = new MyEventsScreen(page);
     this.newEventScreen = new NewEventScreen(page);
     this.eventScreen = new EventScreen(page);
     this.menuSection = new MenuSection(page);
@@ -38,7 +41,7 @@ export class Organizer {
 
   async logsInToTheAdmin(): Promise<void> {
     await this.loginScreen.logIn(organizerPassword);
-    await this.newEventScreen.expectDisplayed();
+    await this.myEventsScreen.expectDisplayed();
   }
 
   /** Arrangement only: the session is opened through the API, the login page is not under test. */
@@ -106,6 +109,26 @@ export class Organizer {
     await this.eventScreen.reload();
   }
 
+  async opensMyEvents(): Promise<void> {
+    await this.myEventsScreen.open();
+  }
+
+  /** From « Mes événements », through « Nouvel événement ». */
+  async preparesAnEventFromMyEvents(form: NewEventForm): Promise<void> {
+    await this.myEventsScreen.startANewEvent();
+    await this.newEventScreen.expectDisplayed();
+    await this.newEventScreen.fillIn(form);
+    await this.newEventScreen.submit();
+  }
+
+  async opensTheEventFromMyEvents(name: string): Promise<void> {
+    await this.myEventsScreen.openEvent(name);
+  }
+
+  async goesBackToMyEvents(): Promise<void> {
+    await this.adminBanner.backToMyEvents();
+  }
+
   async preparesAnEvent(form: NewEventForm): Promise<void> {
     await this.newEventScreen.open();
     await this.newEventScreen.fillIn(form);
@@ -155,9 +178,25 @@ export class Organizer {
 
   // --- Then ----------------------------------------------------------------
 
-  async seesTheAdmin(): Promise<void> {
+  /** « Mes événements », in the admin, with « Se déconnecter ». */
+  async seesMyEvents(): Promise<void> {
+    await this.myEventsScreen.expectDisplayed();
+    await this.adminBanner.expectDisplayed();
+  }
+
+  async isBackOnTheNewEventForm(): Promise<void> {
     await this.newEventScreen.expectDisplayed();
     await this.adminBanner.expectDisplayed();
+  }
+
+  /** `date` as the list reads it: `lundi 14 juin 2027`. */
+  async seesInMyEvents(event: { name: string; date: string; status: string }): Promise<void> {
+    await this.myEventsScreen.expectEvent(event);
+  }
+
+  /** Among the association's events, these are listed in this order. */
+  async seesMyEventsInThisOrder(names: string[]): Promise<void> {
+    await this.myEventsScreen.expectInThisOrder(names);
   }
 
   async seesTheLoginPage(): Promise<void> {

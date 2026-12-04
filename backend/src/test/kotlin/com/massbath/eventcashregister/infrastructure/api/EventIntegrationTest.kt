@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import org.hamcrest.Matchers.contains
 import org.hamcrest.Matchers.matchesPattern
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -10,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
+import java.time.Instant
 
 class EventIntegrationTest : IntegrationTest() {
     private val villageFair =
@@ -24,6 +26,48 @@ class EventIntegrationTest : IntegrationTest() {
             contentType = MediaType.APPLICATION_JSON
             content = body
         }
+
+    private fun anEvent(
+        name: String,
+        date: String,
+    ) = """{"name": "$name", "date": "$date", "cashFloatCents": 15000, "volunteerAccessCode": "4821"}"""
+
+    /** Prepares the event and returns its id. */
+    private fun givenAnEvent(
+        name: String,
+        date: String,
+        organizer: String,
+    ): String =
+        prepareAnEvent(anEvent(name, date), organizer)
+            .andExpect { status { isCreated() } }
+            .body()
+            .get("id")
+            .asString()
+
+    // The list of my events is an entry point of the front: its URL is one the front writes itself.
+    private fun listMyEvents(token: String? = null): ResultActionsDsl = mockMvc.get("/api/events") { token?.let { with(bearer(it)) } }
+
+    private fun listedEvent(
+        id: String,
+        name: String,
+        date: String,
+    ) = """
+        {
+          "id": "$id",
+          "name": "$name",
+          "date": "$date",
+          "status": "IN_PREPARATION",
+          "_links": { "self": { "href": "/api/events/$id", "method": "GET" } }
+        }
+        """
+
+    private val collectionLinks =
+        """
+        "_links": {
+          "self": { "href": "/api/events", "method": "GET" },
+          "prepareAnEvent": { "href": "/api/events", "method": "POST" }
+        }
+        """
 
     private fun idOf(response: String): String = JsonMapper().readTree(response).get("id").asString()
 
@@ -259,10 +303,154 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
+        fun `should refuse to show an event of another association as an unknown event`() {
+            // Given
+            val theirEvent = prepareAnEvent(villageFair, logInAsAnotherAssociation()).body()
+            val id = theirEvent.get("id").asString()
+
+            // When / Then
+            follow(theirEvent.link("self"), logInAsOrganizer()).andExpect {
+                status { isNotFound() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                content {
+                    json(
+                        """
+                        {
+                          "title": "Event not found",
+                          "status": 404,
+                          "detail": "No event has the id $id.",
+                          "instance": "/api/events/$id",
+                          "errors": ["EVENT_NOT_FOUND"]
+                        }
+                        """,
+                        JsonCompareMode.STRICT,
+                    )
+                }
+            }
+        }
+
+        @Test
         fun `should refuse to show an event without an organizer session`() {
             mockMvc
                 .get("/api/events/00000000-0000-0000-0000-000000000000")
                 .andExpect { status { isUnauthorized() } }
+        }
+    }
+
+    @Nested
+    inner class ListMyEventsEndpoint {
+        @Test
+        fun `should list the events of the association, upcoming first, each with its link, and the link to prepare an event`() {
+            // Given today is 04/12/2026
+            clock.setTo(Instant.parse("2026-12-04T10:00:00Z"))
+            val organizer = logInAsAnotherAssociation()
+            val schoolFair = givenAnEvent("School fair", "2027-06-14", organizer)
+            val lotto = givenAnEvent("Lotto", "2027-02-02", organizer)
+            val fleaMarket = givenAnEvent("Flea market", "2027-02-02", organizer)
+            val christmasMarket = givenAnEvent("Christmas market", "2026-12-04", organizer)
+            val carBootSale = givenAnEvent("Car boot sale", "2026-09-01", organizer)
+            val villageFair = givenAnEvent("Village fair", "2026-06-20", organizer)
+
+            // When / Then
+            listMyEvents(organizer).andExpect {
+                status { isOk() }
+                content { contentType(MediaType.APPLICATION_JSON) }
+                content {
+                    json(
+                        """
+                        {
+                          "events": [
+                            ${listedEvent(christmasMarket, "Christmas market", "2026-12-04")},
+                            ${listedEvent(fleaMarket, "Flea market", "2027-02-02")},
+                            ${listedEvent(lotto, "Lotto", "2027-02-02")},
+                            ${listedEvent(schoolFair, "School fair", "2027-06-14")},
+                            ${listedEvent(carBootSale, "Car boot sale", "2026-09-01")},
+                            ${listedEvent(villageFair, "Village fair", "2026-06-20")}
+                          ],
+                          $collectionLinks
+                        }
+                        """,
+                        JsonCompareMode.STRICT,
+                    )
+                }
+            }
+        }
+
+        @Test
+        fun `should list no event, with the link to prepare one, for an association without events`() {
+            listMyEvents(logInAsAnotherAssociation()).andExpect {
+                status { isOk() }
+                content { json("""{ "events": [], $collectionLinks }""", JsonCompareMode.STRICT) }
+            }
+        }
+
+        @Test
+        fun `should list the event the organizer prepared once logged in`() {
+            // Given
+            val organizer = logInAsOrganizer()
+            val id = givenAnEvent("Summer festival", "2027-07-14", organizer)
+
+            // When / Then
+            listMyEvents(organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.events[?(@.id == '$id')].name") { value(contains("Summer festival")) }
+            }
+        }
+
+        @Test
+        fun `should not list the events of another association`() {
+            // Given
+            val organizer = logInAsAnotherAssociation()
+            val ours = givenAnEvent("Christmas market", "2026-12-04", organizer)
+            givenAnEvent("Flea market", "2027-02-02", logInAsAnotherAssociation())
+
+            // When / Then
+            listMyEvents(organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.events[*].id") { value(contains(ours)) }
+            }
+        }
+
+        @Test
+        fun `should open a listed event by following its link`() {
+            // Given
+            val organizer = logInAsAnotherAssociation()
+            val id = givenAnEvent("Christmas market", "2026-12-04", organizer)
+            val listed = listMyEvents(organizer).body().get("events").first()
+
+            // When / Then
+            follow(listed.link("self"), organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(id) }
+                jsonPath("$.name") { value("Christmas market") }
+            }
+        }
+
+        @Test
+        fun `should prepare an event by following the link of the list`() {
+            // Given
+            val organizer = logInAsAnotherAssociation()
+            val prepareAnEvent = listMyEvents(organizer).body().link("prepareAnEvent")
+
+            // When
+            follow(prepareAnEvent, organizer, anEvent("Christmas market", "2026-12-04")).andExpect { status { isCreated() } }
+
+            // Then
+            listMyEvents(organizer).andExpect { jsonPath("$.events[*].name") { value(contains("Christmas market")) } }
+        }
+
+        @Test
+        fun `should refuse to list events without an organizer session`() {
+            listMyEvents().andExpect {
+                status { isUnauthorized() }
+                content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+                jsonPath("$.title") { value("Organizer session required") }
+            }
+        }
+
+        @Test
+        fun `should refuse to list events with a session token whose subject is not an association`() {
+            listMyEvents(sessionTokenFor(subject = "organizer")).andExpect { status { isUnauthorized() } }
         }
     }
 }

@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
@@ -16,7 +17,12 @@ class InMemoryEventRepository : EventRepository {
         events[event.id] = event
     }
 
-    override fun findBy(id: EventId): Event? = events[id]
+    // An event of another association is out of reach, as if it did not exist.
+    override fun findBy(
+        id: EventId,
+        association: AssociationId,
+    ): Event? = events[id]?.takeIf { it.association == association }
 
+    /** Every saved event, whatever its association: what the tests check once the use case has run. */
     fun all(): List<Event> = events.values.toList()
 }

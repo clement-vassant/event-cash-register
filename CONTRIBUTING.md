@@ -21,7 +21,9 @@ mise tasks        # liste toutes les tâches
 | `mise run front:test`, `front:lint`, `front:typecheck`, `front:build`, `front:dev` | front seul |
 | `mise run e2e` | tests Playwright dans Docker, sur l'app lancée par `up` |
 
-L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur) ni `ORGANIZER_TOKEN_SECRET` (secret de 32 octets au moins qui signe les jetons de session) : `mise run dev` et `mise run back:run` prennent par défaut `organizer` et un secret local factice, exportez les vôtres pour les changer. Les tests du back fixent les leurs.
+L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur), `ORGANIZER_TOKEN_SECRET` (secret de 32 octets au moins qui signe les jetons de session) ni `ASSOCIATION_ID` (UUID de l'association à laquelle l'organisateur se connecte) : `mise run dev` et `mise run back:run` prennent par défaut `organizer`, un secret local factice et un UUID local, exportez les vôtres pour les changer. Les tests du back fixent les leurs.
+
+Les migrations Flyway ne reprennent pas les données tant que rien n'est en production : quand une migration ne peut pas s'appliquer à une base locale existante (une colonne obligatoire ajoutée, par exemple), repartez d'une base vide avec `mise run reset` ou `docker compose down -v`.
 
 Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 

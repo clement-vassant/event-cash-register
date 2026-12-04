@@ -1,16 +1,16 @@
 import { screen, within } from '@testing-library/react'
-import { organizerSession } from './test/organizerApi'
+import { eventsListed, organizerSession, villageFairSummary } from './test/organizerApi'
 import { currentPath, renderAppAt } from './test/renderApp'
 import { server } from './test/server'
 
 describe('Routes', () => {
-  it('opens the new event form at the root address', async () => {
-    server.use(...organizerSession({ signedIn: true }))
+  it.each(['/', '/admin'])('opens "Mes événements" at %s', async (address) => {
+    server.use(...organizerSession({ signedIn: true }), eventsListed([villageFairSummary]))
 
-    renderAppAt('/')
+    renderAppAt(address)
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })).toBeInTheDocument()
-    expect(currentPath()).toBe('/admin/events/new')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
+    expect(currentPath()).toBe('/admin/events')
   })
 
   it('shows "Page introuvable" for an unknown address', async () => {

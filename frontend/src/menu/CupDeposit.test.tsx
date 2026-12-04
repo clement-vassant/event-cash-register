@@ -300,7 +300,9 @@ describe('Cup deposit of the event page', () => {
 
       await setCupDeposit(user, '1,00')
 
-      expect(await screen.findByRole('status')).toHaveTextContent('Votre session a expiré, reconnectez-vous')
+      // The event page always holds an empty live region (role status): wait for the login page first.
+      await screen.findByRole('heading', { name: 'Connexion organisateur' })
+      expect(screen.getByRole('status')).toHaveTextContent('Votre session a expiré, reconnectez-vous')
       expect(currentPath()).toBe('/admin/login')
       expect(storedSessionToken()).toBeUndefined()
     })

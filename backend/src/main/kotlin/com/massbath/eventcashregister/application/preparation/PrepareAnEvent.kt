@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
@@ -19,9 +20,13 @@ data class PrepareAnEventRequest(
 class PrepareAnEvent(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: PrepareAnEventRequest): EventId {
+    operator fun invoke(
+        association: AssociationId,
+        request: PrepareAnEventRequest,
+    ): EventId {
         val event =
             EventInPreparation.prepare(
+                association,
                 request.name,
                 EventDate(request.date),
                 Money.ofCents(request.cashFloatCents),

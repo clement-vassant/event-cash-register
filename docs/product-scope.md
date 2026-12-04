@@ -18,7 +18,9 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 
 ## Associations
 
-L'association sera le tenant de l'application : quand le modèle l'introduira, chaque événement appartiendra à une association, qui n'accédera jamais aux données d'une autre.
+L'association (sportive, culturelle ou autre) est le tenant de l'application : chaque événement appartient à une association, et par lui sa carte, ses ventes et son bilan ; une association n'accède jamais aux données d'une autre. L'organisateur agit pour l'association à laquelle il s'est connecté.
+
+En V1 pour l'instant, une seule association, fixée au déploiement (`ASSOCIATION_ID`). Ajouter une association, son compte et sa connexion fera l'objet d'un use case à part. Changer `ASSOCIATION_ID` après coup rendrait inaccessibles tous les événements existants.
 
 ## Phase du projet
 

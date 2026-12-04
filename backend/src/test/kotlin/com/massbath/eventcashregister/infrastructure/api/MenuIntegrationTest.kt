@@ -459,4 +459,48 @@ class MenuIntegrationTest : IntegrationTest() {
             }
         }
     }
+
+    @Nested
+    inner class EventOfAnotherAssociation {
+        private fun ResultActionsDsl.andExpectNoSuchEvent(event: Link) =
+            andExpectProblem(404, "Event not found", "No event has the id ${event.href.substringAfterLast('/')}.", "EVENT_NOT_FOUND")
+
+        @Test
+        fun `should refuse to add an item to an event of another association as an unknown event`() {
+            // Given the links of an event of another association
+            val theirOrganizer = logInAsAnotherAssociation()
+            val theirEvent = givenAnEventInPreparation(theirOrganizer)
+            val addAMenuItem = addAMenuItemLinkOf(theirEvent, theirOrganizer)
+
+            // When / Then
+            follow(addAMenuItem, logInAsOrganizer(), item()).andExpectNoSuchEvent(theirEvent)
+            showTheEvent(theirEvent, theirOrganizer).andExpect { jsonPath("$.menu.length()") { value(0) } }
+        }
+
+        @Test
+        fun `should refuse to revise an item of an event of another association as an unknown event`() {
+            // Given the links of an item of another association
+            val theirOrganizer = logInAsAnotherAssociation()
+            val theirEvent = givenAnEventInPreparation(theirOrganizer)
+            val itemId = givenAnItem(theirEvent, theirOrganizer, item("Lemonade 25 cl", "DRINK", 200))
+            val reviseAMenuItem = menuItemLinkOf(theirEvent, itemId, "reviseAMenuItem", theirOrganizer)
+
+            // When / Then
+            follow(reviseAMenuItem, logInAsOrganizer(), item("Lemonade 25 cl", "DRINK", 300)).andExpectNoSuchEvent(theirEvent)
+            showTheEvent(theirEvent, theirOrganizer).andExpect { jsonPath("$.menu[0].priceCents") { value(200) } }
+        }
+
+        @Test
+        fun `should refuse to remove an item of an event of another association as an unknown event`() {
+            // Given the links of an item of another association
+            val theirOrganizer = logInAsAnotherAssociation()
+            val theirEvent = givenAnEventInPreparation(theirOrganizer)
+            val itemId = givenAnItem(theirEvent, theirOrganizer)
+            val removeAMenuItem = menuItemLinkOf(theirEvent, itemId, "removeAMenuItem", theirOrganizer)
+
+            // When / Then
+            follow(removeAMenuItem, logInAsOrganizer()).andExpectNoSuchEvent(theirEvent)
+            showTheEvent(theirEvent, theirOrganizer).andExpect { jsonPath("$.menu[0].id") { value(itemId) } }
+        }
+    }
 }

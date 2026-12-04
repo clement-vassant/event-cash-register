@@ -42,16 +42,16 @@ Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans 
 ## Exemple : le premier étage d'une spec de use case
 
 ````markdown
-# Mes événements : chaque organisateur ne voit que les événements de son organisation
+# Mes événements : chaque organisateur ne voit que les événements de son association
 
-**Chaque événement appartient désormais à une organisation ; l'organisateur arrive sur « Mes événements », la liste des siens, et ne peut ni voir ni modifier ceux des autres.**
+**Chaque événement appartient désormais à une association ; l'organisateur arrive sur « Mes événements », la liste des siens, et ne peut ni voir ni modifier ceux des autres.**
 
 ## 🟦 À toi de décider (2)
 
 | # | Question | Je propose | Autre option |
 |---|---|---|---|
 | 1 | Où arrive l'organisateur après connexion ? | **« Mes événements »** | « Nouvel événement », comme aujourd'hui |
-| 2 | Nom du use case dans le code | **`ListMyEvents`**, comme le menu | `ListTheOrganizationEvents` |
+| 2 | Nom du use case dans le code | **`ListMyEvents`**, comme le menu | `ListTheAssociationEvents` |
 
 ## Ce que voit l'organisateur, au 04/12/2026
 
@@ -68,7 +68,7 @@ Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans 
 | Situation | Ce qui se passe |
 |---|---|
 | Aucun événement | « Aucun événement pour l'instant. » et « Préparer un événement » |
-| Événement d'une autre organisation | « Événement introuvable », rien ne change |
+| Événement d'une autre association | « Événement introuvable », rien ne change |
 
 ## ⚠ Ce qui casse
 
@@ -76,7 +76,7 @@ Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans 
 
 ## Hors périmètre
 
-Une seule organisation, créée au déploiement ; créer une organisation et son compte est le use case suivant.
+Une seule association, créée au déploiement ; créer une association et son compte est le use case suivant.
 
 <details><summary><b>Déjà tranché (4 points, rien à relire)</b></summary> … </details>
 <details><summary><b>Pour les agents : modèle, API et scénarios (11 exemples)</b></summary> … </details>

@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
@@ -21,8 +22,11 @@ data class ReviseAMenuItemRequest(
 class ReviseAMenuItem(
     private val events: EventRepository,
 ) {
-    operator fun invoke(request: ReviseAMenuItemRequest) {
-        val event = events.getInPreparation(EventId(request.eventId))
+    operator fun invoke(
+        association: AssociationId,
+        request: ReviseAMenuItemRequest,
+    ) {
+        val event = events.getInPreparation(EventId(request.eventId), association)
         val changed = event.reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
     }

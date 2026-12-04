@@ -1,7 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.massbath.eventcashregister.infrastructure.persistence.ASSOCIATION_ID
 import com.massbath.eventcashregister.infrastructure.persistence.AnotherOrganizerEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_PASSWORD
+import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_TOKEN_SECRET
 import com.massbath.eventcashregister.infrastructure.persistence.PostgresTest
 import com.massbath.eventcashregister.testing.TestClock
 import org.junit.jupiter.api.BeforeEach
@@ -9,6 +11,11 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.http.MediaType
+import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.JwsHeader
+import org.springframework.security.oauth2.jwt.JwtClaimsSet
+import org.springframework.security.oauth2.jwt.JwtEncoderParameters
+import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.post
@@ -16,6 +23,9 @@ import org.springframework.test.web.servlet.request
 import org.springframework.test.web.servlet.request.RequestPostProcessor
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.json.JsonMapper
+import java.time.Duration
+import java.util.UUID
+import javax.crypto.spec.SecretKeySpec
 
 data class Link(
     val href: String,
@@ -62,6 +72,32 @@ abstract class IntegrationTest : PostgresTest() {
                 .contentAsString
         return JsonMapper().readTree(response).get("token").asString()
     }
+
+    /** A session token signed as the server signs them, for whatever subject, scope or lifetime the test needs. */
+    protected fun sessionTokenFor(
+        subject: String = ASSOCIATION_ID,
+        secret: String = ORGANIZER_TOKEN_SECRET,
+        scope: String = "ORGANIZER",
+        lifetime: Duration? = Duration.ofHours(12),
+    ): String {
+        val encoder = NimbusJwtEncoder.withSecretKey(SecretKeySpec(secret.toByteArray(), "HmacSHA256")).build()
+        val now = clock.instant()
+        val claims =
+            JwtClaimsSet
+                .builder()
+                .subject(subject)
+                .issuedAt(now)
+                .claim("scope", scope)
+                .apply { lifetime?.let { expiresAt(now.plus(it)) } }
+                .build()
+        return encoder.encode(JwtEncoderParameters.from(JwsHeader.with(MacAlgorithm.HS256).build(), claims)).tokenValue
+    }
+
+    /**
+     * Returns the session token of the organizer of another association, new to this test, so that its events are its own.
+     * Nobody can log in to another association yet: the token is signed as the server would sign it.
+     */
+    protected fun logInAsAnotherAssociation(): String = sessionTokenFor(subject = UUID.randomUUID().toString())
 
     protected fun ResultActionsDsl.body(): JsonNode = JsonMapper().readTree(andReturn().response.contentAsString)
 

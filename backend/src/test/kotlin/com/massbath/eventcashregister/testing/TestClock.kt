@@ -13,6 +13,10 @@ class TestClock(
         now = START
     }
 
+    fun setTo(instant: Instant) {
+        now = instant
+    }
+
     fun advanceBy(duration: Duration) {
         now = now.plus(duration)
     }

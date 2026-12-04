@@ -12,6 +12,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import org.jmolecules.archunit.JMoleculesArchitectureRules
 import org.jmolecules.archunit.JMoleculesDddRules
+import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Repository
 
 private const val NULLABLE = "org.jetbrains.annotations.Nullable"
@@ -97,6 +98,16 @@ class ArchitectureTest {
             .notBeAnnotatedWith(NULLABLE)
             .because("a get that finds nothing throws a NotFoundException instead")
             .allowEmptyShould(true)
+
+    @ArchTest
+    val queryServicesReadViewsWithoutLoadingAggregates: ArchRule =
+        noClasses()
+            .that()
+            .haveSimpleNameEndingWith("QueryService")
+            .should()
+            .dependOnClassesThat()
+            .areAnnotatedWith(AggregateRoot::class.java)
+            .because("a list reads its views straight from storage: only a view that carries actions loads its aggregate")
 
     @ArchTest
     val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =

@@ -3,8 +3,9 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { organizerApi, type PreparedEvent } from '../api/organizerApi'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { followLink, type Link } from '../api/links'
+import { organizerApi, type PrepareAnEventBody, type PreparedEvent } from '../api/organizerApi'
 import { parseEurosToCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { Banner } from '../ui/Banner'
@@ -41,9 +42,13 @@ function refusalsOf(body: unknown): FieldErrors | null {
   return errors
 }
 
+export type NewEventPageState = { prepareAnEvent?: Link }
+
 export function NewEventPage() {
   useDocumentTitle('Nouvel événement')
   const navigate = useNavigate()
+  // Opened from "Mes événements", the form follows the list's link; opened from its address, it posts to the entry point.
+  const prepareAnEvent = (useLocation().state as NewEventPageState | null)?.prepareAnEvent
   const [values, setValues] = useState<Record<Field, string>>({
     name: '',
     date: '',
@@ -77,12 +82,16 @@ export function NewEventPage() {
     setErrors({})
     setPending(true)
     try {
-      const response = await organizerApi.prepareAnEvent({
+      const event: PrepareAnEventBody = {
         name: values.name,
         date: values.date,
         cashFloatCents,
         volunteerAccessCode: values.volunteerAccessCode,
-      })
+      }
+      const response =
+        prepareAnEvent !== undefined
+          ? await followLink(prepareAnEvent, event)
+          : await organizerApi.prepareAnEvent(event)
       if (response.status === 201) {
         navigate(`/admin/events/${(response.body as PreparedEvent).id}`)
         return

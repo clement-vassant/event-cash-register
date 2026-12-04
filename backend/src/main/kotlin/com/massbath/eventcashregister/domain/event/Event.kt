@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.domain.event
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
@@ -9,6 +10,9 @@ import org.jmolecules.ddd.annotation.Identity
 sealed interface Event {
     @get:Identity
     val id: EventId
+
+    // Set when the event is prepared and never changed: the association is the tenant that owns the event.
+    val association: AssociationId
     val menu: Menu
 
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
@@ -21,6 +25,7 @@ sealed interface Event {
 @ConsistentCopyVisibility
 data class EventInPreparation private constructor(
     @field:Identity override val id: EventId,
+    override val association: AssociationId,
     val name: EventName,
     val date: EventDate,
     val cashFloat: CashFloat,
@@ -60,6 +65,7 @@ data class EventInPreparation private constructor(
     companion object {
         // Every refusal is reported at once, so that the organizer can fix the whole form in one go.
         fun prepare(
+            association: AssociationId,
             name: String,
             date: EventDate,
             cashFloat: Money,
@@ -72,6 +78,7 @@ data class EventInPreparation private constructor(
             ) { validName, validCashFloat, validAccessCode ->
                 EventInPreparation(
                     EventId.generate(),
+                    association,
                     validName,
                     date,
                     validCashFloat,
@@ -84,6 +91,7 @@ data class EventInPreparation private constructor(
 
         fun hydrate(
             id: EventId,
+            association: AssociationId,
             name: EventName,
             date: EventDate,
             cashFloat: CashFloat,
@@ -91,6 +99,6 @@ data class EventInPreparation private constructor(
             menu: Menu,
             cupDeposit: CupDeposit,
             version: Long,
-        ): EventInPreparation = EventInPreparation(id, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+        ): EventInPreparation = EventInPreparation(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
     }
 }

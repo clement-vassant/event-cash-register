@@ -24,8 +24,8 @@ test.describe('OrganizerLogin', () => {
       await organizer.logsInToTheAdmin();
     });
 
-    await then(page, 'they reach the admin, on the new event form, and can log out', async () => {
-      await organizer.seesTheAdmin();
+    await then(page, 'they reach the admin, on « Mes événements », and can log out', async () => {
+      await organizer.seesMyEvents();
     });
   });
 
@@ -136,7 +136,7 @@ test.describe('OrganizerLogin', () => {
     });
 
     await then(page, 'they are back on the new event form', async () => {
-      await organizer.seesTheAdmin();
+      await organizer.isBackOnTheNewEventForm();
     });
   });
 

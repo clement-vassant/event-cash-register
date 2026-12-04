@@ -1,8 +1,10 @@
 package com.massbath.eventcashregister.testing
 
 import com.massbath.eventcashregister.application.preparation.EventStatus
+import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.CupDeposit
@@ -36,7 +38,7 @@ class SavedEventsAssert(
     }
 
     fun hasEventUnchanged(event: Event): SavedEventsAssert {
-        val saved = actual.findBy(event.id)
+        val saved = savedEvent(event.id)
         if (saved !=
             event
         ) {
@@ -46,15 +48,20 @@ class SavedEventsAssert(
     }
 
     fun hasEventInPreparation(id: EventId): EventInPreparationAssert {
-        val event = actual.findBy(id) ?: failWithActualExpectedAndMessage(null, id, "Expected a saved event with the id %s", id)
+        val event = savedEvent(id) ?: failWithActualExpectedAndMessage(null, id, "Expected a saved event with the id %s", id)
         if (event !is EventInPreparation) failWithMessage("Expected the event %s to be in preparation but it is %s", id, event)
         return EventInPreparationAssert(event as EventInPreparation)
     }
+
+    // Whatever its association: the test checks what was saved, not what an organizer may read.
+    private fun savedEvent(id: EventId): Event? = actual.all().find { it.id == id }
 }
 
 class EventInPreparationAssert(
     event: EventInPreparation,
 ) : AbstractAssert<EventInPreparationAssert, EventInPreparation>(event, EventInPreparationAssert::class.java) {
+    fun belongsTo(association: AssociationId): EventInPreparationAssert = check("association", actual.association, association)
+
     fun isNamed(name: String): EventInPreparationAssert = check("name", actual.name, EventName.hydrate(name))
 
     fun isOn(date: LocalDate): EventInPreparationAssert = check("date", actual.date, EventDate(date))
@@ -224,6 +231,92 @@ class MenuItemViewAssert(
                 actualValue,
                 expectedValue,
                 "Expected the shown menu item %s to be <%s> but was <%s>",
+                property,
+                expectedValue,
+                actualValue,
+            )
+        }
+        return this
+    }
+}
+
+fun assertThatMyEvents(events: List<EventSummaryView>): MyEventsAssert = MyEventsAssert(events)
+
+class MyEventsAssert(
+    events: List<EventSummaryView>,
+) : AbstractAssert<MyEventsAssert, List<EventSummaryView>>(events, MyEventsAssert::class.java) {
+    fun listsNoEvent(): MyEventsAssert {
+        if (actual.isNotEmpty()) failWithMessage("Expected no listed event but found %s", names())
+        return this
+    }
+
+    fun listsInOrder(vararg names: String): MyEventsAssert {
+        if (names() != names.toList()) {
+            failWithActualExpectedAndMessage(
+                names(),
+                names.toList(),
+                "Expected the events %s, in this order, but got %s",
+                names.toList(),
+                names(),
+            )
+        }
+        return this
+    }
+
+    fun listsIdsInOrder(ids: List<EventId>): MyEventsAssert {
+        val expected = ids.map { it.value }
+        if (actual.map { it.id } != expected) {
+            failWithActualExpectedAndMessage(
+                actual.map { it.id },
+                expected,
+                "Expected the events %s, in this order, but got %s",
+                expected,
+                actual,
+            )
+        }
+        return this
+    }
+
+    fun doesNotList(id: EventId): MyEventsAssert {
+        if (actual.any { it.id == id.value }) failWithMessage("Expected the event %s not to be listed, but it is in %s", id.value, actual)
+        return this
+    }
+
+    fun hasEvent(id: EventId): EventSummaryAssert {
+        val event =
+            actual.find { it.id == id.value }
+                ?: failWithActualExpectedAndMessage(
+                    names(),
+                    id.value,
+                    "Expected the event %s to be listed, but the list is %s",
+                    id.value,
+                    actual,
+                )
+        return EventSummaryAssert(event as EventSummaryView)
+    }
+
+    private fun names(): List<String> = actual.map { it.name }
+}
+
+class EventSummaryAssert(
+    event: EventSummaryView,
+) : AbstractAssert<EventSummaryAssert, EventSummaryView>(event, EventSummaryAssert::class.java) {
+    fun isNamed(name: String): EventSummaryAssert = check("name", actual.name, name)
+
+    fun isOn(date: LocalDate): EventSummaryAssert = check("date", actual.date, date)
+
+    fun isInPreparation(): EventSummaryAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
+
+    private fun <T> check(
+        property: String,
+        actualValue: T,
+        expectedValue: T,
+    ): EventSummaryAssert {
+        if (actualValue != expectedValue) {
+            failWithActualExpectedAndMessage(
+                actualValue,
+                expectedValue,
+                "Expected the listed event %s to be <%s> but was <%s>",
                 property,
                 expectedValue,
                 actualValue,

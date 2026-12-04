@@ -18,6 +18,8 @@ With [mise](https://mise.jdx.dev): `mise run up`, `mise run down`, `mise run res
 The organizer logs in with the password `organizer` (set `ORGANIZER_PASSWORD` to change it).
 The organizer session tokens are signed with `ORGANIZER_TOKEN_SECRET` (at least 32 bytes); Docker
 Compose sets a fake local value. Changing the secret logs every organizer out.
+The organizer acts for the association `ASSOCIATION_ID` (a UUID); Docker Compose and
+`mise run back:run` set a local one. Its events are out of reach if it ever changes.
 
 > **Local only.** The defaults of `docker-compose.yml` and `mise run back:run` (password `organizer`,
 > secret `local-only-fake-organizer-token-secret`) are public, since they are in this repository.
@@ -28,7 +30,9 @@ Ports can be changed with `FRONTEND_PORT`, `BACKEND_PORT` and `DATABASE_PORT`, f
 `FRONTEND_PORT=3001 docker compose up`.
 
 Flyway migrates the schema when the backend starts. Data survives restarts in the
-`database-data` volume; start from scratch with:
+`database-data` volume. Nothing is in production yet, so migrations do not carry existing data
+over: if the backend fails to migrate a local database (for example when events gained their
+mandatory association), start from scratch with:
 
 ```sh
 docker compose down -v
@@ -42,6 +46,7 @@ Run only the database in Docker, and the apps from your IDE or terminal:
 docker compose up -d database
 cd backend && ORGANIZER_PASSWORD=organizer \
   ORGANIZER_TOKEN_SECRET=local-only-fake-organizer-token-secret \
+  ASSOCIATION_ID=7f3c9a52-4e1b-4d8a-9b6e-2c5f0a1d3e74 \
   ./gradlew bootRun                  # uses localhost:5432 by default (or: mise run back:run)
 cd frontend && npm run dev           # http://localhost:5173, /api proxied to :8080 (API_PROXY_TARGET to change it)
 ```

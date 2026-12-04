@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.domain.event
 
+import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.money.Money
 import java.time.LocalDate
 import java.util.UUID
@@ -7,6 +9,7 @@ import java.util.UUID
 object EventFixtures {
     fun villageFairInPreparation(
         id: EventId = EventId(UUID.randomUUID()),
+        association: AssociationId = ourAssociation,
         name: String = "Village fair",
         date: LocalDate = LocalDate.of(2027, 6, 14),
         cashFloatCents: Long = 15_000,
@@ -17,6 +20,7 @@ object EventFixtures {
     ): EventInPreparation =
         EventInPreparation.hydrate(
             id = id,
+            association = association,
             name = EventName.hydrate(name),
             date = EventDate(date),
             cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents)),

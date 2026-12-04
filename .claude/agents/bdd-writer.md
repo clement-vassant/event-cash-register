@@ -25,7 +25,7 @@ D'après Matt Wynne (« Introducing Example Mapping »). Pars de la demande et r
 
 Puis cherche ce qui manque, avec les questions de Liz Keogh (« Conversational patterns in BDD », 2011 et 2026) :
 
-- **contexte** : y a-t-il un autre contexte qui, pour le même événement, donne un autre résultat ? (aucun article, le dernier, un événement déjà ouvert, une autre organisation…) ;
+- **contexte** : y a-t-il un autre contexte qui, pour le même événement, donne un autre résultat ? (aucun article, le dernier, un événement déjà ouvert, une autre association…) ;
 - **résultat** : dans ce contexte, pour cet événement, y a-t-il un autre résultat qui compte ? (ce que l'on voit, ce qui est enregistré, ce qui ne change pas) ;
 - **interaction** : à quel moment un humain doit-il confirmer un choix avant qu'il ne s'applique ? (retirer un article, clôturer la caisse).
 

@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
@@ -72,10 +73,18 @@ class JooqEventRepository(
         return written == 1
     }
 
-    override fun findBy(id: EventId): Event? =
+    override fun findBy(
+        id: EventId,
+        association: AssociationId,
+    ): Event? =
         dsl.transactionResult { configuration ->
             val tx = configuration.dsl()
-            val record = tx.selectFrom(EVENT).where(EVENT.ID.eq(id.value)).fetchOne() ?: return@transactionResult null
+            val record =
+                tx
+                    .selectFrom(EVENT)
+                    .where(EVENT.ID.eq(id.value))
+                    .and(EVENT.ASSOCIATION_ID.eq(association.value))
+                    .fetchOne() ?: return@transactionResult null
             val items =
                 tx
                     .selectFrom(MENU_ITEM)
@@ -90,6 +99,7 @@ class JooqEventRepository(
             is EventInPreparation ->
                 EventRecord().apply {
                     this.id = this@toRecord.id.value
+                    this.associationId = association.value
                     this.name = this@toRecord.name.value
                     this.date = this@toRecord.date.value
                     this.cashFloatCents = cashFloat.amount.cents
@@ -114,6 +124,7 @@ class JooqEventRepository(
 
     private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
         val id = EventId(id!!)
+        val association = AssociationId(associationId!!)
         val name = EventName.hydrate(name!!)
         val date = EventDate(date!!)
         val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
@@ -122,7 +133,8 @@ class JooqEventRepository(
         val version = version!!
         val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
         return when (status) {
-            IN_PREPARATION -> EventInPreparation.hydrate(id, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+            IN_PREPARATION ->
+                EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
             else -> error("Unknown event status $status for event $id")
         }
     }

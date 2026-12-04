@@ -64,6 +64,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - la connexion (`POST /api/organizer/session`) ;
   - la liste des événements de l'organisateur (`GET /api/events`, ajoutée avec « Mes événements ») ;
   - le chargement de la ressource d'un écran ouvert par son adresse (`/admin/events/:eventId` → `GET /api/events/{id}`), car après un rechargement ou un lien partagé l'écran n'a que l'identifiant de son adresse.
+  - la préparation d'un événement depuis le formulaire « Nouvel événement » ouvert par son adresse (`/admin/events/new` → `POST /api/events`) ; ouvert depuis « Mes événements », il suit le lien `prepareAnEvent` de la liste.
 - Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
 - Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
 - Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode.

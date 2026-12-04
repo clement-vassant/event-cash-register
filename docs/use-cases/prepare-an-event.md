@@ -102,7 +102,7 @@ Feature: Prepare an event
       Given the organizer follows the link of an event that does not exist
       When they show it
       Then it is refused as not found (`EventNotFound`)
-      And they read « Événement introuvable », with « Préparer un nouvel événement »
+      And they read « Événement introuvable », with « Retour à mes événements »
 
   Rule: The volunteer access code never shows in the logs
 

@@ -48,7 +48,7 @@ run = "./gradlew bootJar"
 description = "Lance l'API sur http://localhost:8080 (base : mise run db), mot de passe organisateur « organizer » par défaut"
 dir = "{{config_root}}/backend"
 # Valeurs locales factices, comme dans docker-compose.yml ; l'API refuse de démarrer sans elles.
-run = "ORGANIZER_PASSWORD=${ORGANIZER_PASSWORD:-organizer} ORGANIZER_TOKEN_SECRET=${ORGANIZER_TOKEN_SECRET:-local-only-fake-organizer-token-secret} ./gradlew bootRun"
+run = "ORGANIZER_PASSWORD=${ORGANIZER_PASSWORD:-organizer} ORGANIZER_TOKEN_SECRET=${ORGANIZER_TOKEN_SECRET:-local-only-fake-organizer-token-secret} ASSOCIATION_ID=${ASSOCIATION_ID:-7f3c9a52-4e1b-4d8a-9b6e-2c5f0a1d3e74} ./gradlew bootRun"
 
 # --- Front (React, Vite) --------------------------------------------------
 

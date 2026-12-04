@@ -68,9 +68,10 @@ export type EventPreparationErrorCode =
   | 'NEGATIVE_CASH_FLOAT'
   | 'INVALID_VOLUNTEER_ACCESS_CODE'
 
-export function eventPrepared(id: string) {
+// The entry point by default; the list's prepareAnEvent link when the form was opened from "Mes événements".
+export function eventPrepared(id: string, at: string = '/api/events') {
   return http.post(
-    '/api/events',
+    at,
     withSessionToken(() =>
       HttpResponse.json(
         { id, _links: { self: { href: eventSelfHref(id), method: 'GET' } } },
@@ -448,3 +449,60 @@ export function cupDepositWriteNetworkError() {
 export function cupDepositWritePending() {
   return http.put(ANY_SET_THE_CUP_DEPOSIT, () => delay('infinite'))
 }
+
+// "Mes événements": the summary of each event, as ListMyEvents answers it, in the order the API sorted it.
+export type EventSummary = Pick<EventView, 'id' | 'name' | 'date' | 'status'>
+
+export const summaryOf = ({ id, name, date, status }: EventView): EventSummary => ({ id, name, date, status })
+
+export const MY_EVENTS_RESOURCE = '/api/events'
+
+// The back's link to prepare an event, which the list offers to the organizer.
+export const PREPARE_AN_EVENT_HREF = '/api/v9/fake/event-preparations'
+
+export type EventListOptions = { offersToPrepareAnEvent?: boolean }
+
+function eventList(events: EventSummary[], { offersToPrepareAnEvent = true }: EventListOptions) {
+  return {
+    events: events.map((event) => ({
+      ...event,
+      _links: { self: { href: eventSelfHref(event.id), method: 'GET' } },
+    })),
+    _links: {
+      self: { href: MY_EVENTS_RESOURCE, method: 'GET' },
+      ...(offersToPrepareAnEvent ? { prepareAnEvent: { href: PREPARE_AN_EVENT_HREF, method: 'POST' } } : {}),
+    },
+  }
+}
+
+export function eventsListed(events: EventSummary[], options: EventListOptions = {}) {
+  return http.get(
+    MY_EVENTS_RESOURCE,
+    withSessionToken(() => HttpResponse.json(eventList(events, options))),
+  )
+}
+
+export function eventsListFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.get(
+    MY_EVENTS_RESOURCE,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function eventsListUnauthorizedOnce() {
+  return http.get(MY_EVENTS_RESOURCE, () => sessionRequired(MY_EVENTS_RESOURCE), { once: true })
+}
+
+export function eventsListPending() {
+  return http.get(MY_EVENTS_RESOURCE, () => delay('infinite'))
+}
+
+const summary = (id: string, name: string, date: string): EventSummary => ({ id, name, date, status: 'IN_PREPARATION' })
+
+// Listed in an order the front could not compute itself, neither by date nor by name: it must keep the API's.
+export const christmasMarket = summary('1a2b3c4d-0001-4a5b-8c9d-0e1f2a3b4c5d', 'Christmas market', '2026-12-04')
+export const fleaMarket = summary('1a2b3c4d-0002-4a5b-8c9d-0e1f2a3b4c5d', 'Flea market', '2027-02-02')
+export const bingoNight = summary('1a2b3c4d-0003-4a5b-8c9d-0e1f2a3b4c5d', 'Bingo night', '2027-02-02')
+export const villageFairSummary = summaryOf(villageFair)
+export const summerFete = summary('1a2b3c4d-0005-4a5b-8c9d-0e1f2a3b4c5d', 'Summer fete', '2026-06-20')

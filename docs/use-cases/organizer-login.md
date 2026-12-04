@@ -1,16 +1,16 @@
 # Organizer login
 
-Not a use case class of its own: the organizer session guards every organizer screen and write. The organizer logs in with the single password `ORGANIZER_PASSWORD` and holds a session token (a JWT with the `ORGANIZER` scope, valid 12 hours). What happens without a valid session is in [Common behaviours](common-behaviours.md).
+Not a use case class of its own: the organizer session guards every organizer screen and write. The organizer logs in with the single password `ORGANIZER_PASSWORD` and holds a session token (a JWT with the `ORGANIZER` scope whose subject is their `AssociationId`, valid 12 hours). What happens without a valid session is in [Common behaviours](common-behaviours.md).
 
 ```gherkin
 Feature: Log in as the organizer
 
   Rule: The organizer password opens the admin for 12 hours
 
-    Example: The right password opens « Nouvel événement »
+    Example: The right password opens « Mes événements »
       Given the organizer is on the login page
       When they log in with the organizer password
-      Then they are on « Nouvel événement », with « Se déconnecter »
+      Then they are on « Mes événements », with « Se déconnecter »
       And their session lasts 12 hours
 
   Rule: A wrong password is refused
