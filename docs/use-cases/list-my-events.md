@@ -18,7 +18,7 @@ Feature: List my events
 
     Background:
       Given « Comité des fêtes » has « Marché de Noël »
-      And « Amicale laïque » has « Loto »
+      And « Amicale laïque » has « Loto », with « Limonade 25 cl » on its menu
       And the organizer is logged in for « Comité des fêtes »
 
     Example: Events of another organization are not listed
@@ -49,9 +49,9 @@ Feature: List my events
 
     Example: An event taking place today is still upcoming
       Given the organization has « Marché de Noël » on 04/12/2026
-      And « Kermesse » on 20/06/2026
+      And « Brocante » on 02/02/2027
       When the organizer lists their events
-      Then they get « Marché de Noël », then « Kermesse »
+      Then they get « Marché de Noël », then « Brocante »
 
     Example: Upcoming events come before past events
       Given the organization has « Fête de l'école » on 14/06/2027
@@ -67,20 +67,11 @@ Feature: List my events
       When the organizer lists their events
       Then they get « Brocante », then « Loto »
 
-    Example: An organization without events gets an empty list
-      Given the organization has no event
-      When the organizer lists their events
-      Then they get no event
+  Rule: Each event shows its name, date and status, and leads to its page
 
-  Rule: « Mes événements » is where the organizer starts
-
-    Example: The organizer lands on « Mes événements » after logging in
-      When the organizer logs in
-      Then they are on « Mes événements »
-
-    Example: Each event shows its name, date and status
+    Example: An event in preparation
       Given the organization has « Fête de l'école » on 14/06/2027, in preparation
-      When the organizer opens « Mes événements »
+      When the organizer lists their events
       Then they read « Fête de l'école », « lundi 14 juin 2027 » and « En préparation »
 
     Example: Choosing an event opens its page
@@ -93,11 +84,12 @@ Feature: List my events
       When they choose « Retour à mes événements »
       Then they are on « Mes événements »
 
+  Rule: An organization without events is told so
+
     Example: No event yet
       Given the organization has no event
-      When the organizer opens « Mes événements »
+      When the organizer lists their events
       Then they read « Aucun événement pour l'instant. »
-      And they are offered « Préparer un événement »
 
   Rule: The organizer prepares an event from « Mes événements » only when the list offers it
 
@@ -106,15 +98,21 @@ Feature: List my events
       When the organizer chooses « Nouvel événement » in « Mes événements »
       Then they are on « Nouvel événement »
 
+    Example: With no event yet, the list offers « Préparer un événement »
+      Given the organization has no event
+      And the list of events offers `prepareAnEvent`
+      When the organizer lists their events
+      Then they are offered « Préparer un événement »
+
     Example: The list does not offer to prepare an event
       Given the list of events does not offer `prepareAnEvent`
-      When the organizer opens « Mes événements »
+      When the organizer lists their events
       Then they are offered neither « Nouvel événement » nor « Préparer un événement »
 
   Rule: When the server cannot be reached, the organizer can try again
 
     Example: The events are listed once the server answers again
-      Given the server could not be reached when the organizer opened « Mes événements »
+      Given the server could not be reached when the organizer listed their events
       And the organization has « Marché de Noël »
       When the organizer tries again
       Then they read « Marché de Noël »
@@ -123,6 +121,6 @@ Feature: List my events
 
     Example: An older session
       Given the organizer logged in before events belonged to an organization
-      When they open « Mes événements »
-      Then they are asked to log in again
+      When they list their events
+      Then they read « Votre session a expiré, reconnectez-vous » on the login page
 ```
