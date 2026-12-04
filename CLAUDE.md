@@ -5,15 +5,15 @@ Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, jMolecules
 
 Ce que couvre la version en cours et les règles métier transverses : [docs/product-scope.md](docs/product-scope.md). Ce fichier et les agents ne parlent que de la façon de travailler ; les décisions produit vivent dans `docs/`.
 
-Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit. Exception : `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans lien vers les tests), est en anglais, dans le langage ubiquitaire du code ; seuls les libellés d'écran y restent en français, entre guillemets (« Nouvel événement »).
+Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit. Exception : `docs/use-cases/`, la spec vivante de chaque use case (règles métier et comportements attendus, sans lien vers les tests), est en anglais, dans le langage ubiquitaire du code ; seuls les libellés d'écran y restent en français, entre guillemets (« Nouvel événement »).
 
 ## Règles de travail
 
 - **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande, un seul sujet par PR (une remarque sur un autre sujet devient une demande à part) ; seul un humain merge, une fois la CI verte.
 - **Amélioration continue** : toute remarque d'un humain qui vaut règle durable (revue de PR, échange sur un sujet) est reportée, dans la PR du sujet en cours, pour qu'il n'ait pas à la redire. Elle va là où elle servira, sans mélanger produit et méthode :
-  - une décision produit (use case, règle métier, périmètre d'une version) va dans `docs/` : `docs/use-cases.md`, `docs/product-scope.md`, `docs/glossary.md` ;
+  - une décision produit (use case, règle métier, périmètre d'une version) va dans `docs/` : `docs/use-cases/`, `docs/product-scope.md`, `docs/glossary.md` ;
   - une règle de méthode ou de code va dans ce fichier si elle est commune, dans l'agent concerné (`.claude/agents/`) ou un skill si elle est propre à son métier. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
-- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier et comportements attendus Given / When / Then, dans `docs/use-cases.md`, sans nom de test) est validée.
+- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier illustrées par des exemples, en Gherkin `Feature` → `Rule` → `Example`, dans `docs/use-cases/`, sans nom de test) est validée. Les scénarios sont déclaratifs, en langage métier, et chaque exemple n'illustre qu'une règle : les règles de formulation vivent dans l'agent `bdd-writer`.
 - **Pas de changement sans test**, écrit avant le code (outside-in). **TDD minimal** : pas plus de code de production que ce que demandent les tests du use case en cours ; ni classe, ni champ d'API, ni type front, ni action « pour plus tard ».
 - **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
 - **Quand l'environnement bloque une vérification** (réseau qui refuse les téléchargements, pas de Docker pour Testcontainers, comme dans le conteneur cloud) : pas plus de deux essais. Vérifier ce qui peut l'être (compilation hors ligne, tests qui ne demandent ni réseau ni Docker), dire ce qui n'a pas tourné et pourquoi, puis pousser sur la branche de la PR et s'appuyer sur la CI GitHub. Un sous-agent rend la main au lieu de relancer en boucle.
@@ -41,12 +41,12 @@ Tests orientés comportement, centrés sur les use cases : surtout des tests de 
 
 ## Déroulé d'un use case
 
-1. Spec du use case → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, l'humain qui porte le sujet tranche.
+1. Spec du use case → **`bdd-writer`** découvre les règles et les exemples (Example Mapping), rend les questions ouvertes à l'humain, puis formule les scénarios en Gherkin → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, l'humain qui porte le sujet tranche.
 2. Si le use case touche l'interface → **`designer`** : questions, maquettes, choix de l'humain, plan.
 3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
 4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
 5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.
-6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases.md`) ; **`code-reviewer`** relit le diff, doc comprise, avant de demander le feu vert.
+6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases/`) ; **`code-reviewer`** relit le diff, doc comprise, avant de demander le feu vert.
 
 ## Agents spécialisés (`.claude/agents/`)
 
@@ -54,6 +54,7 @@ Les utiliser plutôt que tout faire dans la conversation principale :
 
 | Agent | Quand |
 |---|---|
+| `bdd-writer` | au début de chaque use case, avant `ddd-modeler`, quand une remarque change un comportement attendu, et pour relire des scénarios : Example Mapping, questions ouvertes, scénarios Gherkin déclaratifs (`Feature` → `Rule` → `Example`), sans modifier de fichier |
 | `ddd-modeler` | à chaque use case, dès que sa spec est rédigée et avant de la proposer, ou quand une remarque touche le modèle : revue DDD tactique (skills NTCoding), sans modifier de fichier |
 | `designer` | dès qu'un use case touche l'interface, avant tout code : questions UI et UX une à la fois, 3 ou 4 maquettes dans un canevas Design, puis le plan |
 | `backend-test-writer` | au début de chaque use case, avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'intégration, de repository |

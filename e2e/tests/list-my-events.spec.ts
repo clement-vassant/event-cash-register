@@ -4,7 +4,7 @@ import { isoDateInDays, uniqueName } from '../support/data';
 import { and, given, test, then, when } from '../support/evidence';
 
 /**
- * List my events: the expected behaviours of docs/use-cases.md (List my events) that a user sees.
+ * List my events: the examples of docs/use-cases/list-my-events.md that a user sees.
  * The full order (same date, by name, then by id), the isolation between organizations and the refusals are
  * proven by ListMyEventsTest and the integration tests; the empty list and the unreachable server by
  * MyEventsPage.test.tsx. The e2e database is shared and never reset: these journeys only check their own

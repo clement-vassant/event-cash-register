@@ -4,7 +4,7 @@ import { uniqueName } from '../support/data';
 import { and, given, test, then, when } from '../support/evidence';
 
 /**
- * UC1, prepare an event: the expected behaviours of docs/use-cases.md (UC1) that a user sees.
+ * UC1, prepare an event: the examples of docs/use-cases/prepare-an-event.md that a user sees.
  * Every rule permutation (name length, code format, zero cash float...) is proven by PrepareAnEventTest:
  * here, one journey per behaviour, through the real stack.
  */
