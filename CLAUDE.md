@@ -3,14 +3,16 @@
 App web responsive pour les bénévoles d'une buvette d'événement : encaissement en espèces ou par CB (SumUp, montant saisi à la main), consigne gobelets, puis total de caisse et détail des ventes en fin d'événement.
 Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, jMolecules, ArchUnit) et `frontend/` (React, TypeScript, Vite, Vitest). Outils et tâches dans `mise.toml`.
 
-Cadrage V1 : une caisse par événement, pas de mode hors ligne, organisateur connecté par un mot de passe unique. L'association sera le tenant de l'application : quand le modèle l'introduira, chaque événement appartiendra à une association, qui n'accédera jamais aux données d'une autre. Rien n'est en production : un changement cassant du modèle ou de la base est permis, sans reprise des données existantes.
+Ce que couvre la version en cours et les règles métier transverses : [docs/product-scope.md](docs/product-scope.md). Ce fichier et les agents ne parlent que de la façon de travailler ; les décisions produit vivent dans `docs/`.
 
 Échanges, docs et textes visibles en français. **Code 100 % en anglais** : classes, variables, noms et scénarios de tests, données de test, messages de commit. Exception : `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans lien vers les tests), est en anglais, dans le langage ubiquitaire du code ; seuls les libellés d'écran y restent en français, entre guillemets (« Nouvel événement »).
 
 ## Règles de travail
 
-- **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande, un seul sujet par PR (une remarque sur un autre sujet devient une demande à part) ; c'est Clément qui merge, une fois la CI verte.
-- **Amélioration continue** : toute remarque de Clément qui vaut règle durable (revue de PR, échange sur un sujet) est reportée, dans la PR du sujet en cours, là où elle servira : ce fichier pour une règle commune, l'agent concerné (`.claude/agents/`) ou un skill pour une règle de son métier, pour que Clément n'ait pas à la redire. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
+- **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande, un seul sujet par PR (une remarque sur un autre sujet devient une demande à part) ; seul un humain merge, une fois la CI verte.
+- **Amélioration continue** : toute remarque d'un humain qui vaut règle durable (revue de PR, échange sur un sujet) est reportée, dans la PR du sujet en cours, pour qu'il n'ait pas à la redire. Elle va là où elle servira, sans mélanger produit et méthode :
+  - une décision produit (use case, règle métier, périmètre d'une version) va dans `docs/` : `docs/use-cases.md`, `docs/product-scope.md`, `docs/glossary.md` ;
+  - une règle de méthode ou de code va dans ce fichier si elle est commune, dans l'agent concerné (`.claude/agents/`) ou un skill si elle est propre à son métier. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
 - **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier et comportements attendus Given / When / Then, dans `docs/use-cases.md`, sans nom de test) est validée.
 - **Pas de changement sans test**, écrit avant le code (outside-in). **TDD minimal** : pas plus de code de production que ce que demandent les tests du use case en cours ; ni classe, ni champ d'API, ni type front, ni action « pour plus tard ».
 - **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
@@ -39,8 +41,8 @@ Tests orientés comportement, centrés sur les use cases : surtout des tests de 
 
 ## Déroulé d'un use case
 
-1. Spec du use case → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, Clément tranche.
-2. Si le use case touche l'interface → **`designer`** : questions, maquettes, choix de Clément, plan.
+1. Spec du use case → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, l'humain qui porte le sujet tranche.
+2. Si le use case touche l'interface → **`designer`** : questions, maquettes, choix de l'humain, plan.
 3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
 4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
 5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.

@@ -41,7 +41,7 @@ Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:b
 
 ## Règles
 
-- Une branche et une pull request par demande, jamais de push sur `main` ; Clément merge une fois la CI verte.
+- Une branche et une pull request par demande, jamais de push sur `main` ; seul un humain merge, une fois la CI verte.
 - Commits et titres de PR en anglais, au format Conventional Commits ; description selon `.github/pull_request_template.md`.
 - Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français, sauf `docs/use-cases.md`, la spec vivante de chaque use case (règles métier et comportements attendus, sans nom de test), écrite en anglais dans le langage ubiquitaire du code (les libellés d'écran y restent en français, entre guillemets).
 - Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
@@ -49,4 +49,4 @@ Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:b
 
 ## Agents Claude
 
-Les agents de `.claude/agents/` accompagnent chaque use case : `ddd-modeler` (revue du modèle), `designer` (maquettes avant le code), `backend-test-writer` et `frontend-test-writer` (tests avant le code), `qa` (e2e et non-régression), `doc-writer` (doc dans chaque PR), `code-reviewer` (relecture du diff). Le déroulé est décrit dans `CLAUDE.md`. Une remarque de revue qui vaut règle durable est reportée dans `CLAUDE.md`, dans l'agent concerné ou dans un skill, dans la PR du sujet, pour ne pas avoir à la redire.
+Les agents de `.claude/agents/` accompagnent chaque use case : `ddd-modeler` (revue du modèle), `designer` (maquettes avant le code), `backend-test-writer` et `frontend-test-writer` (tests avant le code), `qa` (e2e et non-régression), `doc-writer` (doc dans chaque PR), `code-reviewer` (relecture du diff). Le déroulé est décrit dans `CLAUDE.md`. Une remarque qui vaut règle durable est reportée dans la PR du sujet, pour ne pas avoir à la redire : une décision produit dans `docs/` (`use-cases.md`, `product-scope.md`, `glossary.md`), une règle de méthode ou de code dans `CLAUDE.md`, l'agent concerné ou un skill.

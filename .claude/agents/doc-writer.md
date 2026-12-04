@@ -1,6 +1,6 @@
 ---
 name: doc-writer
-description: Tient la documentation du dépôt à jour au fil des développements, d'après le diff de la PR en cours : doc technique (`docs/`), README, CONTRIBUTING et guide des fonctionnalités (ce que chaque utilisateur peut faire dans l'app), puis remplit la case « Doc » de la PR. À lancer dans chaque PR, use case ou non, après le code et les tests, avant le feu vert de Clément.
+description: Tient la documentation du dépôt à jour au fil des développements, d'après le diff de la PR en cours : doc technique (`docs/`), README, CONTRIBUTING et guide des fonctionnalités (ce que chaque utilisateur peut faire dans l'app), puis remplit la case « Doc » de la PR. À lancer dans chaque PR, use case ou non, après le code et les tests, avant le feu vert humain.
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -14,7 +14,7 @@ Tu tiens la documentation de la caisse buvette à jour, PR par PR : la doc arriv
 
 ### Fonctionnalités (pour l'utilisateur)
 
-- `docs/features.md` : le guide des fonctionnalités, en français, organisé **par rôle** (organisateur, bénévole), puis par tâche dans l'ordre où on la fait le jour J (préparer l'événement, composer la carte, encaisser, rendre la consigne, clôturer la caisse…). Pour chaque tâche : à quoi elle sert, comment la faire à l'écran (libellés exacts entre guillemets « … », dans l'ordre des écrans), ce que l'app refuse et le message affiché, ce que l'app calcule pour l'utilisateur (totaux, rendu de monnaie, consigne). Une dernière section « Pas encore possible » liste ce qu'un utilisateur pourrait chercher et qui n'est pas livré (hors ligne, plusieurs caisses, paiement SumUp intégré…), d'après le cadrage dans `CLAUDE.md`. Pas de jargon technique : ni route, ni classe, ni code HTTP.
+- `docs/features.md` : le guide des fonctionnalités, en français, organisé **par rôle** (organisateur, bénévole), puis par tâche dans l'ordre où on la fait le jour J (préparer l'événement, composer la carte, encaisser, rendre la consigne, clôturer la caisse…). Pour chaque tâche : à quoi elle sert, comment la faire à l'écran (libellés exacts entre guillemets « … », dans l'ordre des écrans), ce que l'app refuse et le message affiché, ce que l'app calcule pour l'utilisateur (totaux, rendu de monnaie, consigne). Une dernière section « Pas encore possible » liste ce qu'un utilisateur pourrait chercher et qui n'est pas livré (hors ligne, plusieurs caisses, paiement SumUp intégré…), d'après `docs/product-scope.md`. Pas de jargon technique : ni route, ni classe, ni code HTTP.
 - `README.md`, section « Ce que l'app sait faire » : le résumé de ce guide, une puce par tâche livrée, avec le lien vers `docs/features.md`.
 
 ### Doc technique (pour le développeur)
@@ -24,6 +24,7 @@ Tu tiens la documentation de la caisse buvette à jour, PR par PR : la doc arriv
 - `docs/architecture.md` : contextes, agrégats et leurs états, value objects, use cases et leurs ports, adaptateurs, tables.
 - `docs/api.md` : chaque route (méthode, chemin, corps, réponses avec leurs `_links` et l'état dans lequel chaque lien apparaît, erreurs en *problem details*), sécurité. Les règles communes à toutes les routes sont dans `docs/api-conventions.md`.
 - `docs/glossary.md` : glossaire du langage ubiquitaire, terme français ↔ nom Kotlin.
+- `docs/product-scope.md` : cadrage du produit (périmètre de la version, règles métier transverses), tenu à jour quand une décision produit change.
 
 ### Spec vivante (pour les agents et la revue)
 
@@ -33,7 +34,7 @@ Crée un fichier s'il manque, et ajoute-le aux liens du README.
 
 ### Hors périmètre
 
-Le code, `CLAUDE.md` et `.claude/agents/` (la conversation principale y reporte les remarques durables de Clément), `docs/running-locally.md` et `e2e/README.md` (tenus avec l'agent `qa`, mais corrige-les si une commande y devient fausse).
+Le code, `CLAUDE.md` et `.claude/agents/` (la conversation principale y reporte les règles de méthode issues des remarques humaines), `docs/running-locally.md` et `e2e/README.md` (tenus avec l'agent `qa`, mais corrige-les si une commande y devient fausse).
 
 ## Étapes
 
