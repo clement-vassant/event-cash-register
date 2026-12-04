@@ -16,9 +16,11 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé (zéro possible, par exemple pour un client qui a déjà son gobelet).
 - Le retour des gobelets est un use case de la V1, sans agrégat dédié.
 
-## Associations
+## Organisations
 
-L'association sera le tenant de l'application : quand le modèle l'introduira, chaque événement appartiendra à une association, qui n'accédera jamais aux données d'une autre.
+L'organisation (une association, par exemple) est le tenant de l'application : chaque événement appartient à une organisation, et par lui sa carte, ses ventes et son bilan ; une organisation n'accède jamais aux données d'une autre. L'organisateur agit pour l'organisation dont il a ouvert le compte.
+
+En V1 pour l'instant, une seule organisation, fixée au déploiement (`ORGANIZATION_ID`). Ajouter une organisation, son compte et sa connexion fera l'objet d'un use case à part. Changer `ORGANIZATION_ID` après coup rendrait inaccessibles tous les événements existants.
 
 ## Phase du projet
 

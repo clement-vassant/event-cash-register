@@ -131,3 +131,35 @@ An item sold out during service comes with opening the stand (UC4).
 - Given another organizer saved a change of the same event meanwhile, when the organizer sets the cup deposit, then the change is refused (`EventChangedMeanwhile`): the screen shows « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » and reloads the event.
 - Given the server cannot be reached, when the organizer sets the cup deposit, then the screen shows « Impossible de joindre le serveur. Réessayez. » and keeps what was typed.
 - Given no valid organizer session, when someone sets the cup deposit, then the API answers 401 and the front sends them to the login page.
+
+## List my events (`ListMyEvents`)
+
+**What it does.** Every `Event` belongs to an organization (`OrganizationId`), the tenant of the app: an association, for instance. The organizer acts for the organization whose account they are logged in to, and only ever sees or changes that organization's events. « Mes événements » lists them, read through `ListMyEvents` (`EventSummaryView`: name, date, status), upcoming events first; each event links to its page (`self`), and the list carries the link `prepareAnEvent`, which the screen shows as « Nouvel événement ». After logging in, the organizer lands on « Mes événements ». For now there is one organization, set when the app is deployed (`ORGANIZATION_ID`); adding organizations and their accounts is a use case of its own.
+
+**Who.** The organizer, with a valid organizer session token whose subject is their `OrganizationId`. Without one, the API answers 401 and the front sends the organizer to the login page, then back to « Mes événements ».
+
+**Business rules.**
+
+| Rule | Refusal (error type) |
+|---|---|
+| An event belongs for good to the organization it was prepared for | — |
+| The organizer sees, shows and changes only their organization's events; another organization's event is refused as if it did not exist, in every use case (`ShowAnEvent`, `AddAMenuItem`, `ReviseAMenuItem`, `RemoveAMenuItem`, `SetTheCupDeposit`) | `EventNotFound` |
+| « Mes événements » shows upcoming events first (today included), from the nearest to the furthest, then past events, from the most recent to the oldest; on the same date, by name, then by `EventId`. Past events are not set apart on screen yet | — |
+| A session token whose subject is not an `OrganizationId` (an older token included) is refused | 401 |
+
+**Expected behaviours.**
+
+- Given the organizer is logged in, when they prepare an event, then the event belongs to their organization.
+- Given today is 04/12/2026 and the organization has « Fête de l'école » (14/06/2027), « Loto » and « Brocante » (both 02/02/2027), « Marché de Noël » (04/12/2026), « Vide-grenier » (01/09/2026) and « Kermesse » (20/06/2026), when the organizer lists their events, then they get « Marché de Noël », « Brocante », « Loto », « Fête de l'école », « Vide-grenier », then « Kermesse », each with its date and status.
+- Given another organization has events, when the organizer lists their events, then none of them is listed.
+- Given the organization has no event, when the organizer lists their events, then the list is empty.
+- Given an event of another organization, when the organizer shows it, then it is refused (`EventNotFound`) and the page shows « Événement introuvable ».
+- Given an event of another organization, when the organizer adds a menu item to it or sets its cup deposit, then it is refused (`EventNotFound`) and the event is unchanged.
+- Given a session token whose subject is not an `OrganizationId`, when it reaches the API, then the API answers 401.
+- Given the organizer is logged in, when they open « Mes événements », then they see each event with its name, its date (« lundi 14 juin 2027 ») and its status (« En préparation »), and clicking an event opens its event page.
+- Given the list carries the link `prepareAnEvent`, when the organizer opens « Mes événements », then « Nouvel événement » leads to the event form; without that link, the button is not shown.
+- Given the organization has no event yet, when the organizer opens « Mes événements », then the page says « Aucun événement pour l'instant. » with « Préparer un événement ».
+- Given the server cannot be reached, when the organizer opens « Mes événements », then the page says so and offers « Réessayer ».
+- Given the organizer is on an event page, when they click « Retour à mes événements », then they are back on the list.
+- Given the organizer logs in, when they reach the admin, then they land on « Mes événements ».
+- Given a visitor who is not logged in, when they open « Mes événements », then they are sent to the login page.
