@@ -9,6 +9,7 @@ import {
   eventPreparationUnreadable,
   eventsListed,
   organizerSession,
+  PREPARE_AN_EVENT_HREF,
   villageFair,
   villageFairSummary,
   type EventPreparationErrorCode,
@@ -43,6 +44,23 @@ describe('New event page', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Mes événements' })).toBeInTheDocument()
     expect(currentPath()).toBe('/admin/events')
+  })
+
+  it('prepares the event through the prepareAnEvent link of "Mes événements" when opened from there', async () => {
+    server.use(
+      eventsListed([villageFairSummary]),
+      eventPrepared(villageFair.id, PREPARE_AN_EVENT_HREF),
+      ...eventFound(villageFair),
+    )
+    const { user } = renderAppAt('/admin/events')
+    await user.click(await screen.findByRole('link', { name: 'Nouvel événement' }))
+    await screen.findByRole('heading', { level: 1, name: 'Nouvel événement' })
+
+    await prepareEvent(user)
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
+    expect(requestsTo('POST', PREPARE_AN_EVENT_HREF)).toHaveLength(1)
+    expect(requestsTo('POST', '/api/events')).toHaveLength(0)
   })
 
   it('names the browser tab "Nouvel événement – Caisse buvette"', async () => {

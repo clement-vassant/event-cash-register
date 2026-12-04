@@ -57,11 +57,10 @@ export type MyEvents = {
 }
 
 export const organizerApi = {
-  // The organizer's way in: every other resource is reached from the links of this list.
   listMyEvents: () => request('GET', '/api/events'),
   // A wrong password also answers 401: the login page shows it, it is no expired session.
   logIn: (password: string) => request('POST', '/api/organizer/session', { password }, { authenticated: false }),
-  // The new-event form can be opened from its own address, without the list that offers prepareAnEvent: it is an entry point.
+  // Only for the new-event form opened from its own address: from "Mes événements", it follows prepareAnEvent.
   prepareAnEvent: (event: PrepareAnEventBody) => request('POST', '/api/events', event),
   // An event page opened from its address only knows the id in it.
   showAnEvent: (id: string) => request('GET', `/api/events/${encodeURIComponent(id)}`),

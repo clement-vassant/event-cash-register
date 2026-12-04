@@ -68,9 +68,10 @@ export type EventPreparationErrorCode =
   | 'NEGATIVE_CASH_FLOAT'
   | 'INVALID_VOLUNTEER_ACCESS_CODE'
 
-export function eventPrepared(id: string) {
+// The entry point by default; the list's prepareAnEvent link when the form was opened from "Mes événements".
+export function eventPrepared(id: string, at: string = '/api/events') {
   return http.post(
-    '/api/events',
+    at,
     withSessionToken(() =>
       HttpResponse.json(
         { id, _links: { self: { href: eventSelfHref(id), method: 'GET' } } },
@@ -457,7 +458,7 @@ export const summaryOf = ({ id, name, date, status }: EventView): EventSummary =
 export const MY_EVENTS_RESOURCE = '/api/events'
 
 // The back's link to prepare an event, which the list offers to the organizer.
-export const PREPARE_AN_EVENT_HREF = '/api/events'
+export const PREPARE_AN_EVENT_HREF = '/api/v9/fake/event-preparations'
 
 export type EventListOptions = { offersToPrepareAnEvent?: boolean }
 

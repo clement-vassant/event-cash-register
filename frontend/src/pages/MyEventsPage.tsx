@@ -10,12 +10,14 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
+import type { Link } from '../api/links'
 import { organizerApi, type EventSummaryView, type MyEvents } from '../api/organizerApi'
 import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { Banner } from '../ui/Banner'
 import type { EventPageState } from './EventPage'
+import type { NewEventPageState } from './NewEventPage'
 
 type Loaded = { kind: 'loading' } | { kind: 'listed'; myEvents: MyEvents } | { kind: 'failed' }
 
@@ -49,7 +51,7 @@ export function MyEventsPage() {
     setAttempt((count) => count + 1)
   }, [])
 
-  const canPrepare = loaded.kind === 'listed' && loaded.myEvents._links.prepareAnEvent !== undefined
+  const prepareAnEvent = loaded.kind === 'listed' ? loaded.myEvents._links.prepareAnEvent : undefined
   const events = loaded.kind === 'listed' ? loaded.myEvents.events : []
 
   return (
@@ -64,11 +66,7 @@ export function MyEventsPage() {
         }}
       >
         <Typography variant="h1">Mes événements</Typography>
-        {canPrepare && events.length > 0 && (
-          <Button component={RouterLink} to={NEW_EVENT_PATH} variant="contained" startIcon={<AddIcon />}>
-            Nouvel événement
-          </Button>
-        )}
+        {events.length > 0 && <PrepareAnEventButton link={prepareAnEvent}>Nouvel événement</PrepareAnEventButton>}
       </Stack>
       {loaded.kind === 'loading' && <Typography role="status">Chargement des événements…</Typography>}
       {loaded.kind === 'failed' && (
@@ -82,11 +80,7 @@ export function MyEventsPage() {
       {loaded.kind === 'listed' && events.length === 0 && (
         <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
           <Typography>Aucun événement pour l'instant.</Typography>
-          {canPrepare && (
-            <Button component={RouterLink} to={NEW_EVENT_PATH} variant="contained" startIcon={<AddIcon />}>
-              Préparer un événement
-            </Button>
-          )}
+          <PrepareAnEventButton link={prepareAnEvent}>Préparer un événement</PrepareAnEventButton>
         </Stack>
       )}
       {events.length > 0 && (
@@ -98,7 +92,6 @@ export function MyEventsPage() {
                   component={RouterLink}
                   to={`/admin/events/${encodeURIComponent(event.id)}`}
                   state={{ self: event._links.self } satisfies EventPageState}
-                  sx={{ minHeight: 48 }}
                 >
                   <ListItemText primary={event.name} secondary={formatIsoDate(event.date)} />
                   <Chip label={STATUS_LABELS[event.status]} color="preparation" />
@@ -109,5 +102,21 @@ export function MyEventsPage() {
         </Paper>
       )}
     </Stack>
+  )
+}
+
+// Like LinkButton, but it opens the form, which then follows the link: without it, there is no button.
+function PrepareAnEventButton({ link, children }: { link: Link | undefined; children: string }) {
+  if (link === undefined) return null
+  return (
+    <Button
+      component={RouterLink}
+      to={NEW_EVENT_PATH}
+      state={{ prepareAnEvent: link } satisfies NewEventPageState}
+      variant="contained"
+      startIcon={<AddIcon />}
+    >
+      {children}
+    </Button>
   )
 }

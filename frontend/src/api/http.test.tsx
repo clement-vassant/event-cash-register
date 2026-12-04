@@ -4,6 +4,7 @@ import {
   eventPrepared,
   eventsListed,
   organizerSession,
+  PREPARE_AN_EVENT_HREF,
   SESSION_TOKEN,
   storedSessionToken,
   villageFair,
@@ -18,7 +19,7 @@ describe('Session token', () => {
     server.use(
       ...organizerSession({ signedIn: false }),
       eventsListed([]),
-      eventPrepared(villageFair.id),
+      eventPrepared(villageFair.id, PREPARE_AN_EVENT_HREF),
       ...eventFound(villageFair),
     )
     const { user } = renderAppAt('/admin/login')
@@ -28,7 +29,7 @@ describe('Session token', () => {
     await prepareEvent(user)
 
     await screen.findByRole('heading', { level: 1, name: 'Village fair' })
-    expect(lastRequestTo('POST', '/api/events').headers.get('Authorization')).toBe(`Bearer ${SESSION_TOKEN}`)
+    expect(lastRequestTo('POST', PREPARE_AN_EVENT_HREF).headers.get('Authorization')).toBe(`Bearer ${SESSION_TOKEN}`)
     expect(lastRequestTo('GET', `/api/events/${villageFair.id}`).headers.get('Authorization')).toBe(
       `Bearer ${SESSION_TOKEN}`,
     )

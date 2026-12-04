@@ -63,7 +63,6 @@ data class MenuItemResponse(
 )
 
 data class MyEventsResponse(
-    // Upcoming events first, in the order the API gives them.
     val events: List<EventSummaryResponse>,
     @get:JsonProperty("_links") val links: Links,
 )
