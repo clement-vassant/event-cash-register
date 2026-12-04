@@ -165,10 +165,9 @@ class EventViewAssert(
 
     fun isOpen(): EventViewAssert = check("status", actual.status, EventStatus.OPEN)
 
-    // The front turns this path into the QR code the volunteers scan.
-    fun hasCashRegisterPath(path: String): EventViewAssert = check("path of the volunteer cash register", actual.cashRegisterPath, path)
+    fun hasAVolunteerCashRegister(): EventViewAssert = check("volunteer cash register", actual.hasAVolunteerCashRegister, true)
 
-    fun hasNoCashRegisterPath(): EventViewAssert = check("path of the volunteer cash register", actual.cashRegisterPath, null)
+    fun hasNoVolunteerCashRegister(): EventViewAssert = check("volunteer cash register", actual.hasAVolunteerCashRegister, false)
 
     fun isNamed(name: String): EventViewAssert = check("name", actual.name, name)
 

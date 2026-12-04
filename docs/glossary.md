@@ -15,7 +15,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Buvette | *stand* (`OpenTheStand`, `openTheStand()`) | Le comptoir de l'événement, où les bénévoles servent et encaissent ; son état reste celui de l'événement (`OpenEvent`). On ne dit pas *bar* |
 | Ouvrir la buvette | use case `OpenTheStand`, action `OPEN_THE_STAND`, `openTheStand()`, garde `canOpenTheStand()` | Faire passer l'événement en préparation à `OpenEvent`, si sa carte a au moins un article : la carte et la consigne gobelet sont figées. La date de l'événement ne conditionne pas l'ouverture |
 | Buvette ouverte | `OpenEvent`, statut `OPEN` (« Ouverte » à l'écran) | L'événement pendant le service : sa carte et sa consigne gobelet ne changent plus, et il n'offre aucune action |
-| Caisse bénévoles | `cashRegisterPath` (dans `EventView`, `/caisse/{eventId}`) | La page que les bénévoles ouvrent sur leur téléphone, par le QR code que l'organisateur partage une fois la buvette ouverte ; le chemin n'existe que pour un événement ouvert |
+| Caisse bénévoles | `hasAVolunteerCashRegister` (dans `EventView`), `cashRegisterPath` dans l'API (`/caisse/{eventId}`, route du front) | La page que les bénévoles ouvrent sur leur téléphone, par le QR code que l'organisateur partage une fois la buvette ouverte ; le chemin n'existe que pour un événement ouvert |
 | Préparer un événement | `EventInPreparation.prepare()`, use case `PrepareAnEvent` | Créer l'événement avant le jour J, avec une carte vide |
 | Afficher un événement | use case `ShowAnEvent`, lecture `EventView` | Relire un événement : nom, date, fond de caisse, code d'accès, statut, consigne gobelet et carte |
 | Nom de l'événement | `EventName` | Non vide (espaces autour retirés), 80 caractères au plus |

@@ -102,7 +102,7 @@ Si l'adresse ne correspond à aucun événement de votre association, la page af
 
 Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture »), avec deux boutons, « Modifier » et « Retirer ».
 
-Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant. Une fois la buvette ouverte, la carte ne se modifie plus : elle affiche « La buvette est ouverte : la carte ne se modifie plus. ».
+Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant. Une fois la buvette ouverte, la carte ne se modifie plus : elle affiche « La buvette est ouverte : la carte et la consigne ne se modifient plus. ».
 
 #### Ajouter un article
 
@@ -150,7 +150,7 @@ D'autres messages peuvent s'afficher en haut de la carte, qui est alors relue te
 - « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil ; votre changement n'est pas enregistré ;
 - « Cet article n'est plus sur la carte. » : l'article que vous modifiez ou retirez a déjà été retiré entre-temps ;
 - « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais la carte n'a pas pu être relue ;
-- « La buvette est ouverte : la carte ne se modifie plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; votre changement n'est pas enregistré.
+- « La buvette est ouverte : la carte et la consigne ne se modifient plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; votre changement n'est pas enregistré.
 
 Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le formulaire reste rempli. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement (voir [Se reconnecter quand la session a expiré](#se-reconnecter-quand-la-session-a-expiré)) ; le changement en cours n'est pas enregistré.
 
@@ -174,7 +174,7 @@ Ce que l'app refuse, avec le message affiché sous le champ ; ce que vous avez t
 | Montant vide ou qui n'est pas un montant | « Montant invalide » |
 | Montant négatif | « La consigne ne peut pas être négative. » |
 
-Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte ne se modifie plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte et la consigne ne se modifient plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
 
 ### Ouvrir la buvette
 
@@ -190,7 +190,7 @@ Ce que l'app refuse, avec le message affiché en haut de la page, qui montre ens
 
 | Situation | Message |
 |---|---|
-| La buvette a déjà été ouverte, par exemple depuis un autre onglet | « La buvette n'est plus en préparation : la page montre son état actuel. » |
+| La buvette a déjà été ouverte, par exemple depuis un autre onglet | « La buvette est déjà ouverte : la page montre son état actuel. » |
 | La carte a été vidée entre-temps | « Ajoutez au moins un article pour ouvrir la buvette. » |
 | Quelqu'un d'autre a modifié l'événement au même moment | « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » |
 

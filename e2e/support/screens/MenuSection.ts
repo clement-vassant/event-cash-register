@@ -65,7 +65,7 @@ export class MenuSection {
   /** The menu of an open event: it says so, and offers neither « Ajouter un article », « Modifier » nor « Retirer ». */
   async expectFrozen(): Promise<void> {
     const region = this.region();
-    await expect(region.getByText('La buvette est ouverte : la carte ne se modifie plus.', { exact: true })).toBeVisible();
+    await expect(region.getByText('La buvette est ouverte : la carte et la consigne ne se modifient plus.', { exact: true })).toBeVisible();
     await expect(this.addForm()).toHaveCount(0);
     await expect(region.getByRole('button', { name: /^(Ajouter|Modifier|Retirer)/ })).toHaveCount(0);
   }

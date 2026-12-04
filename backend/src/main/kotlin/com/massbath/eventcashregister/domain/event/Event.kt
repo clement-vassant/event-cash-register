@@ -50,8 +50,7 @@ data class EventInPreparation private constructor(
                 if (canOpenTheStand()) add(EventAction.OPEN_THE_STAND)
             }
 
-    // The action is offered and the opening accepted on the same rule, so the two cannot drift apart.
-    fun canOpenTheStand(): Boolean = !menu.isEmpty()
+    internal fun canOpenTheStand(): Boolean = !menu.isEmpty()
 
     fun openTheStand(): OpenEvent = OpenEvent.openedFrom(this)
 
@@ -115,7 +114,7 @@ data class EventInPreparation private constructor(
     }
 }
 
-/** The event during service: its menu and its cup deposit are frozen, so it has no method to change them. */
+/** The event during service: its menu and its cup deposit are frozen. */
 @AggregateRoot
 @ConsistentCopyVisibility
 data class OpenEvent private constructor(

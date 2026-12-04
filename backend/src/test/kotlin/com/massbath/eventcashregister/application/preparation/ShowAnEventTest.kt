@@ -131,13 +131,13 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should give an event in preparation no path to a volunteer cash register`() {
+    fun `should give an event in preparation no volunteer cash register`() {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
         events.save(event)
 
         val view = showAnEvent(ourAssociation, event.id.value)
 
-        assertThat(view).hasNoCashRegisterPath()
+        assertThat(view).hasNoVolunteerCashRegister()
     }
 
     @Test
@@ -179,12 +179,12 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should give an open event the path of its volunteer cash register`() {
+    fun `should give an open event a volunteer cash register`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         val view = showAnEvent(ourAssociation, event.id.value)
 
-        assertThat(view).hasCashRegisterPath("/caisse/${event.id.value}")
+        assertThat(view).hasAVolunteerCashRegister()
     }
 
     @Test

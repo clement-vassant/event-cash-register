@@ -22,8 +22,8 @@ data class EventView(
     val menu: List<MenuItemView>,
     // Actions on the event itself; those on a menu item are on the item.
     val actions: Set<EventAction>,
-    // The page volunteers reach by the QR code: only an open event has one.
-    val cashRegisterPath: String?,
+    // Only an open event has a volunteer cash register, reached by the QR code shown to the organizer.
+    val hasAVolunteerCashRegister: Boolean,
 ) {
     companion object {
         private val MENU_ITEM_ACTIONS = setOf(EventAction.REVISE_A_MENU_ITEM, EventAction.REMOVE_A_MENU_ITEM)
@@ -47,10 +47,10 @@ data class EventView(
                         MenuItemView.from(id, item, event.availableActions intersect MENU_ITEM_ACTIONS)
                     },
                 actions = event.availableActions - MENU_ITEM_ACTIONS,
-                cashRegisterPath =
+                hasAVolunteerCashRegister =
                     when (event) {
-                        is EventInPreparation -> null
-                        is OpenEvent -> "/caisse/${event.id.value}"
+                        is EventInPreparation -> false
+                        is OpenEvent -> true
                     },
             )
     }

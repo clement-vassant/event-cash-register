@@ -25,7 +25,7 @@ type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind
 type PageBanner = { tone: 'success' | 'error'; text: string } | null
 
 const STAND_OPEN = 'La buvette est ouverte.'
-const NOT_IN_PREPARATION = "La buvette n'est plus en préparation : la page montre son état actuel."
+const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son état actuel."
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 
 export function EventPage() {
@@ -110,8 +110,8 @@ export function EventPage() {
           break
       }
     }
-    // Not awaited: the confirmation closes first, so that it never shows over the event read again.
-    reload(self).catch(() => setLoaded({ kind: 'failed' }))
+    // Awaited: the confirmation stays pending until the event is read again, so that the button to open never shows meanwhile.
+    await reload(self).catch(() => setLoaded({ kind: 'failed' }))
     return 'settled'
   }
 
@@ -156,7 +156,7 @@ export function EventPage() {
             }}
           >
             {event.cashRegisterPath !== undefined && (
-              <Box sx={{ gridColumn: { md: 2 }, gridRow: { md: 1 }, position: { md: 'sticky' }, top: { md: 16 } }}>
+              <Box sx={{ gridColumn: { md: 2 }, gridRow: { md: 1 }, position: { md: 'sticky' }, top: { md: 2 } }}>
                 <ShareCashRegister
                   cashRegisterPath={event.cashRegisterPath}
                   volunteerAccessCode={event.volunteerAccessCode}

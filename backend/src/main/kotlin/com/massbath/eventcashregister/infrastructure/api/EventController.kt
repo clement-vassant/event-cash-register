@@ -78,6 +78,9 @@ data class EventSummaryResponse(
     @get:JsonProperty("_links") val links: Links,
 )
 
+// A route of the front, not of the API: the page volunteers reach by the QR code.
+private fun volunteerCashRegisterPath(eventId: UUID): String = "/caisse/$eventId"
+
 @RestController
 @RequestMapping("/api/events")
 class EventController(
@@ -129,7 +132,7 @@ class EventController(
             cupDepositCents = cupDepositCents,
             lendsCups = lendsCups,
             menu = menu.map { it.toResponse(eventId = id) },
-            cashRegisterPath = cashRegisterPath,
+            cashRegisterPath = if (hasAVolunteerCashRegister) volunteerCashRegisterPath(id) else null,
             links = links(self = linkTo(EventController::show, id), actions) { it.link(eventId = id) },
         )
 

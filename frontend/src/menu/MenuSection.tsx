@@ -22,7 +22,7 @@ const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const MENU_CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
-const MENU_FROZEN = 'La buvette est ouverte : la carte ne se modifie plus.'
+const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
 const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
 const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
 
