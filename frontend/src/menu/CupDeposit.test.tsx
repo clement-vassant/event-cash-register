@@ -42,6 +42,7 @@ const INVALID_AMOUNT = 'Montant invalide'
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const HELP = 'Mettez 0 si la buvette ne prête pas de gobelets.'
+const MENU_FROZEN = 'La buvette est ouverte : la carte ne se modifie plus.'
 
 const lemonade = menuItem({ id: LEMONADE_ID, name: 'Lemonade 25 cl', category: 'DRINK', priceCents: 200 })
 
@@ -271,6 +272,23 @@ describe('Cup deposit of the event page', () => {
       expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(EVENT_CHANGED_MEANWHILE)
       expect(await findCupDepositLine('2,00 €')).toBeInTheDocument()
       expect(cupDepositFormOrNull()).not.toBeInTheDocument()
+    })
+
+    it('says the menu can no longer change and keeps the cup deposit when the stand opened meanwhile', async () => {
+      server.use(...eventWithMenu(villageFairLending(100)))
+      const { user } = renderAppAt(eventPage)
+      await findMenuRegion()
+      server.use(
+        cupDepositRefused(409, 'EVENT_NOT_IN_PREPARATION'),
+        ...eventFound({ ...villageFairLending(100), menu: [lemonade], status: 'OPEN' }),
+      )
+
+      await setCupDeposit(user, '2,00')
+
+      expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(MENU_FROZEN)
+      expect(await findCupDepositLine('1,00 €')).toBeInTheDocument()
+      expect(cupDepositFormOrNull()).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Modifier la consigne gobelet' })).not.toBeInTheDocument()
     })
 
     it('keeps what was typed when the server cannot be reached', async () => {

@@ -33,3 +33,7 @@ export function lastRequestTo(method: string, path: string): Request {
   }
   return last
 }
+
+export function requestsSent(): { method: string; path: string }[] {
+  return recordedRequests.map(({ method, path }) => ({ method, path }))
+}
