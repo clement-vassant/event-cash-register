@@ -3,7 +3,7 @@ import { uniqueName } from '../support/data';
 import { and, given, test, then, when } from '../support/evidence';
 
 /**
- * UC3, set the cup deposit. Expected behaviours: docs/use-cases.md (UC3).
+ * UC3, set the cup deposit. Rules and examples: docs/use-cases.md (UC3).
  * Rule permutations (a single cent, the same amount again, every negative amount, unknown event, concurrent change)
  * are proven by the use case tests: here, one journey per user-facing behaviour, through the real stack.
  */
