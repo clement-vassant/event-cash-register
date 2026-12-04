@@ -19,11 +19,11 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 2. Ce que la conversation principale te transmet : la spec du use case (scénarios Given / When / Then), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
 3. Les contraintes fixées, **à ne pas remettre en cause** :
    - Kotlin, Spring Boot, jOOQ, PostgreSQL ; architecture hexagonale (domain / application / infrastructure) ; jMolecules et ArchUnit ;
-   - refus métier en exceptions du domaine, chacune dans une catégorie (`RejectedException`, `NotFoundException`, `ConflictException`), traduites en un seul point de l'API ; ni Arrow, ni `Either`, ni `Raise` en paramètre de contexte, ni `bind` (Clément les a écartés : ne les repropose pas) ;
+   - refus métier en exceptions du domaine, chacune dans une catégorie (`RejectedException`, `NotFoundException`, `ConflictException`), traduites en un seul point de l'API ; ni Arrow, ni `Either`, ni `Raise` (même en paramètre de contexte), ni `bind` (Clément les a écartés : ne les repropose pas) ;
    - use case d'écriture en trois étapes visibles : `get` de l'agrégat par son repository, action demandée à l'agrégat, `save(agrégat)` ; aucun helper qui cache le chargement et la sauvegarde ;
    - verrouillage optimiste (`version` sur l'agrégat, `EventChangedMeanwhile` en 409), pas de verrou pessimiste ;
    - actions disponibles traduites en `_links` `{ href, method }` au format de 42, pas Spring HATEOAS ni HAL ;
-   - l'association est le tenant : chaque événement lui appartient, une association n'accède jamais aux données d'une autre ;
+   - l'association sera le tenant : quand le modèle l'introduira, chaque événement lui appartiendra et une association n'accédera jamais aux données d'une autre ;
    - front sans logique métier ;
    - une caisse par événement, pas de mode hors ligne, consigne gobelets en V1 : facultative selon l'événement, une seule par événement quand elle existe ; à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé (zéro possible) ; pas de « servi en gobelet » par article ; le retour des gobelets est un use case sans agrégat dédié ;
    - CB via SumUp avec le montant saisi à la main ; catégories fermées Boissons / Nourriture ;
