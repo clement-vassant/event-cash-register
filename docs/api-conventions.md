@@ -31,6 +31,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). La correspondance est mécanique : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`.
 - `self` est la seule relation technique.
 - Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu/items`), plutôt qu'un `PATCH` générique sur un statut.
+- Le verbe suit la sémantique HTTP (RFC 9110) : `POST` crée, ou déclenche une action qui ne se rejoue pas à l'identique (ouvrir la buvette : `POST /api/events/{id}/opening`, refusé en 409 la seconde fois) ; `PUT` remplace une ressource et donne le même résultat si on le rejoue (fixer la consigne) ; `DELETE` retire.
 
 ## Domaine : l'agrégat expose ses actions
 
