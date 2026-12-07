@@ -38,6 +38,7 @@ Pour chaque concept que le use case touche :
 - **Repositories** : un `findXxx` peut ne rien trouver et rend un type nullable, que le use case traite ; un `getXxx` lève une exception qui étend `NotFoundException` quand il ne trouve rien (`getBy`, `getInPreparation`). Le passage à l'état attendu (`getInPreparation`) vit dans le repository du domaine, jamais dans un helper du use case.
 - **Erreurs** : chaque refus métier est une exception nommée du domaine, dans une seule catégorie (`RejectedException`, `NotFoundException`, `ConflictException`, `TooManyAttemptsException`) ; jamais d'exception générique.
 - **Langage** : chaque nom Kotlin correspond au glossaire ; l'implicite devient explicite.
+- **Object calisthenics** (skill `object-calisthenics`, à lire en entier) : passe les 9 règles sur chaque agrégat, value object et use case touché ; une règle enfreinte devient une question de design (« quel concept manque ? »), pas une exigence à tout prix.
 - **Annotations jMolecules** adaptées (`@AggregateRoot`, `@ValueObject`, `@Entity`, `@Repository`…).
 
 ## Ce que tu rends, en français
