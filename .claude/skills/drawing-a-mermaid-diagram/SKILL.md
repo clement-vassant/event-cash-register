@@ -13,7 +13,9 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 
 ## Choisir le type
 
-| Ce qu'on montre | Type | Un nœud = |
+Pars de ce que l'humain qui relit doit comprendre ou trancher, pas de ce qui est facile à dessiner : chaque schéma répond à une question qu'il se pose (« où j'arrive si j'appuie ici ? », « qu'est-ce qui ne bouge plus une fois ouvert ? », « qui fait quoi le jour J ? »). Un document peut donc mêler plusieurs types, un par question ; une question qui n'a pas besoin de dessin reste une phrase ou un tableau.
+
+| Ce que l'humain doit comprendre | Type | Un nœud = |
 |---|---|---|
 | Un parcours d'écran en écran, avec ses confirmations | `flowchart TD` | un écran ou une boîte de dialogue |
 | Les états d'un agrégat et les actions qui les font passer | `stateDiagram-v2` avec `direction LR` | un état |
