@@ -256,3 +256,33 @@ export async function findEventRows() {
 export function eventLink(name: string) {
   return screen.getByRole('link', { name: new RegExp(`^${name}`) })
 }
+
+export const OPEN_THE_STAND = 'Ouvrir la buvette'
+
+export function openTheStandButton() {
+  return screen.getByRole('button', { name: OPEN_THE_STAND })
+}
+
+export function standOpeningConfirmation() {
+  return screen.getByRole('group', { name: 'Ouvrir la buvette ?' })
+}
+
+export async function askToOpenTheStand(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: OPEN_THE_STAND }))
+  return standOpeningConfirmation()
+}
+
+export async function openTheStand(user: UserEvent) {
+  const confirmation = await askToOpenTheStand(user)
+  await user.click(within(confirmation).getByRole('button', { name: 'Ouvrir' }))
+}
+
+export const SHARE_TITLE = 'Partager la caisse aux bénévoles'
+
+export function shareSection() {
+  return screen.getByRole('region', { name: SHARE_TITLE })
+}
+
+export function findShareSection() {
+  return screen.findByRole('region', { name: SHARE_TITLE })
+}

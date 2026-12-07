@@ -461,6 +461,60 @@ class MenuIntegrationTest : IntegrationTest() {
     }
 
     @Nested
+    inner class OnceTheStandIsOpen {
+        private fun ResultActionsDsl.andExpectEventNotInPreparation() =
+            andExpectProblem(409, "Event not in preparation", "The event is no longer in preparation.", "EVENT_NOT_IN_PREPARATION")
+
+        /** Opens the stand of the event, as from another tab once the page below was read. */
+        private fun openTheStand(
+            event: Link,
+            organizer: String,
+        ) = follow(showTheEvent(event, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
+
+        @Test
+        fun `should refuse to add an item once the stand is open with its error code`() {
+            // Given the organizer read the event page, then opened the stand from another tab
+            val organizer = logInAsOrganizer()
+            val event = givenAnEventInPreparation(organizer)
+            givenAnItem(event, organizer)
+            val addAMenuItem = addAMenuItemLinkOf(event, organizer)
+            openTheStand(event, organizer)
+
+            // When / Then
+            follow(addAMenuItem, organizer, item("Crêpe", "FOOD", 300)).andExpectEventNotInPreparation()
+            showTheEvent(event, organizer).andExpect { jsonPath("$.menu.length()") { value(1) } }
+        }
+
+        @Test
+        fun `should refuse to revise an item once the stand is open with its error code`() {
+            // Given the organizer read the event page, then opened the stand from another tab
+            val organizer = logInAsOrganizer()
+            val event = givenAnEventInPreparation(organizer)
+            val itemId = givenAnItem(event, organizer)
+            val reviseAMenuItem = menuItemLinkOf(event, itemId, "reviseAMenuItem", organizer)
+            openTheStand(event, organizer)
+
+            // When / Then
+            follow(reviseAMenuItem, organizer, item(priceCents = 250)).andExpectEventNotInPreparation()
+            showTheEvent(event, organizer).andExpect { jsonPath("$.menu[0].priceCents") { value(200) } }
+        }
+
+        @Test
+        fun `should refuse to remove an item once the stand is open with its error code`() {
+            // Given the organizer read the event page, then opened the stand from another tab
+            val organizer = logInAsOrganizer()
+            val event = givenAnEventInPreparation(organizer)
+            val itemId = givenAnItem(event, organizer)
+            val removeAMenuItem = menuItemLinkOf(event, itemId, "removeAMenuItem", organizer)
+            openTheStand(event, organizer)
+
+            // When / Then
+            follow(removeAMenuItem, organizer).andExpectEventNotInPreparation()
+            showTheEvent(event, organizer).andExpect { jsonPath("$.menu[0].id") { value(itemId) } }
+        }
+    }
+
+    @Nested
     inner class EventOfAnotherAssociation {
         private fun ResultActionsDsl.andExpectNoSuchEvent(event: Link) =
             andExpectProblem(404, "Event not found", "No event has the id ${event.href.substringAfterLast('/')}.", "EVENT_NOT_FOUND")

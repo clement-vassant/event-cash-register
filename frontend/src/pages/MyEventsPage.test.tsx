@@ -65,6 +65,16 @@ describe('My events page', () => {
       expect(within(row).getByText('En préparation')).toBeInTheDocument()
     })
 
+    it('shows "Ouverte" for an event whose stand is open', async () => {
+      server.use(eventsListed([{ ...villageFairSummary, status: 'OPEN' }]))
+
+      renderAppAt(MY_EVENTS_PAGE)
+
+      const [row] = await findEventRows()
+      expect(within(row).getByText('Ouverte')).toBeInTheDocument()
+      expect(within(row).queryByText('En préparation')).not.toBeInTheDocument()
+    })
+
     it('opens the event page when the organizer clicks an event', async () => {
       server.use(eventsListed(listedInApiOrder), ...eventFound(villageFair))
       const { user } = renderAppAt(MY_EVENTS_PAGE)

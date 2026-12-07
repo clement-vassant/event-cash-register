@@ -43,6 +43,7 @@ class JooqEventQueryService(
     private fun String.toEventStatus(): EventStatus =
         when (this) {
             IN_PREPARATION -> EventStatus.IN_PREPARATION
+            OPEN -> EventStatus.OPEN
             else -> error("Unknown event status $this")
         }
 }

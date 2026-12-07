@@ -4,13 +4,17 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.ano
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import com.massbath.eventcashregister.domain.error.NegativeCupDeposit
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
+import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
+import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -155,5 +159,19 @@ class SetTheCupDepositTest {
         // Then
         refusal shouldBe EventNotFound::class
         assertThat(events).hasEventUnchanged(theirEvent)
+    }
+
+    @Test
+    fun `should refuse to set the cup deposit once the stand is open and keep the previous one`() {
+        // Given
+        val openEvent =
+            events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), cupDepositCents = 100))
+
+        // When
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(openEvent.id.value, cupDepositCents = 200)) }
+
+        // Then
+        refusal shouldBe EventNotInPreparation::class
+        assertThat(events).hasEventUnchanged(openEvent)
     }
 }

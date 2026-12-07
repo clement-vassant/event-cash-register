@@ -16,6 +16,14 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé (zéro possible, par exemple pour un client qui a déjà son gobelet).
 - Le retour des gobelets est un use case de la V1, sans agrégat dédié.
 
+## Ouverture de la buvette
+
+- Seul l'organisateur ouvre la buvette d'un événement, et seulement si sa carte a au moins un article ; la carte et la consigne gobelet sont alors figées.
+- La date de l'événement dit seulement quand il a lieu : elle ne conditionne ni l'ouverture ni la clôture de la buvette.
+- Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
+- L'organisateur partage aux bénévoles le lien de leur caisse par un QR code ; le bénévole y saisira le code d'accès, vérifié pour cet événement seulement.
+- Rouvrir une buvette clôturée se décidera avec la clôture.
+
 ## Associations
 
 L'association (sportive, culturelle ou autre) est le tenant de l'application : chaque événement appartient à une association, et par lui sa carte, ses ventes et son bilan ; une association n'accède jamais aux données d'une autre. L'organisateur agit pour l'association à laquelle il s'est connecté.
