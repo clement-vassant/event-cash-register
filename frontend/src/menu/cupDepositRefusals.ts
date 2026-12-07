@@ -10,5 +10,6 @@ export function cupDepositRefusalOf(response: ApiResponse): CupDepositRefusal {
     return { kind: 'amount', message: 'La consigne ne peut pas être négative.' }
   if (response.status === 404 && codes.includes('EVENT_NOT_FOUND')) return { kind: 'eventGone' }
   if (response.status === 409 && codes.includes('EVENT_CHANGED_MEANWHILE')) return { kind: 'changedMeanwhile' }
+  if (response.status === 409 && codes.includes('EVENT_NOT_IN_PREPARATION')) return { kind: 'notInPreparation' }
   return { kind: 'serverUnreachable' }
 }

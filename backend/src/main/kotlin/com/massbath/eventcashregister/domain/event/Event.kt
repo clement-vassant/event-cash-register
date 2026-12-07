@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.association.AssociationId
+import com.massbath.eventcashregister.domain.error.EmptyMenu
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
@@ -13,7 +14,12 @@ sealed interface Event {
 
     // Set when the event is prepared and never changed: the association is the tenant that owns the event.
     val association: AssociationId
+    val name: EventName
+    val date: EventDate
+    val cashFloat: CashFloat
+    val accessCode: VolunteerAccessCode
     val menu: Menu
+    val cupDeposit: CupDeposit
 
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
     val version: Long
@@ -26,22 +32,27 @@ sealed interface Event {
 data class EventInPreparation private constructor(
     @field:Identity override val id: EventId,
     override val association: AssociationId,
-    val name: EventName,
-    val date: EventDate,
-    val cashFloat: CashFloat,
-    val accessCode: VolunteerAccessCode,
+    override val name: EventName,
+    override val date: EventDate,
+    override val cashFloat: CashFloat,
+    override val accessCode: VolunteerAccessCode,
     override val menu: Menu,
-    val cupDeposit: CupDeposit,
+    override val cupDeposit: CupDeposit,
     override val version: Long,
 ) : Event {
     override val availableActions: Set<EventAction>
         get() =
-            setOf(
-                EventAction.ADD_A_MENU_ITEM,
-                EventAction.REVISE_A_MENU_ITEM,
-                EventAction.REMOVE_A_MENU_ITEM,
-                EventAction.SET_THE_CUP_DEPOSIT,
-            )
+            buildSet {
+                add(EventAction.ADD_A_MENU_ITEM)
+                add(EventAction.REVISE_A_MENU_ITEM)
+                add(EventAction.REMOVE_A_MENU_ITEM)
+                add(EventAction.SET_THE_CUP_DEPOSIT)
+                if (canOpenTheStand()) add(EventAction.OPEN_THE_STAND)
+            }
+
+    internal fun canOpenTheStand(): Boolean = !menu.isEmpty()
+
+    fun openTheStand(): OpenEvent = OpenEvent.openedFrom(this)
 
     // The item as typed is checked before the names already on the menu.
     fun addAMenuItem(
@@ -100,5 +111,44 @@ data class EventInPreparation private constructor(
             cupDeposit: CupDeposit,
             version: Long,
         ): EventInPreparation = EventInPreparation(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+    }
+}
+
+/** The event during service: its menu and its cup deposit are frozen. */
+@AggregateRoot
+@ConsistentCopyVisibility
+data class OpenEvent private constructor(
+    @field:Identity override val id: EventId,
+    override val association: AssociationId,
+    override val name: EventName,
+    override val date: EventDate,
+    override val cashFloat: CashFloat,
+    override val accessCode: VolunteerAccessCode,
+    override val menu: Menu,
+    override val cupDeposit: CupDeposit,
+    override val version: Long,
+) : Event {
+    override val availableActions: Set<EventAction> get() = emptySet()
+
+    companion object {
+        // The only way into this state from preparation: the guard lives here so that no public path skips it.
+        fun openedFrom(event: EventInPreparation): OpenEvent {
+            if (!event.canOpenTheStand()) throw EmptyMenu()
+            return with(event) {
+                OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version + 1)
+            }
+        }
+
+        fun hydrate(
+            id: EventId,
+            association: AssociationId,
+            name: EventName,
+            date: EventDate,
+            cashFloat: CashFloat,
+            accessCode: VolunteerAccessCode,
+            menu: Menu,
+            cupDeposit: CupDeposit,
+            version: Long,
+        ): OpenEvent = OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
     }
 }

@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
@@ -50,6 +51,8 @@ data class EventResponse(
     val cupDepositCents: Long,
     val lendsCups: Boolean,
     val menu: List<MenuItemResponse>,
+    // Left out, rather than null, for an event in preparation: there is no cash register to reach yet.
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
     @get:JsonProperty("_links") val links: Links,
 )
 
@@ -74,6 +77,9 @@ data class EventSummaryResponse(
     val status: EventStatus,
     @get:JsonProperty("_links") val links: Links,
 )
+
+// A route of the front, not of the API: the page volunteers reach by the QR code.
+private fun volunteerCashRegisterPath(eventId: UUID): String = "/caisse/$eventId"
 
 @RestController
 @RequestMapping("/api/events")
@@ -126,6 +132,7 @@ class EventController(
             cupDepositCents = cupDepositCents,
             lendsCups = lendsCups,
             menu = menu.map { it.toResponse(eventId = id) },
+            cashRegisterPath = if (hasAVolunteerCashRegister) volunteerCashRegisterPath(id) else null,
             links = links(self = linkTo(EventController::show, id), actions) { it.link(eventId = id) },
         )
 
@@ -147,5 +154,6 @@ class EventController(
             EventAction.REVISE_A_MENU_ITEM -> linkTo(MenuController::revise, eventId, requireNotNull(itemId))
             EventAction.REMOVE_A_MENU_ITEM -> linkTo(MenuController::remove, eventId, requireNotNull(itemId))
             EventAction.SET_THE_CUP_DEPOSIT -> linkTo(CupDepositController::set, eventId)
+            EventAction.OPEN_THE_STAND -> linkTo(StandOpeningController::open, eventId)
         }
 }

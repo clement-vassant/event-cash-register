@@ -9,6 +9,7 @@ function paletteFrom(tokens: ColorTokens) {
     text: { primary: tokens.onSurface, secondary: tokens.onSurfaceVariant },
     divider: tokens.outlineVariant,
     preparation: { main: tokens.preparation, contrastText: tokens.onPreparation },
+    open: { main: tokens.open, contrastText: tokens.onOpen },
     // The top app bar sits on surfaceContainer in both modes (MUI would use grey or background.paper).
     AppBar: { defaultBg: tokens.surfaceContainer, darkBg: tokens.surfaceContainer, darkColor: tokens.onSurface },
     m3: tokens,

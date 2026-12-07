@@ -16,6 +16,7 @@ import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import org.assertj.core.api.AbstractAssert
@@ -47,43 +48,49 @@ class SavedEventsAssert(
         return this
     }
 
-    fun hasEventInPreparation(id: EventId): EventInPreparationAssert {
+    fun hasEventInPreparation(id: EventId): EventAssert = hasEventIn<EventInPreparation>(id, "in preparation")
+
+    fun hasOpenEvent(id: EventId): EventAssert = hasEventIn<OpenEvent>(id, "open")
+
+    private inline fun <reified S : Event> hasEventIn(
+        id: EventId,
+        state: String,
+    ): EventAssert {
         val event = savedEvent(id) ?: failWithActualExpectedAndMessage(null, id, "Expected a saved event with the id %s", id)
-        if (event !is EventInPreparation) failWithMessage("Expected the event %s to be in preparation but it is %s", id, event)
-        return EventInPreparationAssert(event as EventInPreparation)
+        if (event !is S) failWithMessage("Expected the event %s to be %s but it is %s", id, state, event)
+        return EventAssert(event as Event)
     }
 
     // Whatever its association: the test checks what was saved, not what an organizer may read.
     private fun savedEvent(id: EventId): Event? = actual.all().find { it.id == id }
 }
 
-class EventInPreparationAssert(
-    event: EventInPreparation,
-) : AbstractAssert<EventInPreparationAssert, EventInPreparation>(event, EventInPreparationAssert::class.java) {
-    fun belongsTo(association: AssociationId): EventInPreparationAssert = check("association", actual.association, association)
+// The state of the event is checked by SavedEventsAssert: what follows holds whatever the state.
+class EventAssert(
+    event: Event,
+) : AbstractAssert<EventAssert, Event>(event, EventAssert::class.java) {
+    fun belongsTo(association: AssociationId): EventAssert = check("association", actual.association, association)
 
-    fun isNamed(name: String): EventInPreparationAssert = check("name", actual.name, EventName.hydrate(name))
+    fun isNamed(name: String): EventAssert = check("name", actual.name, EventName.hydrate(name))
 
-    fun isOn(date: LocalDate): EventInPreparationAssert = check("date", actual.date, EventDate(date))
+    fun isOn(date: LocalDate): EventAssert = check("date", actual.date, EventDate(date))
 
-    fun hasCashFloatOfCents(cents: Long): EventInPreparationAssert =
-        check("cash float", actual.cashFloat, CashFloat.hydrate(Money.ofCents(cents)))
+    fun hasCashFloatOfCents(cents: Long): EventAssert = check("cash float", actual.cashFloat, CashFloat.hydrate(Money.ofCents(cents)))
 
-    fun hasVolunteerAccessCode(code: String): EventInPreparationAssert = check("volunteer access code", actual.accessCode.value, code)
+    fun hasVolunteerAccessCode(code: String): EventAssert = check("volunteer access code", actual.accessCode.value, code)
 
-    fun hasCupDepositOfCents(cents: Long): EventInPreparationAssert =
-        check("cup deposit", actual.cupDeposit, CupDeposit.hydrate(Money.ofCents(cents)))
+    fun hasCupDepositOfCents(cents: Long): EventAssert = check("cup deposit", actual.cupDeposit, CupDeposit.hydrate(Money.ofCents(cents)))
 
-    fun lendsCups(): EventInPreparationAssert = check("lending of cups", actual.cupDeposit.lendsCups(), true)
+    fun lendsCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), true)
 
-    fun doesNotLendCups(): EventInPreparationAssert = check("lending of cups", actual.cupDeposit.lendsCups(), false)
+    fun doesNotLendCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), false)
 
     // The version counts the changes saved since the event was prepared.
-    fun hasBeenChangedTimes(changes: Long): EventInPreparationAssert = check("number of saved changes", actual.version, changes)
+    fun hasBeenChangedTimes(changes: Long): EventAssert = check("number of saved changes", actual.version, changes)
 
-    fun hasAnEmptyMenu(): EventInPreparationAssert = hasMenuItemsInOrder(emptyList())
+    fun hasAnEmptyMenu(): EventAssert = hasMenuItemsInOrder(emptyList())
 
-    fun hasMenuItemsInOrder(ids: List<MenuItemId>): EventInPreparationAssert = check("menu items", menuItemIds(), ids)
+    fun hasMenuItemsInOrder(ids: List<MenuItemId>): EventAssert = check("menu items", menuItemIds(), ids)
 
     fun hasMenuItem(id: MenuItemId): MenuItemAssert {
         val item =
@@ -106,7 +113,7 @@ class EventInPreparationAssert(
         property: String,
         actualValue: T,
         expectedValue: T,
-    ): EventInPreparationAssert {
+    ): EventAssert {
         if (actualValue != expectedValue) {
             failWithActualExpectedAndMessage(
                 actualValue,
@@ -156,6 +163,12 @@ class EventViewAssert(
 ) : AbstractAssert<EventViewAssert, EventView>(view, EventViewAssert::class.java) {
     fun isInPreparation(): EventViewAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
 
+    fun isOpen(): EventViewAssert = check("status", actual.status, EventStatus.OPEN)
+
+    fun hasAVolunteerCashRegister(): EventViewAssert = check("volunteer cash register", actual.hasAVolunteerCashRegister, true)
+
+    fun hasNoVolunteerCashRegister(): EventViewAssert = check("volunteer cash register", actual.hasAVolunteerCashRegister, false)
+
     fun isNamed(name: String): EventViewAssert = check("name", actual.name, name)
 
     fun isOn(date: LocalDate): EventViewAssert = check("date", actual.date, date)
@@ -175,6 +188,13 @@ class EventViewAssert(
     fun hasMenuItemsInOrder(ids: List<MenuItemId>): EventViewAssert = check("menu items", menuItemIds(), ids.map { it.value })
 
     fun offersOnly(vararg actions: EventAction): EventViewAssert = check("available actions", actual.actions, actions.toSet())
+
+    fun offersNoAction(): EventViewAssert = offersOnly()
+
+    fun doesNotOffer(action: EventAction): EventViewAssert {
+        if (action in actual.actions) failWithMessage("Expected the shown event not to offer %s but it offers %s", action, actual.actions)
+        return this
+    }
 
     fun hasMenuItem(id: MenuItemId): MenuItemViewAssert {
         val item =
@@ -220,6 +240,8 @@ class MenuItemViewAssert(
     fun pricedAtCents(cents: Long): MenuItemViewAssert = check("price", actual.priceCents, cents)
 
     fun offersOnly(vararg actions: EventAction): MenuItemViewAssert = check("available actions", actual.actions, actions.toSet())
+
+    fun offersNoAction(): MenuItemViewAssert = offersOnly()
 
     private fun <T> check(
         property: String,
@@ -306,6 +328,8 @@ class EventSummaryAssert(
     fun isOn(date: LocalDate): EventSummaryAssert = check("date", actual.date, date)
 
     fun isInPreparation(): EventSummaryAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
+
+    fun isOpen(): EventSummaryAssert = check("status", actual.status, EventStatus.OPEN)
 
     private fun <T> check(
         property: String,

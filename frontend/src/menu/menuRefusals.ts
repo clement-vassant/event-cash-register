@@ -15,6 +15,7 @@ export type SharedRefusal =
   | { kind: 'changedMeanwhile' }
   | { kind: 'itemGone' }
   | { kind: 'eventGone' }
+  | { kind: 'notInPreparation' }
   | { kind: 'sessionExpired' }
   | { kind: 'serverUnreachable' }
 
@@ -30,6 +31,7 @@ export function refusalOf(response: ApiResponse): MenuWriteRefusal {
   const codes = codesOf(response.body)
   if (codes === null || codes.length === 0) return { kind: 'serverUnreachable' }
   if (response.status === 409 && codes.includes('EVENT_CHANGED_MEANWHILE')) return { kind: 'changedMeanwhile' }
+  if (response.status === 409 && codes.includes('EVENT_NOT_IN_PREPARATION')) return { kind: 'notInPreparation' }
   if (response.status === 404 && codes.includes('MENU_ITEM_NOT_FOUND')) return { kind: 'itemGone' }
   if (response.status === 404 && codes.includes('EVENT_NOT_FOUND')) return { kind: 'eventGone' }
   if (response.status !== 400 && response.status !== 409) return { kind: 'serverUnreachable' }

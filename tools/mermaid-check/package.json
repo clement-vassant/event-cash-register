@@ -1,0 +1,16 @@
+{
+  "name": "mermaid-check",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "jsdom": "31.0.1",
+    "mermaid": "12.4.1"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node check-mermaid.mjs ../.."
+  },
+  "engines": {
+    "node": ">=22.22.2"
+  }
+}

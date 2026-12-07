@@ -1,5 +1,4 @@
 import Box from '@mui/material/Box'
-import Chip from '@mui/material/Chip'
 import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -13,21 +12,29 @@ import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
+import { OpenTheStand, ADD_AN_ITEM_FIRST, type StandOpeningOutcome } from '../stand/OpenTheStand'
+import { ShareCashRegister } from '../stand/ShareCashRegister'
+import { standOpeningRefusalOf } from '../stand/standOpeningRefusals'
 import { Banner } from '../ui/Banner'
+import { EventStatusChip } from '../ui/EventStatusChip'
 
 export type EventPageState = { self?: ApiLink }
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
-const STATUS_LABELS: Record<EventView['status'], string> = {
-  IN_PREPARATION: 'En préparation',
-}
+type PageBanner = { tone: 'success' | 'error'; text: string } | null
+
+const STAND_OPEN = 'La buvette est ouverte.'
+const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son état actuel."
+const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 
 export function EventPage() {
   const { eventId = '' } = useParams()
   // Opened from "Mes événements", the page follows the event's own link; opened from its address, it only knows the id.
   const self = (useLocation().state as EventPageState | null)?.self
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
+  const [pageBanner, setPageBanner] = useState<PageBanner>(null)
+  const [focusShare, setFocusShare] = useState(false)
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   useDocumentTitle(
@@ -72,6 +79,42 @@ export function EventPage() {
     if (loaded.kind === 'found') titleRef.current?.focus()
   }, [loaded.kind])
 
+  async function openTheStand(link: ApiLink, self: ApiLink): Promise<StandOpeningOutcome> {
+    let response
+    try {
+      response = await followLink(link)
+    } catch {
+      return 'serverUnreachable'
+    }
+    if (response.status >= 200 && response.status < 300) {
+      setPageBanner({ tone: 'success', text: STAND_OPEN })
+      setFocusShare(true)
+    } else {
+      const refusal = standOpeningRefusalOf(response)
+      switch (refusal.kind) {
+        case 'serverUnreachable':
+          return 'serverUnreachable'
+        case 'sessionExpired':
+          // The API layer has already sent the organizer to the login page.
+          return 'settled'
+        case 'notInPreparation':
+          setPageBanner({ tone: 'error', text: NOT_IN_PREPARATION })
+          break
+        case 'emptyMenu':
+          setPageBanner({ tone: 'error', text: ADD_AN_ITEM_FIRST })
+          break
+        case 'changedMeanwhile':
+          setPageBanner({ tone: 'error', text: EVENT_CHANGED_MEANWHILE })
+          break
+        case 'eventGone':
+          break
+      }
+    }
+    // Awaited: the confirmation stays pending until the event is read again, so that the button to open never shows meanwhile.
+    await reload(self).catch(() => setLoaded({ kind: 'failed' }))
+    return 'settled'
+  }
+
   switch (loaded.kind) {
     case 'loading':
       return <Typography role="status">Chargement de l'événement…</Typography>
@@ -95,40 +138,67 @@ export function EventPage() {
             <Typography variant="h1" ref={titleRef} tabIndex={-1}>
               {event.name}
             </Typography>
-            <Chip label={STATUS_LABELS[event.status]} color="preparation" />
+            <EventStatusChip status={event.status} />
+            <OpenTheStand
+              event={event}
+              onStart={() => setPageBanner(null)}
+              onConfirm={(link) => openTheStand(link, event._links.self)}
+            />
           </Stack>
-          <Paper variant="outlined" sx={{ p: 2 }}>
-            <Box
-              component="dl"
-              sx={{
-                m: 0,
-                display: 'grid',
-                gridTemplateColumns: 'max-content 1fr',
-                columnGap: 3,
-                rowGap: 1.5,
-              }}
-            >
-              <Typography component="dt" color="text.secondary">
-                Date
-              </Typography>
-              <Typography component="dd" sx={{ m: 0 }}>
-                {formatIsoDate(event.date)}
-              </Typography>
-              <Typography component="dt" color="text.secondary">
-                Fond de caisse
-              </Typography>
-              <Typography component="dd" sx={{ m: 0 }}>
-                {formatCents(event.cashFloatCents)}
-              </Typography>
-              <Typography component="dt" color="text.secondary">
-                Code d'accès bénévoles
-              </Typography>
-              <Typography component="dd" variant="h2" sx={{ m: 0, letterSpacing: '0.2em' }}>
-                {event.volunteerAccessCode}
-              </Typography>
-            </Box>
-          </Paper>
-          <MenuSection event={event} reload={reload} />
+          {pageBanner !== null && <Banner tone={pageBanner.tone}>{pageBanner.text}</Banner>}
+          {/* Always the same tree: the menu section must keep its state when the share panel appears. */}
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 3,
+              gridTemplateColumns: { xs: '1fr', md: event.cashRegisterPath !== undefined ? '1fr 440px' : '1fr' },
+              alignItems: 'start',
+            }}
+          >
+            {event.cashRegisterPath !== undefined && (
+              <Box sx={{ gridColumn: { md: 2 }, gridRow: { md: 1 }, position: { md: 'sticky' }, top: { md: 2 } }}>
+                <ShareCashRegister
+                  cashRegisterPath={event.cashRegisterPath}
+                  volunteerAccessCode={event.volunteerAccessCode}
+                  focusOnMount={focusShare}
+                />
+              </Box>
+            )}
+            <Stack spacing={3} sx={{ gridColumn: { md: 1 }, gridRow: { md: 1 }, minWidth: 0 }}>
+              <Paper variant="outlined" sx={{ p: 2 }}>
+                <Box
+                  component="dl"
+                  sx={{
+                    m: 0,
+                    display: 'grid',
+                    gridTemplateColumns: 'max-content 1fr',
+                    columnGap: 3,
+                    rowGap: 1.5,
+                  }}
+                >
+                  <Typography component="dt" color="text.secondary">
+                    Date
+                  </Typography>
+                  <Typography component="dd" sx={{ m: 0 }}>
+                    {formatIsoDate(event.date)}
+                  </Typography>
+                  <Typography component="dt" color="text.secondary">
+                    Fond de caisse
+                  </Typography>
+                  <Typography component="dd" sx={{ m: 0 }}>
+                    {formatCents(event.cashFloatCents)}
+                  </Typography>
+                  <Typography component="dt" color="text.secondary">
+                    Code d'accès bénévoles
+                  </Typography>
+                  <Typography component="dd" variant="h2" sx={{ m: 0, letterSpacing: '0.2em' }}>
+                    {event.volunteerAccessCode}
+                  </Typography>
+                </Box>
+              </Paper>
+              <MenuSection event={event} reload={reload} />
+            </Stack>
+          </Box>
         </Stack>
       )
     }

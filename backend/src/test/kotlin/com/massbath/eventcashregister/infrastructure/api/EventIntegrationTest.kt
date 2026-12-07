@@ -279,6 +279,24 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
+        fun `should offer the link to open the stand of an event in preparation whose menu holds an item`() {
+            // Given
+            val organizer = logInAsOrganizer()
+            val self = prepareAnEvent(villageFair, organizer).body().link("self")
+            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+            follow(follow(self, organizer).body().link("addAMenuItem"), organizer, lemonade).andExpect { status { isCreated() } }
+
+            // When / Then
+            follow(self, organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.status") { value("IN_PREPARATION") }
+                jsonPath("$._links.openTheStand.href") { value("${self.href}/opening") }
+                jsonPath("$._links.openTheStand.method") { value("POST") }
+                jsonPath("$.cashRegisterPath") { doesNotExist() }
+            }
+        }
+
+        @Test
         fun `should find no event for an unknown id`() {
             mockMvc
                 .get("/api/events/00000000-0000-0000-0000-000000000000") { with(bearer(logInAsOrganizer())) }
@@ -437,6 +455,23 @@ class EventIntegrationTest : IntegrationTest() {
 
             // Then
             listMyEvents(organizer).andExpect { jsonPath("$.events[*].name") { value(contains("Christmas market")) } }
+        }
+
+        @Test
+        fun `should list an event whose stand is open as open`() {
+            // Given
+            val organizer = logInAsAnotherAssociation()
+            val self = prepareAnEvent(anEvent("Christmas market", "2026-12-04"), organizer).body().link("self")
+            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+            follow(follow(self, organizer).body().link("addAMenuItem"), organizer, lemonade).andExpect { status { isCreated() } }
+            follow(follow(self, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
+
+            // When / Then
+            listMyEvents(organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.events[0].name") { value("Christmas market") }
+                jsonPath("$.events[0].status") { value("OPEN") }
+            }
         }
 
         @Test

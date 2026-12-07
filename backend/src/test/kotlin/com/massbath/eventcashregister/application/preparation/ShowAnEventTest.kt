@@ -4,15 +4,18 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.ano
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
+import com.massbath.eventcashregister.domain.event.EventAction.OPEN_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
@@ -102,6 +105,86 @@ class ShowAnEventTest {
 
         assertThat(view).hasMenuItem(lemonadeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
         assertThat(view).hasMenuItem(crepeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
+    }
+
+    @Test
+    fun `should offer to open the stand once the menu holds an item`() {
+        // Given
+        val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
+        events.save(event)
+
+        // When
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        // Then
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, OPEN_THE_STAND)
+    }
+
+    @Test
+    fun `should not offer to open the stand while the menu is empty`() {
+        val event = villageFairInPreparation(menu = Menu.empty())
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        assertThat(view).isInPreparation().doesNotOffer(OPEN_THE_STAND)
+    }
+
+    @Test
+    fun `should give an event in preparation no volunteer cash register`() {
+        val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        assertThat(view).hasNoVolunteerCashRegister()
+    }
+
+    @Test
+    fun `should show an open event as open, with its menu in order and its cup deposit`() {
+        // Given
+        val prepared = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe), cupDepositCents = 100)
+        val event = events.saveWithItsStandOpen(prepared)
+
+        // When
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        // Then
+        assertThat(view)
+            .isOpen()
+            .isNamed("Village fair")
+            .hasVolunteerAccessCode("4821")
+            .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
+            .hasCupDepositOfCents(100)
+            .lendsCups()
+    }
+
+    @Test
+    fun `should offer no action on an open event`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        assertThat(view).offersNoAction()
+    }
+
+    @Test
+    fun `should offer neither to revise nor to remove a menu item of an open event`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe)))
+
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        assertThat(view).hasMenuItem(lemonadeId).offersNoAction()
+        assertThat(view).hasMenuItem(crepeId).offersNoAction()
+    }
+
+    @Test
+    fun `should give an open event a volunteer cash register`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id.value)
+
+        assertThat(view).hasAVolunteerCashRegister()
     }
 
     @Test

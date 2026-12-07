@@ -58,6 +58,7 @@ const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
+const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
 
 const lemonade = menuItem({
   id: LEMONADE_ID,
@@ -864,6 +865,44 @@ describe('Menu of the event page', () => {
         await waitFor(() => expect(menuItems()).toHaveLength(2))
         expect(menuItems()[1]).toHaveTextContent('Pancake')
         expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
+      },
+    )
+
+    const writesOnAnOpenStand: [string, (user: UserEvent) => Promise<void>, () => HttpHandler][] = [
+      [
+        'adding an item',
+        (user) => addMenuItem(user, { name: 'Coffee' }),
+        () => menuItemAddRefused(409, ['EVENT_NOT_IN_PREPARATION']),
+      ],
+      [
+        'revising an item',
+        (user) => reviseMenuItem(user, 'Lemonade 25 cl', { price: '2,50' }),
+        () => menuItemRevisionRefused(LEMONADE_ID, 409, ['EVENT_NOT_IN_PREPARATION']),
+      ],
+      [
+        'removing an item',
+        (user) => removeMenuItem(user, 'Lemonade 25 cl'),
+        () => menuItemRemovalRefused(LEMONADE_ID, 409, ['EVENT_NOT_IN_PREPARATION']),
+      ],
+    ]
+
+    it.each(writesOnAnOpenStand)(
+      'says the menu can no longer change and shows it frozen when %s after the stand opened',
+      async (_, write, refusal) => {
+        server.use(...eventWithMenu(villageFairWith([lemonade])))
+        const { user } = renderAppAt(eventPage)
+        await findMenuRegion()
+        server.use(refusal(), ...eventFound({ ...villageFairWith([lemonade]), status: 'OPEN' }))
+
+        await write(user)
+
+        expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(MENU_FROZEN)
+        expect(await screen.findByText('Ouverte')).toBeInTheDocument()
+        expect(menuItems()).toHaveLength(1)
+        expect(menuItems()[0]).toHaveTextContent(/2,00\s€/)
+        expect(screen.queryByRole('form', { name: /^Corriger/ })).not.toBeInTheDocument()
+        expect(screen.queryByRole('form', { name: 'Ajouter un article' })).not.toBeInTheDocument()
         expect(screen.queryByRole('group', { name: /^Retirer/ })).not.toBeInTheDocument()
       },
     )

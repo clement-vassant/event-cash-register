@@ -8,6 +8,8 @@ import { LoginPage } from './pages/LoginPage'
 import { MyEventsPage } from './pages/MyEventsPage'
 import { NewEventPage } from './pages/NewEventPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { VolunteerCashRegisterPage } from './pages/VolunteerCashRegisterPage'
+import { VolunteerScope } from './theme/VolunteerScope'
 
 // The router itself lives in main.tsx, so that tests can mount these routes in a MemoryRouter.
 export function App() {
@@ -35,6 +37,16 @@ export function App() {
         <Route path="events/new" element={<NewEventPage />} />
         <Route path="events/:eventId" element={<EventPage />} />
       </Route>
+      <Route
+        path="/caisse/:eventId"
+        element={
+          <VolunteerScope>
+            <AppShell>
+              <VolunteerCashRegisterPage />
+            </AppShell>
+          </VolunteerScope>
+        }
+      />
       <Route
         path="*"
         element={

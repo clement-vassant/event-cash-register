@@ -11,10 +11,11 @@ export type EventView = {
   cupDepositCents: number
   lendsCups: boolean
   menu: MenuItemView[]
-  _links: { self: Link; addAMenuItem?: Link; setTheCupDeposit?: Link }
+  cashRegisterPath?: string
+  _links: { self: Link; addAMenuItem?: Link; setTheCupDeposit?: Link; openTheStand?: Link }
 }
 
-export type EventStatus = 'IN_PREPARATION'
+export type EventStatus = 'IN_PREPARATION' | 'OPEN'
 
 export type Category = 'DRINK' | 'FOOD'
 

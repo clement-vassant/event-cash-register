@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.OpenEvent
 import java.time.LocalDate
 import java.util.UUID
 
@@ -21,37 +22,41 @@ data class EventView(
     val menu: List<MenuItemView>,
     // Actions on the event itself; those on a menu item are on the item.
     val actions: Set<EventAction>,
+    // Only an open event has a volunteer cash register, reached by the QR code shown to the organizer.
+    val hasAVolunteerCashRegister: Boolean,
 ) {
     companion object {
         private val MENU_ITEM_ACTIONS = setOf(EventAction.REVISE_A_MENU_ITEM, EventAction.REMOVE_A_MENU_ITEM)
 
         fun from(event: Event): EventView =
-            when (event) {
-                is EventInPreparation ->
-                    EventView(
-                        id = event.id.value,
-                        name = event.name.value,
-                        date = event.date.value,
-                        cashFloatCents = event.cashFloat.amount.cents,
-                        volunteerAccessCode = event.accessCode.value,
-                        status = EventStatus.IN_PREPARATION,
-                        cupDepositCents = event.cupDeposit.amount.cents,
-                        lendsCups = event.cupDeposit.lendsCups(),
-                        menu =
-                            event.menu.items.map { (id, item) ->
-                                MenuItemView.from(
-                                    id,
-                                    item,
-                                    event.availableActions intersect MENU_ITEM_ACTIONS,
-                                )
-                            },
-                        actions = event.availableActions - MENU_ITEM_ACTIONS,
-                    )
-            }
+            EventView(
+                id = event.id.value,
+                name = event.name.value,
+                date = event.date.value,
+                cashFloatCents = event.cashFloat.amount.cents,
+                volunteerAccessCode = event.accessCode.value,
+                status =
+                    when (event) {
+                        is EventInPreparation -> EventStatus.IN_PREPARATION
+                        is OpenEvent -> EventStatus.OPEN
+                    },
+                cupDepositCents = event.cupDeposit.amount.cents,
+                lendsCups = event.cupDeposit.lendsCups(),
+                menu =
+                    event.menu.items.map { (id, item) ->
+                        MenuItemView.from(id, item, event.availableActions intersect MENU_ITEM_ACTIONS)
+                    },
+                actions = event.availableActions - MENU_ITEM_ACTIONS,
+                hasAVolunteerCashRegister =
+                    when (event) {
+                        is EventInPreparation -> false
+                        is OpenEvent -> true
+                    },
+            )
     }
 }
 
-enum class EventStatus { IN_PREPARATION }
+enum class EventStatus { IN_PREPARATION, OPEN }
 
 data class MenuItemView(
     val id: UUID,

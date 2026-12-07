@@ -79,6 +79,25 @@ export class OrganizerApi {
     expect(response.status(), 'cup deposit set through the API').toBe(204);
   }
 
+  /** Opens the stand of the event: its menu must hold at least one item. */
+  async openTheStand(eventId: string): Promise<void> {
+    const response = await this.request.post(`/api/events/${encodeURIComponent(eventId)}/opening`, {
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'stand opened through the API').toBe(204);
+  }
+
+  /** The path of the volunteer cash register, as the API gives it for an open event (`/caisse/{eventId}`). */
+  async cashRegisterPathOf(eventId: string): Promise<string> {
+    const response = await this.request.get(`/api/events/${encodeURIComponent(eventId)}`, {
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'event read through the API').toBe(200);
+    const body = (await response.json()) as { cashRegisterPath?: string };
+    expect(body.cashRegisterPath, 'the cash register path of an open event').toBeDefined();
+    return body.cashRegisterPath ?? '';
+  }
+
   private authorization(): Record<string, string> {
     return this.session === undefined ? {} : { Authorization: `Bearer ${this.session.token}` };
   }

@@ -139,6 +139,27 @@ test.describe('ListMyEvents', () => {
     });
   });
 
+  test('organizer sees an event whose stand is open as « Ouverte »', async ({ page }) => {
+    const organizer = new Organizer(page);
+    const name = uniqueName('Fête du village');
+
+    await given('the association has an event on 14/06/2027 whose stand is open', async () => {
+      await organizer.isLoggedIn();
+      const eventId = await organizer.hasPreparedAnEvent({ name, ...villageFair });
+      await organizer.hasAddedAnItemToTheMenu(eventId, { name: 'Lemonade 25 cl', category: 'DRINK', priceCents: 200 });
+      await organizer.hasOpenedTheStand(eventId);
+    });
+
+    await when('the organizer opens « Mes événements »', async () => {
+      await organizer.opensMyEvents();
+    });
+
+    await then(page, 'the event is listed as « Ouverte »', async () => {
+      await organizer.seesMyEvents();
+      await organizer.seesInMyEvents({ name, date: 'lundi 14 juin 2027', status: 'Ouverte' });
+    });
+  });
+
   test('visitor opening « Mes événements » is sent to the login page', async ({ page }) => {
     const visitor = new Visitor(page);
 

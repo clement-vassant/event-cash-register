@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.ddd.annotation.Repository
 
@@ -31,5 +32,6 @@ interface EventRepository {
         // Exhaustive on purpose: each new state of the event will have to say whether it can still be prepared.
         when (val event = getBy(id, association)) {
             is EventInPreparation -> event
+            is OpenEvent -> throw EventNotInPreparation()
         }
 }

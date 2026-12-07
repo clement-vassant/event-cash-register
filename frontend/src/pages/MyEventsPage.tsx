@@ -1,6 +1,5 @@
 import AddIcon from '@mui/icons-material/Add'
 import Button from '@mui/material/Button'
-import Chip from '@mui/material/Chip'
 import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -11,19 +10,16 @@ import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import type { Link } from '../api/links'
-import { organizerApi, type EventSummaryView, type MyEvents } from '../api/organizerApi'
+import { organizerApi, type MyEvents } from '../api/organizerApi'
 import { NEW_EVENT_PATH } from '../auth/session'
 import { formatIsoDate } from '../format/dates'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { Banner } from '../ui/Banner'
+import { EventStatusChip } from '../ui/EventStatusChip'
 import type { EventPageState } from './EventPage'
 import type { NewEventPageState } from './NewEventPage'
 
 type Loaded = { kind: 'loading' } | { kind: 'listed'; myEvents: MyEvents } | { kind: 'failed' }
-
-const STATUS_LABELS: Record<EventSummaryView['status'], string> = {
-  IN_PREPARATION: 'En préparation',
-}
 
 export function MyEventsPage() {
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
@@ -94,7 +90,7 @@ export function MyEventsPage() {
                   state={{ self: event._links.self } satisfies EventPageState}
                 >
                   <ListItemText primary={event.name} secondary={formatIsoDate(event.date)} />
-                  <Chip label={STATUS_LABELS[event.status]} color="preparation" />
+                  <EventStatusChip status={event.status} />
                 </ListItemButton>
               </ListItem>
             ))}
