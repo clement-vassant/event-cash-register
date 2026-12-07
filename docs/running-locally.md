@@ -38,6 +38,15 @@ mandatory association), start from scratch with:
 docker compose down -v
 ```
 
+## Reading the logs
+
+`mise run logs` (or `docker compose logs -f backend`) follows the logs. The backend writes one line per
+request, such as `GET /api/events -> 200 in 8 ms`, and every line of a request starts with
+`[request=<id> association=<id>]`: the request id is also in the `X-Request-Id` header of the response,
+so a request seen in the browser's network tab can be found in the logs. Refusals of the domain are
+logged with their codes, unexpected errors with their stack trace. To see the SQL that jOOQ runs, start
+the backend with `LOGGING_LEVEL_ORG_JOOQ_TOOLS=DEBUG`.
+
 ## Developing with hot reload
 
 Run only the database in Docker, and the apps from your IDE or terminal:
