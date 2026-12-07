@@ -370,7 +370,11 @@ interface EventRepositoryContract {
 
         // Then
         assertThat(events.getOpen(openEvent.id)).isEqualTo(openEvent)
-        assertThat(events.getOpen(openEvent.id).menu.items.keys).containsExactly(lemonadeId, crepeId)
+        assertThat(
+            events
+                .getOpen(openEvent.id)
+                .menu.items.keys,
+        ).containsExactly(lemonadeId, crepeId)
     }
 
     @Test

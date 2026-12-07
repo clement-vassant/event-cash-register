@@ -57,7 +57,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         }
         if (open) follow(follow(event, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
         val page = follow(event, organizer).body()
-        return Stand(page.get("id").asString(), page.get("menu").map { it.get("id").asString() }, event)
+        return Stand(page.get("id").asString(), page.get("menu").toList().map { it.get("id").asString() }, event)
     }
 
     // The cash register is an entry point: the front builds its URLs from the event id of the QR code.
