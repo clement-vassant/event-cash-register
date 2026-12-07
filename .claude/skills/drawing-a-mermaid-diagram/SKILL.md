@@ -5,7 +5,7 @@ description: Dessiner un schéma Mermaid lisible dans une spec, un plan ou une d
 
 # Dessiner un schéma Mermaid
 
-Un schéma sert à voir **un enchaînement** d'un coup d'œil : quel écran mène à quel autre, quel état suit quel autre, qui parle à qui. Ce qui n'est pas un enchaînement (le contenu d'un seul écran, une liste de cas, des règles) va dans un tableau sous le schéma, pas dedans.
+Un schéma sert à voir **un enchaînement** d'un coup d'œil : quel écran mène à quel autre, quel état suit quel autre, qui parle à qui ; ou, en maquette, ce que montre un écran. Ce qui n'est ni l'un ni l'autre (une liste de cas, des règles) va dans un tableau sous le schéma, pas dedans.
 
 Le schéma reste **du texte Mermaid dans le Markdown** (bloc `mermaid`), relu dans le diff comme le reste. Jamais d'export en image PNG ou SVG, ni d'outil de rendu à installer.
 
@@ -17,8 +17,9 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 |---|---|---|
 | Un parcours d'écran en écran, avec ses confirmations | `flowchart TD` | un écran ou une boîte de dialogue |
 | Les états d'un agrégat et les actions qui les font passer | `stateDiagram-v2` avec `direction LR` | un état |
-| Des échanges entre acteurs ou systèmes (bénévole, front, API, SumUp) | `sequenceDiagram` | un participant |
-| Un seul écran, une liste de cas, une comparaison | **pas de schéma** : un tableau | |
+| Un geste d'un acteur qui déclenche quelque chose chez un autre (l'organisateur ouvre, le bénévole scanne), ou des échanges avec un système (API, SumUp) | `sequenceDiagram`, en plus du parcours | un participant |
+| Ce que montre un seul écran (à la place d'un croquis ASCII) | `block-beta` avec `columns 2` | une case |
+| Une liste de cas, une comparaison | **pas de schéma** : un tableau | |
 
 ## Les règles
 
@@ -32,7 +33,7 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
    - `id[/"…"/]` parallélogramme : l'écran d'un autre acteur ou d'un autre appareil (le téléphone du bénévole vu depuis le parcours de l'organisateur), dont la première ligne nomme l'acteur ;
    - le losange `{"…"}` seulement pour un choix du système, en trois mots au plus.
 6. **Des flèches nommées par le geste.** Une flèche pleine `-- "Ouvrir la buvette" -->` porte le libellé exact du bouton, entre guillemets droits. Une flèche pointillée `-. "Annuler" .->` montre un retour ou ce qui se passe hors de l'écran (un autre acteur, plus tard). Pas de trait sans flèche (`---`) ni de flèche muette entre deux écrans.
-7. **Au plus un nœud mis en avant**, celui que le use case change, avec une bordure épaisse qui reste lisible en clair comme en sombre, jamais une couleur de fond :
+7. **Au plus un nœud mis en avant**, celui que le use case change, avec une bordure épaisse qui reste lisible en clair comme en sombre, jamais une couleur de fond ni les couleurs de l'app (pas de `themeVariables`) :
    ```
    classDef changed stroke-width:3px
    class opened changed
@@ -40,6 +41,46 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 8. **Des identifiants courts et parlants, en anglais** (`prep`, `confirm`, `opened`, `EventInPreparation`), pris au glossaire quand le code a déjà le nom : ils ne s'affichent pas mais se relisent dans le diff. Évite `end` et les identifiants qui commencent par `o` ou `x` juste après un trait collés au trait sans espace (`A---oB`), que Mermaid lit comme une flèche à cercle ou à croix.
 9. **Des libellés toujours entre guillemets droits** `"…"` dès qu'ils contiennent une ponctuation ; à l'intérieur, les guillemets français « … » plutôt que `"`, qui casse le rendu.
 10. **Une seule direction par type** : `flowchart TD` (de haut en bas), car un parcours de plusieurs écrans de gauche à droite devient trop large et se lit en tout petit dans une colonne de texte ; `stateDiagram-v2` en `direction LR`, car ses états tiennent en une ou deux lignes. Pas de `subgraph` pour séparer les acteurs : une flèche qui y entre traverse son titre ; la forme du nœud (règle 5) suffit.
+
+11. **Style croquis dans une proposition, et seulement là.** Tout schéma d'une proposition à valider (spec, plan, revue) commence par l'en-tête ci-dessous, pour qu'on voie au premier regard qu'il s'agit d'un brouillon ; les schémas de `docs/` gardent le style par défaut.
+   ```
+   ---
+   config:
+     look: handDrawn
+     theme: neutral
+   ---
+   ```
+
+### Un écran en maquette
+
+- `block-beta` et `columns 2` : la première case, sur toute la largeur (`:2`), porte le nom de l'écran et son état ; puis une ligne par élément, libellé à gauche, valeur à droite ; une dernière case pleine largeur pour l'action ou ce qui se partage.
+- Les vraies valeurs de l'exemple, comme partout ; pas de bouton dessiné qui n'existe pas dans l'API.
+
+```mermaid
+block-beta
+    columns 2
+    title["Fête du village · Ouverte"]:2
+    a["Limonade 25 cl"] b["2,00 €"]
+    c["Crêpe"] d["2,50 €"]
+    e["Consigne gobelet"] f["1,00 €"]
+    qr["QR code · code 4821"]:2
+```
+
+### Qui passe la main à qui
+
+- `sequenceDiagram` : les personnes en `actor`, l'application en `participant`, nommés en français (`actor Orga as Organisateur`).
+- Un message par geste, libellé du bouton ou de ce que voit la personne ; la réponse en pointillé (`-->>`).
+
+```mermaid
+sequenceDiagram
+    actor Orga as Organisateur
+    participant App as Caisse buvette
+    actor Bene as Bénévole
+    Orga->>App: Ouvrir la buvette
+    App-->>Orga: Ouverte · QR code · code 4821
+    Bene->>App: scanne le QR code
+    App-->>Bene: La caisse sera bientôt disponible.
+```
 
 ### États d'un agrégat
 
