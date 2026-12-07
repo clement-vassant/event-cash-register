@@ -1,4 +1,5 @@
-const FENCE = /^(\s*)(`{3,}|~{3,})\s*([^\s`]*)/;
+// A backtick fence's info string holds no backtick: ```js``` is inline code, not a fence.
+const FENCE = /^(\s*)(?:(`{3,})\s*([^`\s]*)[^`]*|(~{3,})\s*(\S*).*)$/;
 
 export function extractMermaidBlocks(markdown) {
   const lines = markdown.split(/\r?\n/);
@@ -9,7 +10,9 @@ export function extractMermaidBlocks(markdown) {
     if (open === null) {
       const fence = FENCE.exec(text);
       if (fence) {
-        const [, indent, marker, language] = fence;
+        const [, indent, backticks, backtickLanguage, tildes, tildeLanguage] = fence;
+        const marker = backticks ?? tildes;
+        const language = backtickLanguage ?? tildeLanguage;
         open = { indent: indent.length, marker, mermaid: language === 'mermaid', line: index + 1, body: [] };
       }
       return;

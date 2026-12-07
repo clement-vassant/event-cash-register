@@ -14,7 +14,7 @@ async function aRepositoryWith(files) {
   return root;
 }
 
-test('accepts the diagram types the project draws', async () => {
+test('accepts flowchart, state, sequence and block diagrams', async () => {
   const root = await aRepositoryWith({
     'docs/use-cases/open-the-stand.md': [
       '```mermaid',

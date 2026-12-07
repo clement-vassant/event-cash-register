@@ -9,5 +9,8 @@
   "scripts": {
     "test": "node --test",
     "check": "node check-mermaid.mjs ../.."
+  },
+  "engines": {
+    "node": ">=22.22.2"
   }
 }

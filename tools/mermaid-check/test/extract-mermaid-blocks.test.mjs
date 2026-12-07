@@ -48,3 +48,9 @@ test('keeps an unclosed block up to the end of the document', () => {
 
   assert.deepEqual(extractMermaidBlocks(markdown), [{ line: 1, source: 'flowchart TD' }]);
 });
+
+test('does not take inline code on a line of its own for a fence', () => {
+  const markdown = ['```js``` inline', '', '```mermaid', 'flowchart TD', '```'].join('\n');
+
+  assert.deepEqual(extractMermaidBlocks(markdown), [{ line: 3, source: 'flowchart TD' }]);
+});
