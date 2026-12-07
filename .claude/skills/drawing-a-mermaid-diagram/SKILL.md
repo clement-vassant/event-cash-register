@@ -50,6 +50,7 @@ Sources : la [documentation Mermaid](https://mermaid.js.org/) (syntaxe des `flow
 ## Avant de rendre le document
 
 - Relis chaque libellé : moins de 25 caractères par ligne, aucune balise autre que `<br/>`, aucun `"` à l'intérieur d'un libellé.
+- Certains afficheurs (l'application mobile de Claude, par exemple) montrent la source du bloc `mermaid` au lieu du dessin. Le schéma doit donc se lire aussi en texte : nœuds déclarés dans l'ordre du parcours, puis les flèches dans le même ordre, et rien de ce que l'humain doit décider n'est seulement dans le schéma (le tableau des cas ou une phrase le redit).
 - Si un rendu est à portée (aperçu de la PR sur GitHub, [Mermaid Live](https://mermaid.live)), regarde-le en clair et en sombre ; sinon, dis que le schéma n'a pas été rendu.
 
 ## Exemple : ouvrir la buvette
