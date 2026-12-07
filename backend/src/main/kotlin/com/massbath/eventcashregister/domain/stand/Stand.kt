@@ -60,7 +60,7 @@ data class OpenStand internal constructor(
 
     /**
      * Lets a volunteer into the cash register if [typedCode] is the volunteer access code, and records it as wrong otherwise.
-     * Once too many wrong codes were typed within a minute, on [device] or for the whole stand, even the right one is refused
+     * Once too many wrong codes were typed within a minute, on [device] or for the whole event, even the right one is refused
      * and not recorded, so that only the wrong codes themselves keep the cash register closed.
      */
     fun letInAVolunteer(

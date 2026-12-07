@@ -63,9 +63,9 @@ Ils viennent du design et peuvent encore changer avec la revue du modèle.
 
 | Terme métier | Dans le code | Définition |
 |---|---|---|
-| Clôturer la buvette | `closeTheStand()` | Faire passer l'événement ouvert à `ClosedEvent` : compter la caisse ; plus aucune vente possible |
-| Buvette clôturée | `ClosedEvent` | L'événement après le service : la carte ne change plus |
-| En rupture | `soldOut` | Article temporairement retiré de la vente pendant le service ; il reste sur la carte, à son prix |
+| Clôturer la buvette | `closeTheStand()` | Faire passer la buvette ouverte à `ClosedStand` : compter la caisse ; plus aucune vente possible. Ce que devient l'événement (`OpenEvent`) se décidera avec ce use case |
+| Buvette clôturée | `ClosedStand` | La buvette après le service : plus aucune vente |
+| En rupture | `soldOut` (sur `OpenStand`) | Article temporairement retiré de la vente pendant le service ; il reste sur la carte, à son prix |
 | Rendre des gobelets | `returnCups()` | Rembourser la consigne de gobelets rapportés |
 | Vente | `Sale` | Une commande payée, figée (prix et libellés recopiés) |
 | Encaisser en espèces / par carte | `payInCash()` / `payByCard()` | Transformer la commande en vente |
