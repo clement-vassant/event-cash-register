@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.domain.stand
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.TooManyWrongAccessCodes
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
+import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId

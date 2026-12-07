@@ -1,9 +1,11 @@
 package com.massbath.eventcashregister.domain.stand
 
+import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.ValueObject
 
@@ -15,7 +17,7 @@ data class Order private constructor(
     val cups: CupCount,
     val cupDeposit: CupDeposit,
 ) {
-    val cupDepositTotal: Money get() = cupDeposit.amount * cups.value
+    val cupDepositTotal: Money get() = cupDeposit * cups
 
     val total: Money get() = lines.fold(cupDepositTotal) { total, line -> total + line.amount }
 
@@ -43,5 +45,5 @@ data class OrderLine internal constructor(
     val item: MenuItem,
     val quantity: Quantity,
 ) {
-    val amount: Money get() = item.price.amount * quantity.value
+    val amount: Money get() = item.price * quantity
 }
