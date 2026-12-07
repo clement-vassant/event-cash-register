@@ -187,6 +187,7 @@ describe('Volunteer cash register page', () => {
 
   describe('the phone', () => {
     beforeEach(() => server.use(entryRefused('WRONG_VOLUNTEER_ACCESS_CODE')))
+    afterEach(() => vi.restoreAllMocks())
 
     it('sends the same phone identifier with every code typed on this browser', async () => {
       const { user } = renderAppAt(villageFairPage)
@@ -223,6 +224,20 @@ describe('Volunteer cash register page', () => {
         ),
       )
       expect(after.deviceId).toBe(before.deviceId)
+    })
+
+    it('draws a phone identifier even when the page is served over plain HTTP, where crypto.randomUUID is missing', async () => {
+      vi.spyOn(crypto, 'randomUUID').mockImplementation(() => {
+        throw new TypeError('crypto.randomUUID is not available outside a secure context')
+      })
+      const { user } = renderAppAt(villageFairPage)
+
+      await enterWith(user, '1234')
+      await screen.findByText('Code incorrect.')
+
+      const [request] = requestsTo('POST', enterTheCashRegisterPath(VILLAGE_FAIR_ID))
+      const { deviceId } = (await request.json()) as { deviceId: string }
+      expect(deviceId).toMatch(UUID)
     })
   })
 

@@ -206,6 +206,11 @@ export class Organizer {
     await this.standOpening.cancel();
   }
 
+  /** The absolute link « Partager la caisse aux bénévoles » shows (what its QR code encodes), to hand to a volunteer. */
+  async readsTheSharedCashRegisterLink(): Promise<string> {
+    return this.sharePanel.linkAddress();
+  }
+
   /** The link of the share panel, in the same tab. */
   async followsTheCashRegisterLink(): Promise<void> {
     await this.sharePanel.followTheLink();
@@ -353,9 +358,9 @@ export class Organizer {
     await this.sharePanel.expectDisplayed(eventId, accessCode);
   }
 
-  /** Where the shared link leads: the page volunteers will see. */
+  /** Where the shared link leads: the page volunteers will see, which asks for the volunteer access code. */
   async landsOnTheVolunteerCashRegister(): Promise<void> {
-    await this.volunteerCashRegister.expectSoonAvailable();
+    await this.volunteerCashRegister.expectAskingForTheAccessCode();
   }
 
   async seesNoWayToShareTheCashRegister(): Promise<void> {

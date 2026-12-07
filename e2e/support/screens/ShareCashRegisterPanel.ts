@@ -19,6 +19,12 @@ export class ShareCashRegisterPanel {
     await expect(this.region()).toHaveCount(0);
   }
 
+  async linkAddress(): Promise<string> {
+    const href = await this.region().getByRole('link').getAttribute('href');
+    expect(href, 'the link to the volunteer cash register').not.toBeNull();
+    return href ?? '';
+  }
+
   async followTheLink(): Promise<void> {
     await this.region().getByRole('link').click();
   }
