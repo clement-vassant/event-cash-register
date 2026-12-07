@@ -206,13 +206,13 @@ Le bénévole tient la caisse de la buvette pendant l'événement, sur son tél�
 
 ### Entrer dans la caisse
 
-À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix. Pour l'instant, la caisse sert à consulter la carte : la prise de commande et l'encaissement ne sont pas encore livrés.
+À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients (voir [Saisir une commande](#saisir-une-commande)). L'encaissement n'est pas encore livré.
 
 1. Scannez le QR code que l'organisateur montre une fois la buvette ouverte, ou ouvrez le lien qu'il vous a envoyé. Le téléphone affiche « Caisse bénévoles », sans demander de mot de passe ; la page ne montre rien de l'événement tant que le code n'est pas tapé.
 2. Tapez le code d'accès bénévoles que l'organisateur vous a donné dans « Code d'accès » (le téléphone propose son clavier de chiffres), puis appuyez sur « Entrer » (le bouton affiche « Vérification… » pendant la vérification).
-3. La caisse s'ouvre : le nom de l'événement, par exemple « Fête du village », puis « Carte », avec chaque article dans l'ordre de la carte et son prix (« Limonade 25 cl », « 2,00 € »). L'onglet du navigateur prend le nom de l'événement.
+3. La caisse s'ouvre : le nom de l'événement, par exemple « Fête du village », puis « Carte », avec chaque article dans l'ordre de la carte et son prix (« Limonade 25 cl », « 2,00 € »), et, si la buvette prête des gobelets, la consigne (« Consigne gobelet : 1,00 € »). L'onglet du navigateur prend le nom de l'événement.
 
-La caisse ne montre ni le code d'accès ni le fond de caisse. Elle n'a pas encore de bouton : on ne peut pas encore y prendre de commande.
+La caisse ne montre ni le code d'accès ni le fond de caisse.
 
 Ce que l'app retient : vous restez dans la caisse 12 heures sur ce téléphone. En rechargeant la page ou en rouvrant le lien, même après avoir fermé l'onglet, la caisse revient après « Chargement de la caisse… », sans retaper le code. Cela ne vaut que pour cet événement : le lien de la caisse d'une autre buvette redemande son propre code. Plusieurs bénévoles peuvent être dans la même caisse en même temps, chacun sur son téléphone. L'organisateur, même connecté, tape le code comme un bénévole.
 
@@ -229,6 +229,30 @@ Sauf « Code incorrect. », ces messages s'affichent en haut de la page et le co
 
 Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à nouveau le code. » avec le champ « Code d'accès » vide : retapez le code. Si le serveur ne répond pas quand vous appuyez sur « Entrer » : « Impossible de joindre le serveur. Réessayez. », et le code tapé reste en place ; quand vous revenez dans la caisse, le même message s'affiche avec le bouton « Réessayer ».
 
+### Saisir une commande
+
+À quoi ça sert : au comptoir, composer la commande d'un client sur la carte, gobelets compris, et lire le total à lui demander. L'app fait tous les calculs. La commande n'est ni payée ni enregistrée : l'encaissement n'est pas encore livré.
+
+1. Dans la caisse, sous « Carte », chaque article porte « − », sa quantité et « + ». Appuyez sur « + » pour ajouter l'article à la commande, sur « − » pour en retirer un (un lecteur d'écran les annonce « Ajouter Limonade 25 cl » et « Retirer Limonade 25 cl »). « − » n'apparaît que pour un article déjà dans la commande. Il n'y a aucun chiffre à taper.
+2. Si la buvette prête des gobelets, la ligne « Gobelets », sous la carte, se règle de la même façon (« Ajouter un gobelet », « Retirer un gobelet »), sous le rappel « Consigne gobelet : 1,00 € ». Une nouvelle commande compte 0 gobelet : ajoutez ceux que le client prend, aucun s'il a déjà le sien. Une commande peut ne compter que des gobelets.
+3. En bas de l'écran, lisez le total, par exemple « Total : 8,50 € ».
+4. Le client servi, appuyez sur « Vider la commande ». L'app demande « Vider la commande ? » : appuyez sur « Vider » pour repartir d'une commande vide pour le client suivant, ou sur « Annuler » pour garder la commande.
+
+Ce que l'app calcule pour vous : le montant de chaque article commandé (2 « Limonade 25 cl » à 2,00 € : « 4,00 € »), affiché au bout de sa ligne ; la consigne des gobelets (2 gobelets à 1,00 € : « 2,00 € ») ; et le total, articles et consigne compris. Une commande vide affiche « Commande vide » et « Total : 0,00 € ». Après chaque appui, la quantité change tout de suite ; le temps que l'app recalcule, les montants passent en gris et le total affiche « Total : Calcul… ». Les prix et la consigne sont ceux figés à l'ouverture de la buvette.
+
+Si la buvette ne prête pas de gobelets (consigne à 0), la caisse n'affiche ni « Gobelets » ni « Consigne gobelet ».
+
+Ce que l'app retient : la commande en cours reste sur le téléphone tant qu'elle n'est pas vidée, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compose sa propre commande sur son téléphone, sans gêner les autres.
+
+Ce que l'app signale :
+
+| Situation | Ce qui se passe |
+|---|---|
+| Le serveur ne répond pas | « Impossible de joindre le serveur. Réessayez. » au-dessus du total, qui affiche « Total : — » ; la commande reste en place, et « Réessayer » relance le calcul |
+| La commande gardée sur le téléphone ne correspond plus à la buvette, par exemple un article qui n'est plus sur la carte | « Cette commande n'était plus valable : elle a été vidée. », et la commande repart vide |
+| L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande en cours revient |
+| La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
+
 ## Pas encore possible
 
 - Modifier ou supprimer un événement préparé.
@@ -236,10 +260,11 @@ Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à no
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
-- Prendre une commande et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
+- Encaisser une commande, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas). Une commande saisie n'est pas encore enregistrée.
+- Corriger ou annuler une vente une fois encaissée.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».
-- Compter les gobelets prêtés à chaque commande, et rendre la consigne des gobelets rapportés.
+- Rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
 - Changer le mot de passe de l'organisateur depuis l'app : il est fixé à l'installation.

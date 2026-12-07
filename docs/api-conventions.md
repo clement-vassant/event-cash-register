@@ -21,7 +21,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`.
 - `self` pointe vers la ressource elle-même. Chaque ressource a le sien, y compris chaque élément d'une liste.
 - Exception : un élément sans route de lecture n'a pas de `self` (aujourd'hui un article de la carte, qui se lit avec son événement).
-- Exception, pour l'instant : la caisse des bénévoles (`GET /api/cash-registers/{eventId}`, `CashRegisterView`) et la session bénévole n'ont pas de `_links`. La caisse n'offre encore aucune action, et le front construit ses deux adresses d'après l'identifiant de l'événement du QR code (voir « Front : il suit les liens »). Ses liens viendront avec la première action de la caisse.
+- Exception : la caisse des bénévoles (`GET /api/cash-registers/{eventId}`, `CashRegisterView`) n'a pas de `self`, et la session bénévole n'a pas de `_links` : le front construit ces deux adresses d'après l'identifiant de l'événement du QR code (voir « Front : il suit les liens »). La caisse porte en revanche le lien de son action, `takeAnOrder`. Le résultat d'un calcul sans effet (le total d'une commande) n'a pas de `_links`.
 - Une action disponible donne un lien ; une action indisponible n'en donne pas. L'absence du lien est l'information.
 - Une collection porte les liens qui la concernent, comme la création : `GET /api/events` → `_links.prepareAnEvent`.
 - Les éléments d'une liste portent leurs propres liens (modifier ou retirer un article de la carte se trouve sur l'article).
@@ -32,7 +32,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). La correspondance est mécanique : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`.
 - `self` est la seule relation technique.
 - Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu/items`), plutôt qu'un `PATCH` générique sur un statut.
-- Le verbe suit la sémantique HTTP (RFC 9110) : `POST` crée, ou déclenche une action qui ne se rejoue pas à l'identique (ouvrir la buvette : `POST /api/events/{id}/opening`, refusé en 409 la seconde fois) ; `PUT` remplace une ressource et donne le même résultat si on le rejoue (fixer la consigne) ; `DELETE` retire.
+- Le verbe suit la sémantique HTTP (RFC 9110) : `POST` crée, ou déclenche une action qui ne se rejoue pas à l'identique (ouvrir la buvette : `POST /api/events/{id}/opening`, refusé en 409 la seconde fois) ; `PUT` remplace une ressource et donne le même résultat si on le rejoue (fixer la consigne) ; `DELETE` retire. Un calcul sans effet dont l'entrée est un corps passe en `POST`, faute de corps en `GET` : le total d'une commande (`POST /api/cash-registers/{eventId}/order-total`) n'enregistre rien.
 
 ## Domaine : l'agrégat expose ses actions
 
@@ -45,7 +45,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - le passage d'un état à l'autre est une fonction du domaine sur l'état de départ (`EventInPreparation.openTheStand(): OpenEvent`).
 - Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
 - Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
-- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Le tri selon la session (organisateur ou bénévole) se fait dans l'infrastructure de sécurité, pas dans le domaine.
+- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. De même, `takeAnOrder` sur la caisse n'a pas d'`EventAction` : la caisse n'existe que buvette ouverte (`getOpen()`), où saisir une commande est toujours possible, donc `CashRegisterController` ajoute le lien à chaque caisse. Le tri selon la session (organisateur ou bénévole) se fait dans l'infrastructure de sécurité, pas dans le domaine.
 
 ## Application : la vue porte les actions
 
@@ -72,7 +72,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - la caisse bénévoles ouverte par le QR code (`/caisse/:eventId` → `POST /api/cash-registers/{eventId}/session` pour entrer, `GET /api/cash-registers/{eventId}` pour la lire), car le bénévole n'a que l'identifiant de l'événement de son adresse (`api/volunteerApi.ts`).
 - Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
 - Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
-- Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode.
+- Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode. La caisse des bénévoles suit ses liens avec le jeton bénévole, par `volunteerApi` (`takeAnOrder(link, token, order)`), puisque `followLink` envoie le jeton organisateur.
 - Un composant `LinkButton` reçoit `link: Link | undefined` et ne rend rien quand le lien manque. Afficher un bouton selon l'état revient donc à lui passer le lien reçu, sans condition écrite dans l'écran.
 - Une lecture suit un lien `GET` (ex. charger une sous-ressource depuis son `href`) ; une écriture recharge ensuite la ressource par son `self`, qui rapporte les nouveaux liens.
 - Les refus (problem details avec codes) s'affichent comme aujourd'hui, d'après leurs codes.

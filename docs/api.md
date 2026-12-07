@@ -2,7 +2,7 @@
 
 L'API répond sous `/api`. Les corps sont en JSON, les montants en centimes.
 
-Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL, hors points d'entrée. La convention est dans [api-conventions.md](api-conventions.md) ; la caisse des bénévoles n'a pas encore de liens (voir [Caisse bénévoles](#caisse-bénévoles)).
+Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL, hors points d'entrée. La convention est dans [api-conventions.md](api-conventions.md) ; la caisse des bénévoles n'a pas de `self` (voir [Caisse bénévoles](#caisse-bénévoles)).
 
 ## Session organisateur
 
@@ -192,7 +192,7 @@ Sans session organisateur, la route répond 401 « Organizer session required »
 
 ## Caisse bénévoles
 
-Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). Ce sont des points d'entrée : le front construit leur adresse d'après celle de la page, et leurs réponses n'ont pas de `_links` tant que la caisse n'offre aucune action ([api-conventions.md](api-conventions.md#format-des-réponses)).
+Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte le lien de son action, `takeAnOrder`, que le front suit pour calculer le total d'une commande ([api-conventions.md](api-conventions.md#format-des-réponses)).
 
 Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévole n'a pas de compte : le bon code d'accès lui donne un jeton de session bénévole, un JWT signé en HS256 avec le même `ORGANIZER_TOKEN_SECRET`, de scope `VOLUNTEER`, dont le sujet (`sub`) est l'`EventId`, valable 12 heures. Il ouvre la caisse de cet événement seulement, et aucune route de l'organisateur (403 « Organizer access required ») ; le jeton organisateur, lui, n'ouvre pas la caisse. Toute autre méthode ou tout autre chemin sous `/api/cash-registers` répond 401 « Volunteer session required ».
 
@@ -222,14 +222,52 @@ Un code faux répond 400, et non 401, que le front lit comme une session expiré
 
 Avec le jeton de session bénévole de cet événement dans `Authorization: Bearer <jeton>`.
 
-- 200, la carte dans son ordre, sans le code d'accès, le fond de caisse, la consigne gobelet ni la catégorie des articles :
+- 200, la carte dans son ordre et la consigne gobelet, sans le code d'accès, le fond de caisse ni la catégorie des articles :
 
 ```json
 {"eventName": "Fête du village",
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "priceCents": 200},
-          {"id": "<itemId>", "name": "Crêpe", "priceCents": 250}]}
+          {"id": "<itemId>", "name": "Crêpe", "priceCents": 250}],
+ "lendsCups": true, "cupDepositCents": 100,
+ "_links": {"takeAnOrder": {"href": "/api/cash-registers/<eventId>/order-total", "method": "POST"}}}
 ```
+
+- `cupDepositCents` est la consigne gobelet de la buvette ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front n'affiche les gobelets que d'après `lendsCups`.
+- `_links` : `takeAnOrder`, toujours présent, puisque la caisse n'existe que buvette ouverte. Pas de `self`.
 
 - 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un événement inconnu.
 - 409 « Event not open » (`EVENT_NOT_OPEN`) pour un événement qui n'est pas ouvert ; aujourd'hui une buvette ouverte le reste, et seule une buvette ouverte donne un jeton.
+
+### `POST /api/cash-registers/{eventId}/order-total` : saisir une commande
+
+Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de session bénévole de cet événement, à chaque changement de la commande en cours. La route calcule la commande au prix de la carte et à la consigne gobelet de la buvette, sans rien enregistrer : elle ne modifie pas l'événement, et deux téléphones ne se gênent jamais. C'est un `POST` parce que l'entrée est un corps ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
+
+```json
+{"quantities": {"<lemonadeId>": 2, "<crepeId>": 1}, "cups": 2}
+```
+
+`quantities` associe à l'identifiant de chaque article commandé sa quantité ; un article absent n'est pas commandé. `cups` est le nombre de gobelets pris par le client.
+
+- 200, sans `_links` :
+
+```json
+{"lines": [{"menuItemId": "<lemonadeId>", "name": "Limonade 25 cl", "priceCents": 200, "quantity": 2, "amountCents": 400},
+           {"menuItemId": "<crepeId>", "name": "Crêpe", "priceCents": 250, "quantity": 1, "amountCents": 250}],
+ "cups": 2, "cupDepositCents": 100, "cupDepositTotalCents": 200, "totalCents": 850}
+```
+
+- `lines` suit l'ordre de la carte, quel que soit l'ordre de `quantities` ; `amountCents` est le prix multiplié par la quantité. Une commande vide donne `lines` vide et `totalCents` 0.
+- `cupDepositTotalCents` est `cups` multiplié par la consigne gobelet `cupDepositCents` ; `totalCents` est la somme des lignes plus `cupDepositTotalCents`.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code ; un seul refus à la fois. L'événement est vérifié d'abord, puis le nombre de gobelets, puis chaque article.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement n'est pas ouvert |
+| `INVALID_CUP_COUNT` | 400 | Invalid cup count | `cups` négatif |
+| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | des gobelets alors que la consigne gobelet est à 0 |
+| `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | un article qui n'est pas sur la carte de cette buvette |
+| `INVALID_QUANTITY` | 400 | Invalid quantity | une quantité de 0 ou moins |
+
+Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », comme la lecture de la caisse. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.

@@ -2,14 +2,14 @@
 
 **What it does.** At the counter, a volunteer in the cash register composes a customer's order from the menu: each item has « − », its quantity and « + », and the volunteer sets the number of cups the customer takes the same way, never typing a figure. After each change, the cash register shows the lines of the order in the order of the menu, each with its amount, the cups at the cup deposit, and « Total : … » as computed by the API. « Vider la commande », once confirmed, starts over for the next customer. Taking the payment is the next use case: the order is neither paid nor recorded yet.
 
-The order in progress stays on the phone, kept through a reload. `TakeAnOrder` is not a write: it reads the event through `EventRepository.getOpen` (an order exists only while the stand is open) and asks the `OpenEvent` to take the order (`takeAnOrder`), which returns an `Order`, a value object with its `OrderLine`s (`MenuItem` and `Quantity`, 1 or more), its `CupCount` (0 or more, 0 by default), its cup deposit total and its total. Nothing is saved, so it never clashes with another phone. An item that is not on the menu of the event is refused (`MenuItemNotFound`); cups on a stand that lends none are refused (`StandLendsNoCups`). The cash register (`CashRegisterView`) now tells whether the stand lends cups and shows « Consigne gobelet : 1,00 € ».
+The order in progress stays on the phone, kept through a reload. `TakeAnOrder` is not a write: it reads the event through `EventRepository.getOpen` (an order exists only while the stand is open) and asks the `OpenEvent` to take the order (`takeAnOrder`), which returns an `Order`, a value object with its `OrderLine`s (`MenuItem` and `Quantity`, 1 or more), its `CupCount` (0 or more, 0 by default), its cup deposit total and its total. Nothing is saved, so it never clashes with another phone. An item that is not on the menu of the event is refused (`MenuItemNotFound`); cups on a stand that lends none are refused (`StandLendsNoCups`). The cash register (`CashRegisterView`) also tells whether the stand lends cups and shows « Consigne gobelet : 1,00 € ».
 
 **Who.** A volunteer in the cash register of the event, on their phone. Each phone composes its own order.
 
 ```gherkin
 Feature: Take an order
   At the counter, a volunteer in the cash register composes a customer's order
-  from the menu, types how many cups the customer takes, and reads the total.
+  from the menu, sets how many cups the customer takes, and reads the total.
   The order is neither paid nor recorded yet: taking the payment is the next use case.
 
   Background:
@@ -64,7 +64,7 @@ Feature: Take an order
       Then they read « Commande vide »
       And they read « Total : 0,00 € »
 
-  Rule: The volunteer types the number of cups, 0 unless they change it
+  Rule: The volunteer sets the number of cups, 0 unless they change it
 
     Example: A new order takes no cups
       Given the cup deposit of « Fête du village » is 1,00 €
@@ -120,6 +120,22 @@ Feature: Take an order
     Example: The page reloads during an order
       Given the order holds 2 « Limonade 25 cl »
       When the volunteer comes back to the cash register
+      Then the order still holds 2 « Limonade 25 cl »
+
+  Rule: A kept order the cash register no longer takes is emptied
+
+    Example: A kept item is no longer on the menu
+      Given the phone kept an order of 1 « Barbe à papa », an item that is not on the menu of « Fête du village »
+      When the volunteer comes back to the cash register
+      Then they read « Cette commande n'était plus valable : elle a été vidée. »
+      And they read « Commande vide »
+
+  Rule: A volunteer whose access expired during an order gets it back once in again
+
+    Example: The session expires during an order
+      Given the order holds 2 « Limonade 25 cl »
+      And the session of the volunteer expired
+      When the volunteer enters the cash register again with its access code
       Then the order still holds 2 « Limonade 25 cl »
 
   Rule: The cash register shows the cup deposit of a stand that lends cups
