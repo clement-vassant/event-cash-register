@@ -57,7 +57,12 @@ class TakeAnOrderTest {
         val order = villageFair.order(lemonadeId to 2)
 
         // Then
-        assertThat(order).holdsOnly(lemonadeId).named("Lemonade 25 cl").pricedAtCents(200).times(2).amountingToCents(400)
+        assertThat(order)
+            .holdsOnly(lemonadeId)
+            .named("Lemonade 25 cl")
+            .pricedAtCents(200)
+            .times(2)
+            .amountingToCents(400)
     }
 
     @Test
@@ -100,7 +105,11 @@ class TakeAnOrderTest {
         val order = villageFair.order(lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
-        assertThat(order).hasCups(2).hasCupDepositOfCents(100).hasCupDepositTotalOfCents(200).totalsCents(850)
+        assertThat(order)
+            .hasCups(2)
+            .hasCupDepositOfCents(100)
+            .hasCupDepositTotalOfCents(200)
+            .totalsCents(850)
     }
 
     @Test
