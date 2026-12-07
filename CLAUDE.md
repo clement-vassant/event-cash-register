@@ -10,6 +10,7 @@ Ce que couvre la version en cours et les règles métier transverses : [docs/pro
 ## Règles de travail
 
 - **Jamais de push ni de merge sur `main`.** Une branche et une pull request par demande, un seul sujet par PR (une remarque sur un autre sujet devient une demande à part) ; seul un humain merge, une fois la CI verte.
+- **Un worktree git par thread, PR ouverte tôt** : chaque thread travaille dans son propre worktree (jamais dans la copie de travail d'un humain ni d'un autre thread) et ouvre sa pull request, en brouillon, dès son premier commit poussé ; elle passe prête pour revue quand le use case est fini.
 - **Amélioration continue** : toute remarque d'un humain qui vaut règle durable (revue de PR, échange sur un sujet) est reportée, dans la PR du sujet en cours, pour qu'il n'ait pas à la redire. Elle va là où elle servira, sans mélanger produit et méthode :
   - une décision produit (use case, règle métier, périmètre d'une version) va dans `docs/` : `docs/use-cases/`, `docs/product-scope.md`, `docs/glossary.md` ;
   - une règle de méthode ou de code va dans ce fichier si elle est commune, dans l'agent concerné (`.claude/agents/`) ou un skill si elle est propre à son métier. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
