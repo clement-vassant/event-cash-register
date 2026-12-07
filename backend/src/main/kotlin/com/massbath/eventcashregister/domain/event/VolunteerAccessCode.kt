@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import org.jmolecules.ddd.annotation.ValueObject
+import java.security.MessageDigest
 
 @ValueObject
 @JvmInline
@@ -19,6 +20,9 @@ value class VolunteerAccessCode private constructor(
 
         fun hydrate(value: String): VolunteerAccessCode = VolunteerAccessCode(value)
     }
+
+    // Constant-time comparison, so that response times do not leak how many digits of a guess are right.
+    fun isTypedAs(typed: String): Boolean = MessageDigest.isEqual(value.toByteArray(), typed.toByteArray())
 
     // Masked so that the code never ends up in logs or error messages.
     override fun toString(): String = "VolunteerAccessCode(****)"

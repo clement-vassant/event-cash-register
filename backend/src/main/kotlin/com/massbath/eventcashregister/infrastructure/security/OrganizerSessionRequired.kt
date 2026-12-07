@@ -15,7 +15,7 @@ import tools.jackson.databind.json.JsonMapper
 import java.net.URI
 
 // Spring Security answers before any controller, so it writes the problem details itself.
-private fun HttpServletResponse.writeProblem(
+internal fun HttpServletResponse.writeProblem(
     jsonMapper: JsonMapper,
     request: HttpServletRequest,
     status: HttpStatus,

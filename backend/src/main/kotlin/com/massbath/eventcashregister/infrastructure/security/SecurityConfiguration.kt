@@ -3,10 +3,13 @@ package com.massbath.eventcashregister.infrastructure.security
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import org.springframework.core.annotation.Order
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
 import org.springframework.security.config.http.SessionCreationPolicy
+import org.springframework.security.oauth2.core.OAuth2TokenValidator
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.jwt.JwtDecoder
 import org.springframework.security.oauth2.jwt.JwtEncoder
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator
@@ -24,6 +27,38 @@ import javax.crypto.spec.SecretKeySpec
 @Configuration
 @EnableConfigurationProperties(OrganizerProperties::class)
 class SecurityConfiguration {
+    // Its own chain, before the organizer's which takes any request: the cash register answers 401 to any session it refuses.
+    @Bean
+    @Order(1)
+    fun cashRegisterFilterChain(
+        http: HttpSecurity,
+        jsonMapper: JsonMapper,
+        organizer: OrganizerProperties,
+        clock: Clock,
+    ): SecurityFilterChain {
+        val sessionRequired = VolunteerSessionRequired(jsonMapper)
+        return http
+            .securityMatcher("$CASH_REGISTERS/**")
+            .authorizeHttpRequests {
+                it
+                    .requestMatchers(HttpMethod.POST, "$CASH_REGISTERS/{$EVENT_ID}/session")
+                    .permitAll()
+                    .requestMatchers(HttpMethod.GET, "$CASH_REGISTERS/{$EVENT_ID}")
+                    .access(volunteerOfTheCashRegister(EVENT_ID))
+                    .anyRequest()
+                    .denyAll()
+            }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .csrf { it.disable() }
+            .oauth2ResourceServer {
+                it
+                    .jwt { jwt -> jwt.decoder(sessionDecoder(organizer, clock)) }
+                    .authenticationEntryPoint(sessionRequired)
+                    .accessDeniedHandler(sessionRequired)
+            }.exceptionHandling { it.authenticationEntryPoint(sessionRequired).accessDeniedHandler(sessionRequired) }
+            .addFilterAfter(EventInLogs(), BearerTokenAuthenticationFilter::class.java)
+            .build()
+    }
+
     @Bean
     fun securityFilterChain(
         http: HttpSecurity,
@@ -41,7 +76,7 @@ class SecurityConfiguration {
                     .requestMatchers("/actuator/health", "/error")
                     .permitAll()
                     .anyRequest()
-                    .hasAuthority("SCOPE_${OrganizerSessionTokens.ORGANIZER_SCOPE}")
+                    .hasAuthority("SCOPE_${SessionTokens.ORGANIZER_SCOPE}")
             }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             // The token travels in the Authorization header, never in a cookie, so a forged cross-site request cannot carry it.
             .csrf { it.disable() }
@@ -59,15 +94,30 @@ class SecurityConfiguration {
     fun organizerSessionTokens(
         organizer: OrganizerProperties,
         clock: Clock,
-    ): OrganizerSessionTokens {
-        val encoder: JwtEncoder = NimbusJwtEncoder.withSecretKey(signingKey(organizer)).algorithm(MacAlgorithm.HS256).build()
-        return OrganizerSessionTokens(encoder, clock)
-    }
+    ): OrganizerSessionTokens = OrganizerSessionTokens(sessionEncoder(organizer), clock)
+
+    @Bean
+    fun volunteerSessionTokens(
+        organizer: OrganizerProperties,
+        clock: Clock,
+    ): VolunteerSessionTokens = VolunteerSessionTokens(sessionEncoder(organizer), clock)
+
+    @Bean
+    fun wrongAccessCodes(): InMemoryWrongAccessCodes = InMemoryWrongAccessCodes()
 
     @Bean
     fun organizerSessionDecoder(
         organizer: OrganizerProperties,
         clock: Clock,
+    ): JwtDecoder = sessionDecoder(organizer, clock, AssociationSubject())
+
+    private fun sessionEncoder(organizer: OrganizerProperties): JwtEncoder =
+        NimbusJwtEncoder.withSecretKey(signingKey(organizer)).algorithm(MacAlgorithm.HS256).build()
+
+    private fun sessionDecoder(
+        organizer: OrganizerProperties,
+        clock: Clock,
+        vararg checks: OAuth2TokenValidator<Jwt>,
     ): JwtDecoder {
         // No clock skew: the token is issued and checked by this same server. A token without expiry would never end.
         val notExpired =
@@ -79,12 +129,14 @@ class SecurityConfiguration {
             .withSecretKey(signingKey(organizer))
             .macAlgorithm(MacAlgorithm.HS256)
             .build()
-            .apply { setJwtValidator(JwtValidators.createDefaultWithValidators(notExpired, AssociationSubject())) }
+            .apply { setJwtValidator(JwtValidators.createDefaultWithValidators(notExpired, *checks)) }
     }
 
     private fun signingKey(organizer: OrganizerProperties): SecretKey = SecretKeySpec(organizer.tokenSecret.toByteArray(), "HmacSHA256")
 
     companion object {
         const val ORGANIZER_SESSION = "/api/organizer/session"
+        const val CASH_REGISTERS = "/api/cash-registers"
+        private const val EVENT_ID = "eventId"
     }
 }

@@ -52,6 +52,27 @@ class ArchitectureTest {
             .resideInAnyPackage("..infrastructure..", "org.springframework..", "org.jooq..")
             .allowEmptyShould(true)
 
+    // Preparation and checkout share the Event aggregate of the domain, never each other's use cases or views.
+    @ArchTest
+    val checkoutDoesNotDependOnPreparation: ArchRule =
+        noClasses()
+            .that()
+            .resideInAPackage("..application.checkout..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("..application.preparation..")
+            .because("the cash register of the volunteers and the preparation of the organizer are two contexts")
+
+    @ArchTest
+    val preparationDoesNotDependOnCheckout: ArchRule =
+        noClasses()
+            .that()
+            .resideInAPackage("..application.preparation..")
+            .should()
+            .dependOnClassesThat()
+            .resideInAPackage("..application.checkout..")
+            .because("the cash register of the volunteers and the preparation of the organizer are two contexts")
+
     // hydrate() skips validation: only reloading from the database may use it, never a use case or an API adapter.
     // The optional suffix covers Kotlin's name mangling of functions taking value classes.
     @ArchTest

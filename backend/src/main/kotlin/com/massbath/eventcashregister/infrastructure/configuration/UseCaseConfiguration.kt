@@ -1,5 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
+import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
+import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
+import com.massbath.eventcashregister.application.checkout.VolunteerSessions
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
@@ -10,6 +13,7 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.WrongAccessCodes
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
@@ -42,4 +46,15 @@ class UseCaseConfiguration {
 
     @Bean
     fun openTheStand(events: EventRepository) = OpenTheStand(events)
+
+    @Bean
+    fun enterTheCashRegister(
+        events: EventRepository,
+        wrongCodes: WrongAccessCodes,
+        sessions: VolunteerSessions,
+        clock: Clock,
+    ) = EnterTheCashRegister(events, wrongCodes, sessions, clock)
+
+    @Bean
+    fun showTheCashRegister(events: EventRepository) = ShowTheCashRegister(events)
 }

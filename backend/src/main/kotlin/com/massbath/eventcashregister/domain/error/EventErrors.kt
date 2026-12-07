@@ -22,3 +22,10 @@ class NegativeCashFloat : RejectedException("The cash float cannot be negative."
 class InvalidVolunteerAccessCode : RejectedException("The volunteer access code must have 4 to 6 digits.")
 
 class NegativeCupDeposit : RejectedException("The cup deposit cannot be negative.")
+
+class EventNotOpen : ConflictException("The stand of the event is not open.")
+
+// A malformed code is a wrong code too: telling them apart would tell what the code looks like.
+class WrongVolunteerAccessCode : RejectedException("The volunteer access code does not match.")
+
+class TooManyWrongAccessCodes : TooManyAttemptsException("Too many wrong access codes were typed: try again in a minute.")

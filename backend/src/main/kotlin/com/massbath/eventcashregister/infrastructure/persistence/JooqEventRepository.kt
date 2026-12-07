@@ -23,7 +23,9 @@ import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVE
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.MENU_ITEM
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.EventRecord
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.MenuItemRecord
+import org.jooq.Condition
 import org.jooq.DSLContext
+import org.jooq.impl.DSL
 import org.springframework.stereotype.Component
 
 internal const val IN_PREPARATION = "IN_PREPARATION"
@@ -78,6 +80,13 @@ class JooqEventRepository(
     override fun findBy(
         id: EventId,
         association: AssociationId,
+    ): Event? = findWhere(id, EVENT.ASSOCIATION_ID.eq(association.value))
+
+    override fun findBy(id: EventId): Event? = findWhere(id, DSL.noCondition())
+
+    private fun findWhere(
+        id: EventId,
+        condition: Condition,
     ): Event? =
         dsl.transactionResult { configuration ->
             val tx = configuration.dsl()
@@ -85,7 +94,7 @@ class JooqEventRepository(
                 tx
                     .selectFrom(EVENT)
                     .where(EVENT.ID.eq(id.value))
-                    .and(EVENT.ASSOCIATION_ID.eq(association.value))
+                    .and(condition)
                     .fetchOne() ?: return@transactionResult null
             val items =
                 tx

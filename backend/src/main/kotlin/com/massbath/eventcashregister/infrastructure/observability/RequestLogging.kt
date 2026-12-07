@@ -16,6 +16,7 @@ import java.util.concurrent.TimeUnit
 object LogContext {
     const val REQUEST_ID = "requestId"
     const val ASSOCIATION = "association"
+    const val EVENT = "event"
     const val REQUEST_ID_HEADER = "X-Request-Id"
 }
 
@@ -53,6 +54,7 @@ class RequestLogging : OncePerRequestFilter() {
             }
             MDC.remove(LogContext.REQUEST_ID)
             MDC.remove(LogContext.ASSOCIATION)
+            MDC.remove(LogContext.EVENT)
         }
     }
 

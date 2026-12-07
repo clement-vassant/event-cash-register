@@ -1,6 +1,6 @@
 # Common behaviours
 
-What holds for every organizer screen and every write of the [use cases](README.md); a use case comes back to it only where it departs from it. The organizer needs a valid organizer session (see [Organizer login](organizer-login.md)); without one the API refuses the request, and the front forgets the session token and sends the organizer to the login page, then back to where they were. The screen decides no action itself: it shows a button or a form only when the event carries the link of that action (`availableActions`, turned into `_links` by the API, see [api-conventions.md](../api-conventions.md)).
+What holds for every organizer screen and every write of the [use cases](README.md), and, where it says so, for the volunteer cash register; a use case comes back to it only where it departs from it. The organizer needs a valid organizer session (see [Organizer login](organizer-login.md)); without one the API refuses the request, and the front forgets the session token and sends the organizer to the login page, then back to where they were. The screen decides no action itself: it shows a button or a form only when the event carries the link of that action (`availableActions`, turned into `_links` by the API, see [api-conventions.md](../api-conventions.md)).
 
 ```gherkin
 Feature: Common behaviours
@@ -74,7 +74,7 @@ Feature: Common behaviours
         | sets its cup deposit to 1,00 €       | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | opens its stand                      | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
 
-  Rule: When the server cannot be reached, the organizer is told and keeps what they typed
+  Rule: When the server cannot be reached, the organizer or the volunteer is told and keeps what they typed
 
     Scenario Outline: The server cannot be reached
       Given the server cannot be reached
@@ -95,6 +95,12 @@ Feature: Common behaviours
       When the organizer confirms opening the stand of « Fête du village »
       Then they read « Impossible de joindre le serveur. Réessayez. »
       And they are still asked « Ouvrir la buvette ? »
+
+    Example: The server cannot be reached while a volunteer enters the cash register
+      Given the server cannot be reached
+      When a volunteer enters the cash register of « Fête du village » with 4821
+      Then they read « Impossible de joindre le serveur. Réessayez. »
+      And the code they typed is kept
 
   Rule: An action shows on screen only when the event offers it
 

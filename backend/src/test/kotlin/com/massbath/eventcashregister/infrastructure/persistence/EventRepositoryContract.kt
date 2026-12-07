@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.our
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotInPreparation
+import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -339,5 +340,55 @@ interface EventRepositoryContract {
 
         refusal shouldBe EventChangedMeanwhile::class
         assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should find an event by its id alone, whatever its association`() {
+        val event = villageFairInPreparation(association = anotherAssociation)
+
+        events.save(event)
+
+        assertThat(events.findBy(event.id)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should find no event for an unknown id alone`() {
+        val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        assertThat(events.findBy(unknownId)).isNull()
+    }
+
+    @Test
+    fun `should get an open event by its id alone, menu in order, whatever its association`() {
+        // Given
+        val lemonadeId = MenuItemId.generate()
+        val crepeId = MenuItemId.generate()
+        val prepared = villageFairInPreparation(association = anotherAssociation, menu = menuOf(lemonadeId to lemonade, crepeId to crepe))
+
+        // When
+        val openEvent = events.saveWithItsStandOpen(prepared)
+
+        // Then
+        assertThat(events.getOpen(openEvent.id)).isEqualTo(openEvent)
+        assertThat(
+            events
+                .getOpen(openEvent.id)
+                .menu.items.keys,
+        ).containsExactly(lemonadeId, crepeId)
+    }
+
+    @Test
+    fun `should refuse to get an event in preparation as open`() {
+        val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade))
+        events.save(event)
+
+        refusalOf { events.getOpen(event.id) } shouldBe EventNotOpen::class
+    }
+
+    @Test
+    fun `should refuse to get an unknown event as open`() {
+        val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        refusalOf { events.getOpen(unknownId) } shouldBe EventNotFound::class
     }
 }

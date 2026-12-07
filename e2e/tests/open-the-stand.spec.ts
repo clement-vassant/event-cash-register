@@ -76,7 +76,7 @@ test.describe('OpenTheStand', () => {
       await organizer.followsTheCashRegisterLink();
     });
 
-    await then(page, 'it leads to the volunteer cash register: « La caisse sera bientôt disponible. »', async () => {
+    await then(page, 'it leads to the volunteer cash register, « Caisse bénévoles », which asks for the « Code d\'accès »', async () => {
       await organizer.landsOnTheVolunteerCashRegister();
     });
   });
@@ -126,7 +126,7 @@ test.describe('OpenTheStand', () => {
     });
   });
 
-  test('volunteer who scans the QR code of an open stand reads that the cash register will soon be available @volunteer', async ({ page }) => {
+  test('volunteer who scans the QR code of an open stand is asked for the volunteer access code @volunteer', async ({ page }) => {
     const organizer = new Organizer(page);
     const volunteer = new Volunteer(page);
     let cashRegisterPath = '';
@@ -145,8 +145,8 @@ test.describe('OpenTheStand', () => {
       await volunteer.scansTheCashRegisterQrCode(cashRegisterPath);
     });
 
-    await then(page, 'they read « La caisse sera bientôt disponible. »', async () => {
-      await volunteer.isToldTheCashRegisterIsSoonAvailable();
+    await then(page, 'they land on « Caisse bénévoles », which asks for the « Code d\'accès »', async () => {
+      await volunteer.isAskedForTheAccessCode();
     });
   });
 });

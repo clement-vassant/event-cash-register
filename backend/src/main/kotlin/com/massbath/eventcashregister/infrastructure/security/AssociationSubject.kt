@@ -8,7 +8,7 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult
 import org.springframework.security.oauth2.jwt.Jwt
 import java.util.UUID
 
-/** A session token acts for an association: its subject must be an [AssociationId], or the token is refused (401). */
+/** On the organizer's routes, a session token acts for an association: its subject must be an [AssociationId], or it is refused (401). */
 class AssociationSubject : OAuth2TokenValidator<Jwt> {
     override fun validate(token: Jwt): OAuth2TokenValidatorResult =
         if (associationOf(token) != null) {

@@ -2,7 +2,7 @@
 
 L'API répond sous `/api`. Les corps sont en JSON, les montants en centimes.
 
-Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL. La convention est dans [api-conventions.md](api-conventions.md).
+Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL, hors points d'entrée. La convention est dans [api-conventions.md](api-conventions.md) ; la caisse des bénévoles n'a pas encore de liens (voir [Caisse bénévoles](#caisse-bénévoles)).
 
 ## Session organisateur
 
@@ -10,13 +10,13 @@ L'API est sans état : pas de session HTTP ni de cookie. L'organisateur se conne
 
 Chaque route ne voit que les événements de l'association du jeton : l'événement d'une autre association reçoit 404 `EVENT_NOT_FOUND`, comme un événement inconnu, sur toutes les routes qui visent un événement.
 
-Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, ou quand son sujet n'est pas un `AssociationId` (UUID canonique ; un jeton émis avant les associations, de sujet `organizer`, est donc refusé). Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403 « Organizer access required ».
+Toute route `/api/**` autre que la connexion et la caisse bénévoles (`/api/cash-registers/**`, qui a ses propres règles, voir [Caisse bénévoles](#caisse-bénévoles)) répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, ou quand son sujet n'est pas un `AssociationId` (UUID canonique ; un jeton émis avant les associations, de sujet `organizer`, est donc refusé). Un jeton bien signé mais sans le scope `ORGANIZER`, comme un jeton de session bénévole, reçoit 403 « Organizer access required ».
 
 Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`. Une erreur inattendue répond 500 « Unexpected error », sans rien dire de sa cause, qui ne figure que dans les logs du serveur.
 
 Chaque réponse porte un en-tête `X-Request-Id`, l'identifiant de la requête dans les logs du serveur. L'appelant peut donner le sien dans le même en-tête (lettres, chiffres, `.`, `_` et `-`, 64 caractères au plus), sinon le serveur en tire un.
 
-Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel. Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
+Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel, 429 pour une action tentée trop souvent (refusée un moment, quel que soit le résultat d'un essai de plus). Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
 
 ```json
 {"title": "Event not found", "status": 404, "detail": "No event has the id 00000000-0000-0000-0000-000000000000.", "instance": "/api/events/00000000-0000-0000-0000-000000000000", "errors": ["EVENT_NOT_FOUND"]}
@@ -189,3 +189,47 @@ L'événement passe à l'état `OPEN` : sa carte et sa consigne gobelet ne chang
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de l'ouverture ; relire puis recommencer |
 
 Sans session organisateur, la route répond 401 « Organizer session required ».
+
+## Caisse bénévoles
+
+Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). Ce sont des points d'entrée : le front construit leur adresse d'après celle de la page, et leurs réponses n'ont pas de `_links` tant que la caisse n'offre aucune action ([api-conventions.md](api-conventions.md#format-des-réponses)).
+
+Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévole n'a pas de compte : le bon code d'accès lui donne un jeton de session bénévole, un JWT signé en HS256 avec le même `ORGANIZER_TOKEN_SECRET`, de scope `VOLUNTEER`, dont le sujet (`sub`) est l'`EventId`, valable 12 heures. Il ouvre la caisse de cet événement seulement, et aucune route de l'organisateur (403 « Organizer access required ») ; le jeton organisateur, lui, n'ouvre pas la caisse. Toute autre méthode ou tout autre chemin sous `/api/cash-registers` répond 401 « Volunteer session required ».
+
+### `POST /api/cash-registers/{eventId}/session` : entrer dans la caisse
+
+Sans jeton.
+
+```json
+{"accessCode": "4821", "deviceId": "3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13"}
+```
+
+`accessCode` est le code tel que tapé, zéro initial compris, sans contrôle de format : un code mal formé est un code faux. `deviceId` identifie le téléphone (`VolunteerDevice`), un UUID que le front tire une fois par navigateur et garde dans son `localStorage`.
+
+- 200 `{"token": "<jwt>", "expiresAt": "2027-06-14T20:00:00Z"}` (expiration à la seconde, donnée à titre indicatif : le front ne la lit pas, seul le 401 de la caisse fait foi). Entrer ne modifie pas l'événement.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : un événement en préparation est refusé sans que le code soit regardé.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `TOO_MANY_WRONG_ACCESS_CODES` | 429 | Too many wrong access codes | 5 codes faux ou plus dans la dernière minute pour cet événement sur ce `deviceId`, ou 30 ou plus pour cet événement, tous téléphones confondus ; même le bon code est refusé, jusqu'à ce que le plus ancien de ces codes faux ait une minute |
+| `WRONG_VOLUNTEER_ACCESS_CODE` | 400 | Wrong volunteer access code | le code n'est pas celui de l'événement, y compris un code mal formé ou celui d'une autre buvette |
+
+Un code faux répond 400, et non 401, que le front lit comme une session expirée. Chaque code faux est noté avec son événement et son `deviceId` ; un essai refusé par `TOO_MANY_WRONG_ACCESS_CODES` n'est pas noté. Le compte vit en mémoire du serveur : un redémarrage le remet à zéro. Un corps sans `accessCode` ou sans `deviceId`, un `deviceId` qui n'est pas un UUID, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
+
+### `GET /api/cash-registers/{eventId}` : afficher la caisse
+
+Avec le jeton de session bénévole de cet événement dans `Authorization: Bearer <jeton>`.
+
+- 200, la carte dans son ordre, sans le code d'accès, le fond de caisse, la consigne gobelet ni la catégorie des articles :
+
+```json
+{"eventName": "Fête du village",
+ "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "priceCents": 200},
+          {"id": "<itemId>", "name": "Crêpe", "priceCents": 250}]}
+```
+
+- 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
+- 404 « Event not found » (`EVENT_NOT_FOUND`) pour un événement inconnu.
+- 409 « Event not open » (`EVENT_NOT_OPEN`) pour un événement qui n'est pas ouvert ; aujourd'hui une buvette ouverte le reste, et seule une buvette ouverte donne un jeton.

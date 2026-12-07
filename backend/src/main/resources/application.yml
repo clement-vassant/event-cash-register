@@ -20,5 +20,6 @@ organizer:
   association-id: ${ASSOCIATION_ID}
 logging:
   pattern:
-    # Every line of a request carries its id (also in the X-Request-Id response header) and the association it acts for.
-    correlation: "[request=%X{requestId:-} association=%X{association:-}] "
+    # Every line of a request carries its id (also in the X-Request-Id response header), and the association an organizer
+    # acts for or the event of a volunteer's cash register.
+    correlation: "[request=%X{requestId:-} association=%X{association:-} event=%X{event:-}] "

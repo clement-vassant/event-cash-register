@@ -38,3 +38,8 @@ abstract class NotFoundException(
 abstract class ConflictException(
     message: String,
 ) : DomainException(message)
+
+/** The action was tried too often: it is refused for a while, whatever the outcome of one more try. */
+abstract class TooManyAttemptsException(
+    message: String,
+) : DomainException(message)

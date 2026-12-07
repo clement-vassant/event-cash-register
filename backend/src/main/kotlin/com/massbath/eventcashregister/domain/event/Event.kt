@@ -2,10 +2,14 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EmptyMenu
+import com.massbath.eventcashregister.domain.error.TooManyWrongAccessCodes
+import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
+import java.time.Duration
+import java.time.Instant
 
 @AggregateRoot
 sealed interface Event {
@@ -130,7 +134,33 @@ data class OpenEvent private constructor(
 ) : Event {
     override val availableActions: Set<EventAction> get() = emptySet()
 
+    /**
+     * Lets a volunteer into the cash register if [typedCode] is the volunteer access code, and records it as wrong otherwise.
+     * Once too many wrong codes were typed within a minute, on [device] or for the whole event, even the right one is refused
+     * and not recorded, so that only the wrong codes themselves keep the cash register closed.
+     */
+    fun letInAVolunteer(
+        typedCode: String,
+        device: VolunteerDevice,
+        wrongCodes: WrongAccessCodes,
+        now: Instant,
+    ) {
+        val aMinuteAgo = now.minus(WRONG_CODES_WINDOW)
+        if (wrongCodes.countSince(id, device, aMinuteAgo) >= MAX_WRONG_CODES_PER_DEVICE) throw TooManyWrongAccessCodes()
+        if (wrongCodes.countSince(id, aMinuteAgo) >= MAX_WRONG_CODES_PER_EVENT) throw TooManyWrongAccessCodes()
+        if (!accessCode.isTypedAs(typedCode)) {
+            wrongCodes.record(id, device, now)
+            throw WrongVolunteerAccessCode()
+        }
+    }
+
     companion object {
+        private val WRONG_CODES_WINDOW: Duration = Duration.ofMinutes(1)
+        private const val MAX_WRONG_CODES_PER_DEVICE = 5
+
+        // The front draws the id of a phone: a new id at each try would get round the limit of a phone, not this one.
+        private const val MAX_WRONG_CODES_PER_EVENT = 30
+
         // The only way into this state from preparation: the guard lives here so that no public path skips it.
         fun openedFrom(event: EventInPreparation): OpenEvent {
             if (!event.canOpenTheStand()) throw EmptyMenu()
