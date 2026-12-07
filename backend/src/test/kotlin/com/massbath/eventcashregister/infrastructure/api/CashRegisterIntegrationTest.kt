@@ -19,6 +19,7 @@ private const val UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
 class CashRegisterIntegrationTest : IntegrationTest() {
     private val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
     private val crepe = """{"name": "Crêpe", "category": "FOOD", "priceCents": 250}"""
+    private val candyFloss = """{"name": "Candy floss", "category": "FOOD", "priceCents": 300}"""
 
     private val leasPhone = UUID.fromString("3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13")
     private val tomsPhone = UUID.fromString("b81e4d07-2c6a-4f39-9e5d-7a0c3b6f1e28")
@@ -36,6 +37,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         volunteerAccessCode: String = "4821",
         cashFloatCents: Long = 15_000,
         items: List<String> = listOf(lemonade, crepe),
+        cupDepositCents: Long = 0,
         open: Boolean = true,
     ): Stand {
         val organizer = logInAsOrganizer()
@@ -54,6 +56,10 @@ class CashRegisterIntegrationTest : IntegrationTest() {
                 .link("self")
         items.forEach { item ->
             follow(follow(event, organizer).body().link("addAMenuItem"), organizer, item).andExpect { status { isCreated() } }
+        }
+        if (cupDepositCents > 0) {
+            follow(follow(event, organizer).body().link("setTheCupDeposit"), organizer, """{"cupDepositCents": $cupDepositCents}""")
+                .andExpect { status { isNoContent() } }
         }
         if (open) follow(follow(event, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
         val page = follow(event, organizer).body()
@@ -87,6 +93,16 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         eventId: String,
         token: String? = null,
     ): ResultActionsDsl = mockMvc.get("/api/cash-registers/$eventId") { token?.let { with(bearer(it)) } }
+
+    private fun takeAnOrderLinkOf(
+        stand: Stand,
+        token: String,
+    ): Link = showTheCashRegister(stand.id, token).body().link("takeAnOrder")
+
+    private fun order(
+        vararg quantities: Pair<String, Int>,
+        cups: Int = 0,
+    ): String = """{"quantities": {${quantities.joinToString { (id, quantity) -> "\"$id\": $quantity" }}}, "cups": $cups}"""
 
     /** A volunteer session token signed as the server signs them, for whatever secret or lifetime the test needs. */
     private fun volunteerTokenFor(
@@ -264,7 +280,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     // GET /api/cash-registers/{eventId}
 
     @Test
-    fun `should show the cash register with the name of the event and its menu in order, and nothing of the organizer`() {
+    fun `should show the name, menu in order, cup deposit and link to take an order of the cash register, and nothing of the organizer`() {
         // Given
         val stand =
             givenAStand(name = "Village fair", volunteerAccessCode = "4821", cashFloatCents = 15_000, items = listOf(lemonade, crepe))
@@ -282,12 +298,31 @@ class CashRegisterIntegrationTest : IntegrationTest() {
                       "menu": [
                         { "id": "$lemonadeId", "name": "Lemonade 25 cl", "priceCents": 200 },
                         { "id": "$crepeId", "name": "Crêpe", "priceCents": 250 }
-                      ]
+                      ],
+                      "lendsCups": false,
+                      "cupDepositCents": 0,
+                      "_links": {
+                        "takeAnOrder": { "href": "/api/cash-registers/${stand.id}/order-total", "method": "POST" }
+                      }
                     }
                     """,
                     JsonCompareMode.STRICT,
                 )
             }
+        }
+    }
+
+    @Test
+    fun `should show the cup deposit of a stand that lends cups in its cash register`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        showTheCashRegister(stand.id, token).andExpect {
+            status { isOk() }
+            jsonPath("$.lendsCups") { value(true) }
+            jsonPath("$.cupDepositCents") { value(100) }
         }
     }
 
@@ -416,6 +451,142 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val stand = givenAStand()
 
         showTheCashRegister(stand.id, logInAsOrganizer()).isRefusedForWantOfAVolunteerSession()
+    }
+
+    // POST /api/cash-registers/{eventId}/order-total, followed from the link takeAnOrder of the cash register
+
+    @Test
+    fun `should total an order of items at their menu price, in the order of the menu, plus its cups at the cup deposit`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe), cupDepositCents = 100)
+        val (lemonadeId, crepeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+
+        // When
+        val total = follow(takeAnOrderLinkOf(stand, token), token, order(crepeId to 1, lemonadeId to 2, cups = 2))
+
+        // Then
+        total.andExpect {
+            status { isOk() }
+            content { contentType(MediaType.APPLICATION_JSON) }
+            content {
+                json(
+                    """
+                    {
+                      "lines": [
+                        { "menuItemId": "$lemonadeId", "name": "Lemonade 25 cl", "priceCents": 200, "quantity": 2, "amountCents": 400 },
+                        { "menuItemId": "$crepeId", "name": "Crêpe", "priceCents": 250, "quantity": 1, "amountCents": 250 }
+                      ],
+                      "cups": 2,
+                      "cupDepositCents": 100,
+                      "cupDepositTotalCents": 200,
+                      "totalCents": 850
+                    }
+                    """,
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `should refuse an order of an item that is not on the menu of the stand, with its error code`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310", items = listOf(candyFloss))
+        val candyFlossId = summerFestival.menuItemIds.single()
+        val token = givenAVolunteerIn(villageFair.id, "4821")
+
+        // When / Then
+        follow(takeAnOrderLinkOf(villageFair, token), token, order(candyFlossId to 1)).andExpectProblem(
+            404,
+            "Menu item not found",
+            "The menu has no item with the id $candyFlossId.",
+            "MENU_ITEM_NOT_FOUND",
+        )
+    }
+
+    @Test
+    fun `should refuse cups on a stand that lends none, with its error code`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 0)
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        follow(takeAnOrderLinkOf(stand, token), token, order(lemonadeId to 1, cups = 1)).andExpectProblem(
+            400,
+            "Stand lends no cups",
+            "The stand lends no cups: its cup deposit is 0.",
+            "STAND_LENDS_NO_CUPS",
+        )
+    }
+
+    @Test
+    fun `should refuse an item ordered 0 times, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        follow(takeAnOrderLinkOf(stand, token), token, order(lemonadeId to 0)).andExpectProblem(
+            400,
+            "Invalid quantity",
+            "An item of an order counts at least 1.",
+            "INVALID_QUANTITY",
+        )
+    }
+
+    @Test
+    fun `should refuse a negative number of cups, with its error code`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        follow(takeAnOrderLinkOf(stand, token), token, order(lemonadeId to 1, cups = -1)).andExpectProblem(
+            400,
+            "Invalid cup count",
+            "The number of cups of an order cannot be negative.",
+            "INVALID_CUP_COUNT",
+        )
+    }
+
+    @Test
+    fun `should refuse to total an order without a volunteer session`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val link = takeAnOrderLinkOf(stand, givenAVolunteerIn(stand.id))
+
+        // When / Then
+        follow(link, token = null, body = order(lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to total an order for an organizer session`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val link = takeAnOrderLinkOf(stand, givenAVolunteerIn(stand.id))
+
+        // When / Then
+        follow(link, logInAsOrganizer(), order(lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to total an order of a stand for the volunteer session of another stand`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
+        val (lemonadeId) = villageFair.menuItemIds
+        val link = takeAnOrderLinkOf(villageFair, givenAVolunteerIn(villageFair.id, "4821"))
+        val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
+
+        // When / Then
+        follow(link, summerFestivalToken, order(lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
     }
 
     // Rule: A volunteer session opens no organizer screen

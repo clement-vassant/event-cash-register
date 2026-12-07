@@ -7,12 +7,16 @@ import java.util.UUID
 data class CashRegisterView(
     val eventName: String,
     val menu: List<CashRegisterItemView>,
+    val lendsCups: Boolean,
+    val cupDepositCents: Long,
 ) {
     companion object {
         fun from(event: OpenEvent): CashRegisterView =
             CashRegisterView(
                 eventName = event.name.value,
                 menu = event.menu.items.map { (id, item) -> CashRegisterItemView(id.value, item.name.value, item.price.amount.cents) },
+                lendsCups = event.cupDeposit.lendsCups(),
+                cupDepositCents = event.cupDeposit.amount.cents,
             )
     }
 }

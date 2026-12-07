@@ -49,6 +49,34 @@ class ShowTheCashRegisterTest {
         assertThat(view).hasMenuItem(crepeId).named("Crêpe").pricedAtCents(250)
     }
 
+    // Rule: The cash register shows the cup deposit of a stand that lends cups
+
+    @Test
+    fun `should show the cup deposit of a stand that lends cups`() {
+        // Given
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 100))
+
+        // When
+        val view = showTheCashRegister(event.id.value)
+
+        // Then
+        assertThat(view).lendsCups().hasCupDepositOfCents(100)
+    }
+
+    // Rule: A stand whose cup deposit is 0 lends no cups
+
+    @Test
+    fun `should tell that a stand whose cup deposit is 0 lends no cups`() {
+        // Given
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 0))
+
+        // When
+        val view = showTheCashRegister(event.id.value)
+
+        // Then
+        assertThat(view).doesNotLendCups().hasCupDepositOfCents(0)
+    }
+
     // Rule: Only an open stand lets volunteers in
 
     @Test

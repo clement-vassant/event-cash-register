@@ -100,7 +100,31 @@ class CashRegisterViewAssert(
         return CashRegisterItemAssert(item as CashRegisterItemView)
     }
 
+    fun lendsCups(): CashRegisterViewAssert = check("lending of cups", actual.lendsCups, true)
+
+    fun doesNotLendCups(): CashRegisterViewAssert = check("lending of cups", actual.lendsCups, false)
+
+    fun hasCupDepositOfCents(cents: Long): CashRegisterViewAssert = check("cup deposit", actual.cupDepositCents, cents)
+
     private fun menuItemIds(): List<UUID> = actual.menu.map { it.id }
+
+    private fun <T> check(
+        property: String,
+        actualValue: T,
+        expectedValue: T,
+    ): CashRegisterViewAssert {
+        if (actualValue != expectedValue) {
+            failWithActualExpectedAndMessage(
+                actualValue,
+                expectedValue,
+                "Expected the %s of the cash register to be <%s> but was <%s>",
+                property,
+                expectedValue,
+                actualValue,
+            )
+        }
+        return this
+    }
 }
 
 class CashRegisterItemAssert(

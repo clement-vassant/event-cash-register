@@ -1,0 +1,247 @@
+package com.massbath.eventcashregister.application.checkout
+
+import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.InvalidCupCount
+import com.massbath.eventcashregister.domain.error.InvalidQuantity
+import com.massbath.eventcashregister.domain.error.MenuItemNotFound
+import com.massbath.eventcashregister.domain.error.StandLendsNoCups
+import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
+import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
+import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
+import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.testing.assertThat
+import com.massbath.eventcashregister.testing.refusalOf
+import com.massbath.eventcashregister.testing.shouldBe
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
+import java.util.UUID
+
+class TakeAnOrderTest {
+    private val events = InMemoryEventRepository()
+    private val takeAnOrder = TakeAnOrder(events)
+
+    // « Lemonade 25 cl » at 2.00, then « Crêpe » at 2.50
+    private val lemonadeId = MenuItemId.generate()
+    private val crepeId = MenuItemId.generate()
+    private val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 250)
+
+    private fun givenTheVillageFairOpen(cupDepositCents: Long = 100): OpenEvent =
+        events.saveWithItsStandOpen(
+            villageFairInPreparation(
+                name = "Village fair",
+                menu = menuOf(lemonadeId to lemonade, crepeId to crepe),
+                cupDepositCents = cupDepositCents,
+            ),
+        )
+
+    private fun OpenEvent.order(
+        vararg quantities: Pair<MenuItemId, Int>,
+        cups: Int = 0,
+    ): OrderView = takeAnOrder(id.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups)
+
+    // Rule: An order is made of items of the menu, each with its quantity
+
+    @Test
+    fun `should price an item ordered twice at twice its menu price`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order(lemonadeId to 2)
+
+        // Then
+        assertThat(order).holdsOnly(lemonadeId).named("Lemonade 25 cl").pricedAtCents(200).times(2).amountingToCents(400)
+    }
+
+    @Test
+    fun `should hold no line for an item taken off the order`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order(lemonadeId to 1)
+
+        // Then
+        assertThat(order).holdsOnly(lemonadeId).times(1)
+    }
+
+    @Test
+    fun `should list the lines in the order of the menu, whatever the order the items were added in`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order(crepeId to 1, lemonadeId to 1)
+
+        // Then
+        assertThat(order).holdsLinesInOrder(lemonadeId, crepeId)
+    }
+
+    @Test
+    fun `should refuse an item that is on the menu of another event`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+        val candyFlossId = MenuItemId.generate()
+        events.saveWithItsStandOpen(
+            villageFairInPreparation(name = "Summer festival", menu = menuOf(candyFlossId to menuItem("Candy floss", Category.FOOD, 300))),
+        )
+
+        // When
+        val refusal = refusalOf { villageFair.order(candyFlossId to 1) }
+
+        // Then
+        refusal shouldBe MenuItemNotFound::class
+        assertThat(events).hasEventUnchanged(villageFair)
+    }
+
+    // Rule: The total is the items at their menu price plus the cups at the cup deposit
+
+    @Test
+    fun `should total the items at their menu price plus the cups at the cup deposit`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val order = villageFair.order(lemonadeId to 2, crepeId to 1, cups = 2)
+
+        // Then
+        assertThat(order).hasCups(2).hasCupDepositOfCents(100).hasCupDepositTotalOfCents(200).totalsCents(850)
+    }
+
+    @Test
+    fun `should charge no cup deposit to a customer who takes no cup`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val order = villageFair.order(lemonadeId to 2, cups = 0)
+
+        // Then
+        assertThat(order).hasNoCups().hasCupDepositTotalOfCents(0).totalsCents(400)
+    }
+
+    @Test
+    fun `should total cups taken without any item at the cup deposit alone`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val order = villageFair.order(cups = 1)
+
+        // Then
+        assertThat(order).isEmpty().hasCups(1).totalsCents(100)
+    }
+
+    @Test
+    fun `should total an empty order at zero`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val order = villageFair.order()
+
+        // Then
+        assertThat(order).isEmpty().hasNoCups().totalsCents(0)
+    }
+
+    // Rule: A stand whose cup deposit is 0 lends no cups
+
+    @Test
+    fun `should price an order without cups on a stand whose cup deposit is 0`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
+
+        // When
+        val order = villageFair.order(lemonadeId to 1)
+
+        // Then
+        assertThat(order).hasNoCups().hasCupDepositOfCents(0).totalsCents(200)
+    }
+
+    @Test
+    fun `should refuse cups on a stand whose cup deposit is 0`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
+
+        // When
+        val refusal = refusalOf { villageFair.order(lemonadeId to 1, cups = 1) }
+
+        // Then
+        refusal shouldBe StandLendsNoCups::class
+        assertThat(events).hasEventUnchanged(villageFair)
+    }
+
+    // Rule: An item counts at least 1, and cups at least 0
+
+    @ParameterizedTest(name = "{0} lemonades")
+    @ValueSource(ints = [0, -1])
+    fun `should refuse an item ordered less than once`(quantity: Int) {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val refusal = refusalOf { villageFair.order(lemonadeId to quantity) }
+
+        // Then
+        refusal shouldBe InvalidQuantity::class
+        assertThat(events).hasEventUnchanged(villageFair)
+    }
+
+    @Test
+    fun `should refuse a negative number of cups`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val refusal = refusalOf { villageFair.order(lemonadeId to 1, cups = -1) }
+
+        // Then
+        refusal shouldBe InvalidCupCount::class
+        assertThat(events).hasEventUnchanged(villageFair)
+    }
+
+    // Rule: Each phone composes its own order
+
+    @Test
+    fun `should leave the event unchanged once an order is priced, so that phones never clash`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        villageFair.order(lemonadeId to 2, cups = 2)
+
+        // Then
+        assertThat(events).hasEventUnchanged(villageFair)
+    }
+
+    // An order exists only while the stand is open
+
+    @Test
+    fun `should refuse to price an order for an event in preparation`() {
+        // Given
+        val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe), cupDepositCents = 100)
+        events.save(event)
+
+        // When
+        val refusal = refusalOf { takeAnOrder(event.id.value, mapOf(lemonadeId.value to 1), 0) }
+
+        // Then
+        refusal shouldBe EventNotOpen::class
+        assertThat(events).hasEventUnchanged(event).hasEventInPreparation(event.id)
+    }
+
+    @Test
+    fun `should refuse to price an order for an unknown event`() {
+        val refusal = refusalOf { takeAnOrder(UUID.fromString("00000000-0000-0000-0000-000000000000"), mapOf(lemonadeId.value to 1), 0) }
+
+        refusal shouldBe EventNotFound::class
+        assertThat(events).hasNoEvent()
+    }
+}

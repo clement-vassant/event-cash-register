@@ -36,6 +36,8 @@ data class Menu private constructor(
 
     fun isEmpty(): Boolean = items.isEmpty()
 
+    fun itemFor(id: MenuItemId): MenuItem = items[id] ?: throw MenuItemNotFound(id)
+
     private fun ensureContains(id: MenuItemId) {
         if (id !in items) throw MenuItemNotFound(id)
     }
