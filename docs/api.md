@@ -12,7 +12,9 @@ Chaque route ne voit que les événements de l'association du jeton : l'événem
 
 Toute route `/api/**` autre que la connexion répond 401 « Organizer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, ou quand son sujet n'est pas un `AssociationId` (UUID canonique ; un jeton émis avant les associations, de sujet `organizer`, est donc refusé). Un jeton bien signé mais sans le scope `ORGANIZER` reçoit 403 « Organizer access required ».
 
-Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`.
+Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/problem+json`) : `title`, `status`, `detail`, `instance`, plus des champs propres à certaines erreurs, comme `errors`. Une erreur inattendue répond 500 « Unexpected error », sans rien dire de sa cause, qui ne figure que dans les logs du serveur.
+
+Chaque réponse porte un en-tête `X-Request-Id`, l'identifiant de la requête dans les logs du serveur. L'appelant peut donner le sien dans le même en-tête (lettres, chiffres, `.`, `_` et `-`, 64 caractères au plus), sinon le serveur en tire un.
 
 Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel. Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
 

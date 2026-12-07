@@ -13,6 +13,7 @@ import org.springframework.security.oauth2.jwt.JwtTimestampValidator
 import org.springframework.security.oauth2.jwt.JwtValidators
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder
+import org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter
 import org.springframework.security.web.SecurityFilterChain
 import tools.jackson.databind.json.JsonMapper
 import java.time.Clock
@@ -50,6 +51,7 @@ class SecurityConfiguration {
                     .authenticationEntryPoint(sessionRequired)
                     .accessDeniedHandler(accessRequired)
             }.exceptionHandling { it.authenticationEntryPoint(sessionRequired).accessDeniedHandler(accessRequired) }
+            .addFilterAfter(AssociationInLogs(), BearerTokenAuthenticationFilter::class.java)
             .build()
     }
 

@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.infrastructure.security
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -39,6 +40,8 @@ class OrganizerSessionRequired(
         response: HttpServletResponse,
         authException: AuthenticationException,
     ) {
+        // The reason says why a token was refused (expired, bad signature…), never the token itself.
+        log.warn("Organizer session refused on {} {}: {}", request.method, request.requestURI, authException.message)
         response.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer")
         response.writeProblem(
             jsonMapper,
@@ -47,6 +50,10 @@ class OrganizerSessionRequired(
             "Organizer session required",
             "Log in as the organizer to use this resource.",
         )
+    }
+
+    private companion object {
+        val log = LoggerFactory.getLogger(OrganizerSessionRequired::class.java)
     }
 }
 
@@ -58,6 +65,7 @@ class OrganizerAccessRequired(
         response: HttpServletResponse,
         accessDeniedException: AccessDeniedException,
     ) {
+        log.warn("Organizer access refused on {} {}: {}", request.method, request.requestURI, accessDeniedException.message)
         response.writeProblem(
             jsonMapper,
             request,
@@ -65,5 +73,9 @@ class OrganizerAccessRequired(
             "Organizer access required",
             "Only the organizer may use this resource.",
         )
+    }
+
+    private companion object {
+        val log = LoggerFactory.getLogger(OrganizerAccessRequired::class.java)
     }
 }

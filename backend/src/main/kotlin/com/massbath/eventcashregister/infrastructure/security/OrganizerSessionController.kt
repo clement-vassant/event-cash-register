@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.security
 
 import com.massbath.eventcashregister.domain.association.AssociationId
+import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
@@ -24,8 +25,14 @@ class OrganizerSessionController(
     fun logIn(
         @RequestBody body: LogInBody,
     ): ResponseEntity<Any> {
-        if (!isOrganizerPassword(body.password)) return ResponseEntity.of(wrongPassword()).build()
-        return ResponseEntity.ok(tokens.issue(AssociationId(organizer.associationId)))
+        if (!isOrganizerPassword(body.password)) {
+            log.warn("Organizer login refused: wrong password")
+            return ResponseEntity.of(wrongPassword()).build()
+        }
+        val association = AssociationId(organizer.associationId)
+        val session = tokens.issue(association)
+        log.info("Organizer logged in to association {}, session until {}", association.value, session.expiresAt)
+        return ResponseEntity.ok(session)
     }
 
     private fun wrongPassword(): ProblemDetail =
@@ -36,4 +43,8 @@ class OrganizerSessionController(
     // Constant-time comparison, so that response times do not leak how much of the password matched.
     private fun isOrganizerPassword(candidate: String): Boolean =
         candidate.isNotEmpty() && MessageDigest.isEqual(candidate.toByteArray(), organizer.password.toByteArray())
+
+    private companion object {
+        val log = LoggerFactory.getLogger(OrganizerSessionController::class.java)
+    }
 }
