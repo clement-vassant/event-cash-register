@@ -21,8 +21,18 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Seul l'organisateur ouvre la buvette d'un événement, et seulement si sa carte a au moins un article ; la carte et la consigne gobelet sont alors figées.
 - La date de l'événement dit seulement quand il a lieu : elle ne conditionne ni l'ouverture ni la clôture de la buvette.
 - Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
-- L'organisateur partage aux bénévoles le lien de leur caisse par un QR code ; le bénévole y saisira le code d'accès, vérifié pour cet événement seulement.
+- L'organisateur partage aux bénévoles le lien de leur caisse par un QR code ; le bénévole y saisit le code d'accès (voir [Caisse bénévoles](#caisse-bénévoles)).
 - Rouvrir une buvette clôturée se décidera avec la clôture.
+
+## Caisse bénévoles
+
+- Le lien de la caisse porte l'événement : le code d'accès n'est vérifié que pour cet événement, et seulement une fois sa buvette ouverte. Deux événements peuvent avoir le même code.
+- Avant le bon code, la page ne montre rien de l'événement, pas même son nom. Une fois entré, le bénévole voit le nom de l'événement et sa carte avec les prix, jamais le code d'accès ni le fond de caisse.
+- L'organisateur tape le code comme un bénévole : sa session ne lui ouvre pas la caisse.
+- Le bénévole reste entré 12 heures sur ce téléphone, pour cet événement seulement, sans retaper le code, même après avoir fermé l'onglet ; il n'y a pas de bouton pour quitter la caisse. Plusieurs téléphones sont dans la même caisse en même temps.
+- Protection du code d'accès contre qui le devine : 5 codes faux en une minute bloquent ce téléphone seulement ; au-delà de 30 codes faux en une minute, tous téléphones confondus, plus aucun nouveau bénévole n'entre. Le blocage dure jusqu'à ce que le plus ancien de ces codes faux ait une minute, et un bénévole déjà entré continue à travailler. Le téléphone n'est qu'un identifiant gardé dans le navigateur : en vider les données ou changer de navigateur en donne un nouveau, d'où la limite par événement. Le compte des codes faux est perdu si le serveur redémarre, limite acceptée tant qu'il n'y a qu'un serveur.
+- Le code d'accès reste en clair, retrouvé sur la page de l'événement, et n'est jamais écrit dans les journaux.
+- Ce que devient la session des bénévoles à la clôture de la buvette se décidera avec la clôture.
 
 ## Associations
 

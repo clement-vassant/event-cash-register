@@ -2,7 +2,7 @@
 
 **What it does.** On the day, the organizer opens the stand (« Buvette ») of an `EventInPreparation` from its page: under the status, they choose « Ouvrir la buvette », then confirm in place (« Ouvrir la buvette ? », « Les prix et la consigne ne pourront plus être modifiés. », « Ouvrir » or « Annuler »). The event becomes an `OpenEvent`, with the status `OPEN` (« Ouverte »), and keeps its name, date, cash float, volunteer access code, `Menu` and `CupDeposit` as they were prepared: from then on the menu and the cup deposit are frozen, and the `OpenEvent` offers no action. The stand opens only with at least one item on its menu: `EventInPreparation.canOpenTheStand()` decides both the action `OPEN_THE_STAND`, turned by the API into the link `openTheStand`, and `openTheStand()`, which refuses an empty menu (`EmptyMenu`). The use case reads the event through `EventRepository.getInPreparation`, which refuses an event no longer in preparation (`EventNotInPreparation`), asks it to open, then saves it; opening counts as a change of the event. Who opens, the date of the event (it does not condition opening), several stands open at once and reopening are product decisions shared with closing the stand, in [product-scope.md](../product-scope.md#ouverture-de-la-buvette); no opening time is recorded.
 
-Once the stand is open, `ShowAnEvent` (`EventView`) carries the path of the volunteer cash register (`cashRegisterPath`, « Caisse bénévoles »), absent while the event is in preparation. From it, the page shows « Partager la caisse aux bénévoles »: a QR code of the link to that page, the link itself, « Copier le lien » and the « Code d'accès bénévoles ». A volunteer who scans the QR code lands on « Caisse bénévoles », which reads « La caisse sera bientôt disponible. » until entering the cash register with the access code comes with the next use case. Taking orders, marking an item sold out and closing the stand are not part of this use case.
+Once the stand is open, `ShowAnEvent` (`EventView`) carries the path of the volunteer cash register (`cashRegisterPath`, « Caisse bénévoles »), absent while the event is in preparation. From it, the page shows « Partager la caisse aux bénévoles »: a QR code of the link to that page, the link itself, « Copier le lien » and the « Code d'accès bénévoles ». A volunteer who scans the QR code lands on « Caisse bénévoles », where they are asked for the volunteer access code (see [Enter the cash register](enter-the-cash-register.md)). Taking orders, marking an item sold out and closing the stand are not part of this use case.
 
 **Who.** The organizer alone, with a valid organizer session (see [Common behaviours](common-behaviours.md)), for an event of their association (see [List my events](list-my-events.md)).
 
@@ -91,10 +91,10 @@ Feature: Open the stand
       When the organizer shows « Fête du village »
       Then its page does not show « Partager la caisse aux bénévoles »
 
-    Example: A volunteer who scans the QR code reads that the cash register is coming
+    Example: A volunteer who scans the QR code is asked for the volunteer access code
       Given the stand of « Fête du village » is open
       When a volunteer follows the link of its volunteer cash register
-      Then they read « La caisse sera bientôt disponible. »
+      Then they are asked for the volunteer access code
 
   Rule: The event is read before its menu: opening an unknown event is refused
 

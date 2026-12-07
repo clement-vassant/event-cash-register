@@ -28,7 +28,8 @@ Monorepo :
 - Il ouvre chaque événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
-- Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte et la consigne sont figées, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès ; le bénévole qui le scanne arrive sur une page qui annonce la caisse bientôt disponible.
+- Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte et la consigne sont figées, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès.
+- Le bénévole qui scanne le QR code entre dans la caisse avec le code d'accès, sans compte : il y voit le nom de l'événement et sa carte avec les prix, et y reste 12 heures sur son téléphone, sans retaper le code ; trop de codes faux en une minute bloquent les essais une minute.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
 Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases/](docs/use-cases/README.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).
@@ -44,7 +45,7 @@ mise run check     # avant de pousser : mêmes vérifications que la CI
 mise tasks         # toutes les tâches
 ```
 
-L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe ses jetons de session, ni sans `ASSOCIATION_ID`, l'UUID de l'association à laquelle l'organisateur se connecte ; `mise run dev` prend par défaut `organizer`, un secret local factice et un UUID local, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
+L'API ne démarre pas sans `ORGANIZER_PASSWORD`, le mot de passe de l'organisateur, ni sans `ORGANIZER_TOKEN_SECRET`, le secret (32 octets au moins) qui signe les jetons de session, de l'organisateur comme des bénévoles, ni sans `ASSOCIATION_ID`, l'UUID de l'association à laquelle l'organisateur se connecte ; `mise run dev` prend par défaut `organizer`, un secret local factice et un UUID local, publics puisqu'ils sont dans ce dépôt : hors de votre poste, fixez toujours les vôtres (voir [docs/running-locally.md](docs/running-locally.md)) :
 
 ```bash
 ORGANIZER_PASSWORD=mon-mot-de-passe mise run dev   # puis http://localhost:5173, connexion avec ce mot de passe
@@ -61,7 +62,7 @@ cd backend
 ORGANIZER_PASSWORD=mon-mot-de-passe ORGANIZER_TOKEN_SECRET=$(openssl rand -base64 48) ASSOCIATION_ID=$(uuidgen) ./gradlew bootRun   # API sur http://localhost:8080
 ```
 
-Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Association de l'organisateur : `ASSOCIATION_ID`, obligatoire, un UUID fixé une fois pour toutes (en changer rend inaccessibles les événements existants, voir [docs/product-scope.md](docs/product-scope.md#associations)). Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
+Mot de passe de l'organisateur : `ORGANIZER_PASSWORD`, obligatoire. Secret des jetons de session de l'organisateur et des bénévoles (JWT, 12 heures) : `ORGANIZER_TOKEN_SECRET`, obligatoire, 32 octets au moins. Association de l'organisateur : `ASSOCIATION_ID`, obligatoire, un UUID fixé une fois pour toutes (en changer rend inaccessibles les événements existants, voir [docs/product-scope.md](docs/product-scope.md#associations)). Variables de la base : `DATABASE_URL`, `DATABASE_USERNAME`, `DATABASE_PASSWORD`.
 Les tests du back démarrent leur propre PostgreSQL avec Testcontainers : Docker doit tourner.
 
 ## Frontend

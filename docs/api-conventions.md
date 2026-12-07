@@ -21,6 +21,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 - `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`.
 - `self` pointe vers la ressource elle-même. Chaque ressource a le sien, y compris chaque élément d'une liste.
 - Exception : un élément sans route de lecture n'a pas de `self` (aujourd'hui un article de la carte, qui se lit avec son événement).
+- Exception, pour l'instant : la caisse des bénévoles (`GET /api/cash-registers/{eventId}`, `CashRegisterView`) et la session bénévole n'ont pas de `_links`. La caisse n'offre encore aucune action, et le front construit ses deux adresses d'après l'identifiant de l'événement du QR code (voir « Front : il suit les liens »). Ses liens viendront avec la première action de la caisse.
 - Une action disponible donne un lien ; une action indisponible n'en donne pas. L'absence du lien est l'information.
 - Une collection porte les liens qui la concernent, comme la création : `GET /api/events` → `_links.prepareAnEvent`.
 - Les éléments d'une liste portent leurs propres liens (modifier ou retirer un article de la carte se trouve sur l'article).
@@ -49,7 +50,8 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 ## Application : la vue porte les actions
 
 - Une lecture qui alimente un écran à boutons renvoie sa `*View` avec `actions`, calculées par l'agrégat. Pour cela, le use case charge l'agrégat une seule fois par son repository et construit la vue à partir de lui (`EventView.from(event)`).
-- C'est la seule exception à « lectures via QueryService » : les listes et les vues sans action restent sur un QueryService.
+- C'est l'une des deux exceptions à « lectures via QueryService » : les listes et les vues sans action restent sur un QueryService.
+- L'autre : une vue sans action qui n'existe que dans un état de l'agrégat. Son use case charge l'agrégat par le port qui exige cet état, et la vue suit la même garde que l'écriture voisine : `ShowTheCashRegister` lit l'événement par `EventRepository.getOpen()`, comme `EnterTheCashRegister`, et refuse donc un événement en préparation (`EventNotOpen`) par le même chemin.
 - Condition : l'agrégat reste petit. Ce qui grossit sans fin (les ventes) vit dans son propre agrégat, rattaché par identifiant.
 
 ## Infrastructure web : le controller ajoute liens et URL
@@ -66,7 +68,8 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - la connexion (`POST /api/organizer/session`) ;
   - la liste des événements de l'organisateur (`GET /api/events`, ajoutée avec « Mes événements ») ;
   - le chargement de la ressource d'un écran ouvert par son adresse (`/admin/events/:eventId` → `GET /api/events/{id}`), car après un rechargement ou un lien partagé l'écran n'a que l'identifiant de son adresse.
-  - la préparation d'un événement depuis le formulaire « Nouvel événement » ouvert par son adresse (`/admin/events/new` → `POST /api/events`) ; ouvert depuis « Mes événements », il suit le lien `prepareAnEvent` de la liste.
+  - la préparation d'un événement depuis le formulaire « Nouvel événement » ouvert par son adresse (`/admin/events/new` → `POST /api/events`) ; ouvert depuis « Mes événements », il suit le lien `prepareAnEvent` de la liste ;
+  - la caisse bénévoles ouverte par le QR code (`/caisse/:eventId` → `POST /api/cash-registers/{eventId}/session` pour entrer, `GET /api/cash-registers/{eventId}` pour la lire), car le bénévole n'a que l'identifiant de l'événement de son adresse (`api/volunteerApi.ts`).
 - Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
 - Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
 - Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode.

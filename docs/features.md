@@ -98,7 +98,7 @@ Si l'adresse ne correspond à aucun événement de votre association, la page af
 
 ### Composer la carte
 
-À quoi ça sert : lister ce que la buvette vend, avec les prix, avant le jour J. Tant que l'événement est « En préparation », la carte se compose librement depuis la page de l'événement, dans la partie « Carte ». Les articles s'affichent dans l'ordre où vous les avez ajoutés : ce sera l'ordre de la caisse.
+À quoi ça sert : lister ce que la buvette vend, avec les prix, avant le jour J. Tant que l'événement est « En préparation », la carte se compose librement depuis la page de l'événement, dans la partie « Carte ». Les articles s'affichent dans l'ordre où vous les avez ajoutés : c'est aussi l'ordre de la caisse des bénévoles.
 
 Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture »), avec deux boutons, « Modifier » et « Retirer ».
 
@@ -198,13 +198,36 @@ Si l'événement n'existe plus, la page affiche « Événement introuvable ». S
 
 #### Partager la caisse aux bénévoles
 
-Une fois la buvette ouverte, la page de l'événement affiche « Partager la caisse aux bénévoles » : un QR code, le lien de la caisse bénévoles et, à côté, le « Code d'accès bénévoles ». Les bénévoles scannent le QR code avec leur téléphone, puis saisiront le code d'accès. Pour envoyer le lien par message, cliquez sur « Copier le lien » : l'app confirme « Lien copié. », ou affiche « Copie impossible : sélectionnez le lien. » si le navigateur refuse la copie.
+Une fois la buvette ouverte, la page de l'événement affiche « Partager la caisse aux bénévoles » : un QR code, le lien de la caisse bénévoles et, à côté, le « Code d'accès bénévoles ». Les bénévoles scannent le QR code avec leur téléphone, puis tapent le code d'accès pour entrer dans la caisse (voir [Entrer dans la caisse](#entrer-dans-la-caisse)). Pour envoyer le lien par message, cliquez sur « Copier le lien » : l'app confirme « Lien copié. », ou affiche « Copie impossible : sélectionnez le lien. » si le navigateur refuse la copie.
 
 ## Bénévole
 
-### Ouvrir la caisse bénévoles
+Le bénévole tient la caisse de la buvette pendant l'événement, sur son téléphone. Il n'a ni compte ni mot de passe : le lien de la caisse et le code d'accès bénévoles, donnés par l'organisateur, lui suffisent.
 
-En scannant le QR code que l'organisateur partage une fois la buvette ouverte, le bénévole arrive sur « Caisse bénévoles », sans mot de passe. Pour l'instant, la page affiche « La caisse sera bientôt disponible. » et invite à la garder : « Gardez cette page : c'est ici que vous entrerez dans la caisse avec le code d'accès. ». L'écran de vente n'existe pas encore.
+### Entrer dans la caisse
+
+À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix. Pour l'instant, la caisse sert à consulter la carte : la prise de commande et l'encaissement ne sont pas encore livrés.
+
+1. Scannez le QR code que l'organisateur montre une fois la buvette ouverte, ou ouvrez le lien qu'il vous a envoyé. Le téléphone affiche « Caisse bénévoles », sans demander de mot de passe ; la page ne montre rien de l'événement tant que le code n'est pas tapé.
+2. Tapez le code d'accès bénévoles que l'organisateur vous a donné dans « Code d'accès » (le téléphone propose son clavier de chiffres), puis appuyez sur « Entrer » (le bouton affiche « Vérification… » pendant la vérification).
+3. La caisse s'ouvre : le nom de l'événement, par exemple « Fête du village », puis « Carte », avec chaque article dans l'ordre de la carte et son prix (« Limonade 25 cl », « 2,00 € »). L'onglet du navigateur prend le nom de l'événement.
+
+La caisse ne montre ni le code d'accès ni le fond de caisse. Elle n'a pas encore de bouton : on ne peut pas encore y prendre de commande.
+
+Ce que l'app retient : vous restez dans la caisse 12 heures sur ce téléphone. En rechargeant la page ou en rouvrant le lien, même après avoir fermé l'onglet, la caisse revient après « Chargement de la caisse… », sans retaper le code. Cela ne vaut que pour cet événement : le lien de la caisse d'une autre buvette redemande son propre code. Plusieurs bénévoles peuvent être dans la même caisse en même temps, chacun sur son téléphone. L'organisateur, même connecté, tape le code comme un bénévole.
+
+Ce que l'app refuse :
+
+| Situation | Message |
+|---|---|
+| Code faux, code qui n'a pas le bon nombre de chiffres, ou code d'une autre buvette | « Code incorrect. », sous le champ, qui est vidé pour une nouvelle saisie |
+| Buvette encore en préparation | « La buvette n'est pas encore ouverte. » |
+| Lien qui ne correspond à aucun événement | « Cette caisse n'existe pas. » |
+| Nouvel essai après 5 codes faux en une minute sur ce téléphone, ou après 30 pour la buvette, tous téléphones confondus | « Trop d'essais. Réessayez dans une minute. » |
+
+Sauf « Code incorrect. », ces messages s'affichent en haut de la page et le code tapé reste en place. Après « Trop d'essais. Réessayez dans une minute. », même le bon code est refusé pendant une minute sur ce téléphone ; un collègue entre normalement depuis le sien, sauf si la buvette entière a reçu 30 codes faux dans la minute. Un bénévole déjà dans la caisse n'est jamais gêné par ces refus.
+
+Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à nouveau le code. » avec le champ « Code d'accès » vide : retapez le code. Si le serveur ne répond pas quand vous appuyez sur « Entrer » : « Impossible de joindre le serveur. Réessayez. », et le code tapé reste en place ; quand vous revenez dans la caisse, le même message s'affiche avec le bouton « Réessayer ».
 
 ## Pas encore possible
 
@@ -213,7 +236,9 @@ En scannant le QR code que l'organisateur partage une fois la buvette ouverte, l
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
-- Entrer dans la caisse avec le code d'accès et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
+- Prendre une commande et encaisser, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas).
+- Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
+- Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».
 - Compter les gobelets prêtés à chaque commande, et rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
