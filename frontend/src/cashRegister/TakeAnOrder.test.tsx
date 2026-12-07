@@ -1,4 +1,5 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import type { RequestHandler } from "msw";
 import { renderAppAt } from "../test/renderApp";
 import { lastRequestTo, requestsTo, server } from "../test/server";
 import {
@@ -51,10 +52,20 @@ const orderPath = takeAnOrderPath(VILLAGE_FAIR_ID);
 async function openTheCashRegister({
   view = villageFairCashRegister,
   kept,
-}: { view?: CashRegisterView; kept?: KeptOrder } = {}) {
+  answeringFirst = [],
+}: {
+  view?: CashRegisterView;
+  kept?: KeptOrder;
+  answeringFirst?: RequestHandler[];
+} = {}) {
   storeVolunteerToken(VILLAGE_FAIR_ID);
   if (kept !== undefined) keepOrderOnThePhone(VILLAGE_FAIR_ID, kept);
-  server.use(cashRegisterShown(VILLAGE_FAIR_ID, view), orderTaken(view));
+  // Handlers given to one server.use call answer in their order, so the ones that must answer first come first.
+  server.use(
+    ...answeringFirst,
+    cashRegisterShown(VILLAGE_FAIR_ID, view),
+    orderTaken(view),
+  );
   const rendered = renderAppAt(villageFairPage);
   await findCashRegisterTitle("Village fair");
   return rendered;
@@ -696,9 +707,9 @@ describe("Take an order", () => {
     );
 
     it("asks for the code again with « Votre accès a expiré, saisissez à nouveau le code. »", async () => {
-      server.use(orderSessionRefusedOnce());
-
-      await openTheCashRegister();
+      await openTheCashRegister({
+        answeringFirst: [orderSessionRefusedOnce()],
+      });
 
       await waitFor(() =>
         expect(screen.getByRole("status")).toHaveTextContent(
@@ -712,11 +723,10 @@ describe("Take an order", () => {
     });
 
     it("brings the kept order back once the code is typed again", async () => {
-      server.use(
-        orderSessionRefusedOnce(),
-        standOpen(VILLAGE_FAIR_ID, VILLAGE_FAIR_ACCESS_CODE),
-      );
-      const { user } = await openTheCashRegister();
+      server.use(standOpen(VILLAGE_FAIR_ID, VILLAGE_FAIR_ACCESS_CODE));
+      const { user } = await openTheCashRegister({
+        answeringFirst: [orderSessionRefusedOnce()],
+      });
       await screen.findByText(
         "Votre accès a expiré, saisissez à nouveau le code.",
       );
@@ -743,9 +753,9 @@ describe("Take an order", () => {
     );
 
     it("asks for the code again with « Cette caisse n'existe pas. »", async () => {
-      server.use(orderRefusedOnce("EVENT_NOT_FOUND"));
-
-      await openTheCashRegister();
+      await openTheCashRegister({
+        answeringFirst: [orderRefusedOnce("EVENT_NOT_FOUND")],
+      });
 
       expect(await screen.findByRole("alert")).toHaveTextContent(
         "Cette caisse n'existe pas.",
@@ -757,9 +767,9 @@ describe("Take an order", () => {
     });
 
     it("forgets the kept order", async () => {
-      server.use(orderRefusedOnce("EVENT_NOT_FOUND"));
-
-      await openTheCashRegister();
+      await openTheCashRegister({
+        answeringFirst: [orderRefusedOnce("EVENT_NOT_FOUND")],
+      });
 
       await screen.findByText("Cette caisse n'existe pas.");
       expect(keptOrderOnThePhone(VILLAGE_FAIR_ID)).toEqual({
@@ -828,9 +838,8 @@ describe("Take an order", () => {
     it.each(["INVALID_QUANTITY", "INVALID_CUP_COUNT"] as const)(
       "empties the order the API refuses with %s",
       async (code) => {
-        server.use(orderRefusedOnce(code));
-
         await openTheCashRegister({
+          answeringFirst: [orderRefusedOnce(code)],
           kept: { quantities: { [LEMONADE_ID]: 1 }, cups: 0 },
         });
 

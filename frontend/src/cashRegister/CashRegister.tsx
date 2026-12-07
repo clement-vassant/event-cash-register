@@ -2,12 +2,29 @@ import List from '@mui/material/List'
 import ListItem from '@mui/material/ListItem'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useRef } from 'react'
-import type { CashRegisterView } from '../api/volunteerApi'
+import { useEffect, useRef, useState } from 'react'
+import type { Link } from '../api/links'
+import { volunteerApi, type CashRegisterView, type Order, type OrderView } from '../api/volunteerApi'
 import { formatCents } from '../format/euros'
+import { CupsRow } from './CupsRow'
+import { EMPTY_ORDER, forgetOrder, keepOrder, keptOrder } from './orderInProgress'
+import { orderRefusalOf } from './orderRefusals'
+import { OrderItemRow } from './OrderItemRow'
+import { OrderTotalBar, type Pricing } from './OrderTotalBar'
 
-export function CashRegister({ view }: { view: CashRegisterView }) {
+export type CashRegisterExit = 'sessionExpired' | 'eventGone'
+
+type Props = {
+  view: CashRegisterView
+  eventId: string
+  token: string
+  onExit: (exit: CashRegisterExit) => void
+}
+
+export function CashRegister({ view, eventId, token, onExit }: Props) {
   const titleRef = useRef<HTMLHeadingElement>(null)
+  const menuTitleRef = useRef<HTMLHeadingElement>(null)
+  const link = view._links.takeAnOrder
 
   useEffect(() => titleRef.current?.focus(), [])
 
@@ -16,17 +33,137 @@ export function CashRegister({ view }: { view: CashRegisterView }) {
       <Typography variant="h1" ref={titleRef} tabIndex={-1}>
         {view.eventName}
       </Typography>
-      <Typography variant="h2" id="cash-register-menu-title">
+      <Typography variant="h2" id="cash-register-menu-title" ref={menuTitleRef} tabIndex={-1}>
         Carte
       </Typography>
-      <List aria-labelledby="cash-register-menu-title" disablePadding>
-        {view.menu.map((item) => (
-          <ListItem key={item.id} divider sx={{ justifyContent: 'space-between', gap: 2 }}>
-            <Typography>{item.name}</Typography>
-            <Typography>{formatCents(item.priceCents)}</Typography>
-          </ListItem>
-        ))}
-      </List>
+      {link === undefined ? (
+        <List aria-labelledby="cash-register-menu-title" disablePadding>
+          {view.menu.map((item) => (
+            <ListItem key={item.id} divider sx={{ justifyContent: 'space-between', gap: 2 }}>
+              <Typography>{item.name}</Typography>
+              <Typography>{formatCents(item.priceCents)}</Typography>
+            </ListItem>
+          ))}
+        </List>
+      ) : (
+        <TakeAnOrder
+          view={view}
+          link={link}
+          eventId={eventId}
+          token={token}
+          onExit={onExit}
+          onCleared={() => menuTitleRef.current?.focus()}
+        />
+      )}
     </Stack>
+  )
+}
+
+type TakeAnOrderProps = Props & { link: Link; onCleared: () => void }
+
+function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOrderProps) {
+  const [order, setOrder] = useState<Order>(() => keptOrder(eventId))
+  const [pricing, setPricing] = useState<Pricing>({ kind: 'computing' })
+  const [lastPriced, setLastPriced] = useState<OrderView | undefined>(undefined)
+  const [staleOrderEmptied, setStaleOrderEmptied] = useState(false)
+  // Answers may come back out of order: only the one to the last order sent is shown.
+  const lastCall = useRef(0)
+
+  async function price(next: Order) {
+    const call = ++lastCall.current
+    setPricing({ kind: 'computing' })
+    try {
+      const response = await volunteerApi.takeAnOrder(link, token, next)
+      if (call !== lastCall.current) return
+      if (response.status === 200) {
+        const priced = response.body as OrderView
+        setPricing({ kind: 'priced', order: priced })
+        setLastPriced(priced)
+        return
+      }
+      const refusal = orderRefusalOf(response)
+      if (refusal.kind === 'sessionExpired') {
+        onExit('sessionExpired')
+      } else if (refusal.kind === 'eventGone') {
+        forgetOrder(eventId)
+        onExit('eventGone')
+      } else if (refusal.kind === 'staleOrder') {
+        forgetOrder(eventId)
+        setOrder(EMPTY_ORDER)
+        setStaleOrderEmptied(true)
+        void price(EMPTY_ORDER)
+      } else {
+        setPricing({ kind: 'unreachable' })
+      }
+    } catch {
+      if (call === lastCall.current) setPricing({ kind: 'unreachable' })
+    }
+  }
+
+  // The kept order is priced once, when the cash register opens: later changes price themselves.
+  const sendKeptOrder = useRef(() => void price(order))
+  useEffect(() => sendKeptOrder.current(), [])
+
+  function change(next: Order) {
+    keepOrder(eventId, next)
+    setOrder(next)
+    setStaleOrderEmptied(false)
+    void price(next)
+  }
+
+  function withQuantity(itemId: string, quantity: number): Order {
+    const quantities = { ...order.quantities, [itemId]: quantity }
+    if (quantity === 0) delete quantities[itemId]
+    return { ...order, quantities }
+  }
+
+  function clear() {
+    forgetOrder(eventId)
+    setOrder(EMPTY_ORDER)
+    setStaleOrderEmptied(false)
+    onCleared()
+    void price(EMPTY_ORDER)
+  }
+
+  const computing = pricing.kind === 'computing'
+  const amountOf = (itemId: string) => lastPriced?.lines.find((line) => line.menuItemId === itemId)?.amountCents
+  const isEmpty = Object.keys(order.quantities).length === 0 && order.cups === 0
+
+  return (
+    <>
+      <List aria-labelledby="cash-register-menu-title" disablePadding>
+        {view.menu.map((item) => {
+          const quantity = order.quantities[item.id] ?? 0
+          return (
+            <OrderItemRow
+              key={item.id}
+              item={item}
+              quantity={quantity}
+              amountCents={amountOf(item.id)}
+              computing={computing}
+              onAdd={() => change(withQuantity(item.id, quantity + 1))}
+              onRemove={() => change(withQuantity(item.id, quantity - 1))}
+            />
+          )
+        })}
+      </List>
+      {view.lendsCups && (
+        <CupsRow
+          cupDepositCents={view.cupDepositCents}
+          cups={order.cups}
+          amountCents={lastPriced?.cups === 0 ? undefined : lastPriced?.cupDepositTotalCents}
+          computing={computing}
+          onAdd={() => change({ ...order, cups: order.cups + 1 })}
+          onRemove={() => change({ ...order, cups: order.cups - 1 })}
+        />
+      )}
+      <OrderTotalBar
+        pricing={pricing}
+        staleOrderEmptied={staleOrderEmptied}
+        canClear={!isEmpty}
+        onRetry={() => void price(order)}
+        onClear={clear}
+      />
+    </>
   )
 }
