@@ -135,6 +135,8 @@ data class OpenEvent private constructor(
 ) : Event {
     override val availableActions: Set<EventAction> get() = emptySet()
 
+    val cashRegisterActions: Set<CashRegisterAction> get() = setOf(CashRegisterAction.TAKE_AN_ORDER)
+
     /**
      * Lets a volunteer into the cash register if [typedCode] is the volunteer access code, and records it as wrong otherwise.
      * Once too many wrong codes were typed within a minute, on [device] or for the whole event, even the right one is refused

@@ -80,6 +80,18 @@ class ShowTheCashRegisterTest {
     // Rule: Only an open stand lets volunteers in
 
     @Test
+    fun `should offer to take an order in the cash register of an open stand`() {
+        // Given
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        // When
+        val view = showTheCashRegister(event.id.value)
+
+        // Then
+        assertThat(view).offersToTakeAnOrder()
+    }
+
+    @Test
     fun `should refuse to show the cash register of an event in preparation`() {
         // Given
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))

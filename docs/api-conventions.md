@@ -45,7 +45,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - le passage d'un état à l'autre est une fonction du domaine sur l'état de départ (`EventInPreparation.openTheStand(): OpenEvent`).
 - Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
 - Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
-- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. De même, `takeAnOrder` sur la caisse n'a pas d'`EventAction` : la caisse n'existe que buvette ouverte (`getOpen()`), où saisir une commande est toujours possible, donc `CashRegisterController` ajoute le lien à chaque caisse. Le tri selon la session (organisateur ou bénévole) se fait dans l'infrastructure de sécurité, pas dans le domaine.
+- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Un lien qui découle de l'état d'un agrégat vient toujours de lui, même quand il paraît toujours présent : une règle pourra le retirer plus tard (une heure avant laquelle ou après laquelle on ne prend plus de commande), sans toucher au controller. Les actions des bénévoles ont leur propre ensemble, à part des actions de l'organisateur, pour que la page organisateur ne reçoive jamais un lien de la caisse : `OpenEvent.cashRegisterActions` (un ensemble de `CashRegisterAction`, aujourd'hui `TAKE_AN_ORDER`), que `CashRegisterView` porte en `actions` et que `CashRegisterController` traduit en `_links`.
 
 ## Application : la vue porte les actions
 
