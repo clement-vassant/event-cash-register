@@ -7,7 +7,7 @@ import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.OrderView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
-import com.massbath.eventcashregister.domain.event.CashRegisterAction
+import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
@@ -115,9 +115,9 @@ class CashRegisterController(
             links(self = null, actions) { it.link(eventId) },
         )
 
-    private fun CashRegisterAction.link(eventId: UUID): Link =
+    private fun StandAction.link(eventId: UUID): Link =
         when (this) {
-            CashRegisterAction.TAKE_AN_ORDER -> linkTo(CashRegisterController::takeAnOrder, eventId)
+            StandAction.TAKE_AN_ORDER -> linkTo(CashRegisterController::takeAnOrder, eventId)
         }
 
     private fun CashRegisterItemView.toResponse(): CashRegisterItemResponse = CashRegisterItemResponse(id, name, priceCents)

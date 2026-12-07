@@ -1,7 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.security
 
 import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.VolunteerDevice
+import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant

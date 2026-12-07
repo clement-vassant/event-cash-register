@@ -1,16 +1,16 @@
 package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.VolunteerDevice
-import com.massbath.eventcashregister.domain.event.WrongAccessCodes
+import com.massbath.eventcashregister.domain.stand.StandRepository
+import com.massbath.eventcashregister.domain.stand.VolunteerDevice
+import com.massbath.eventcashregister.domain.stand.WrongAccessCodes
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.Clock
 import java.util.UUID
 
 @PrimaryPort
 class EnterTheCashRegister(
-    private val events: EventRepository,
+    private val stands: StandRepository,
     private val wrongCodes: WrongAccessCodes,
     private val sessions: VolunteerSessions,
     private val clock: Clock,
@@ -20,8 +20,8 @@ class EnterTheCashRegister(
         typedCode: String,
         device: UUID,
     ): VolunteerSession {
-        val event = events.getOpen(EventId(eventId))
-        event.letInAVolunteer(typedCode, VolunteerDevice(device), wrongCodes, clock.instant())
-        return sessions.open(event.id)
+        val stand = stands.getOpen(EventId(eventId))
+        stand.letInAVolunteer(typedCode, VolunteerDevice(device), wrongCodes, clock.instant())
+        return sessions.open(stand.id)
     }
 }

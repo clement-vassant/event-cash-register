@@ -15,6 +15,7 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
@@ -25,7 +26,8 @@ import java.util.UUID
 
 class TakeAnOrderTest {
     private val events = InMemoryEventRepository()
-    private val takeAnOrder = TakeAnOrder(events)
+    private val stands = InMemoryStandRepository(events)
+    private val takeAnOrder = TakeAnOrder(stands)
 
     // « Lemonade 25 cl » at 2.00, then « Crêpe » at 2.50
     private val lemonadeId = MenuItemId.generate()

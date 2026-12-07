@@ -11,8 +11,6 @@ value class CupDeposit private constructor(
 ) {
     fun lendsCups(): Boolean = amount.isPositive()
 
-    operator fun times(cups: CupCount): Money = amount * cups.value
-
     companion object {
         val NONE: CupDeposit = CupDeposit(Money.ofCents(0))
 

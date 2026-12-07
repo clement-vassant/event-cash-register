@@ -52,7 +52,7 @@ class ArchitectureTest {
             .resideInAnyPackage("..infrastructure..", "org.springframework..", "org.jooq..")
             .allowEmptyShould(true)
 
-    // Preparation and checkout share the Event aggregate of the domain, never each other's use cases or views.
+    // Preparation and checkout share the domain (the event and its stand), never each other's use cases or views.
     @ArchTest
     val checkoutDoesNotDependOnPreparation: ArchRule =
         noClasses()

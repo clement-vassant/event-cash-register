@@ -1,4 +1,4 @@
-package com.massbath.eventcashregister.domain.event
+package com.massbath.eventcashregister.domain.stand
 
 import com.massbath.eventcashregister.domain.error.InvalidQuantity
 import org.jmolecules.ddd.annotation.ValueObject

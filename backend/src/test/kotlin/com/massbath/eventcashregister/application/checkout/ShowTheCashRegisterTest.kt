@@ -10,6 +10,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
@@ -18,7 +19,8 @@ import java.util.UUID
 
 class ShowTheCashRegisterTest {
     private val events = InMemoryEventRepository()
-    private val showTheCashRegister = ShowTheCashRegister(events)
+    private val stands = InMemoryStandRepository(events)
+    private val showTheCashRegister = ShowTheCashRegister(stands)
 
     private val lemonadeId = MenuItemId.generate()
     private val crepeId = MenuItemId.generate()

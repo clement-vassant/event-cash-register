@@ -1,5 +1,6 @@
-package com.massbath.eventcashregister.domain.event
+package com.massbath.eventcashregister.domain.stand
 
+import com.massbath.eventcashregister.domain.event.EventId
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import java.time.Instant
 

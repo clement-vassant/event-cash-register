@@ -10,9 +10,10 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
-import com.massbath.eventcashregister.domain.event.VolunteerDevice
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
+import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
 import com.massbath.eventcashregister.infrastructure.security.InMemoryVolunteerSessions
 import com.massbath.eventcashregister.infrastructure.security.InMemoryWrongAccessCodes
 import com.massbath.eventcashregister.testing.TestClock
@@ -25,10 +26,11 @@ import java.util.UUID
 
 class EnterTheCashRegisterTest {
     private val events = InMemoryEventRepository()
+    private val stands = InMemoryStandRepository(events)
     private val wrongCodes = InMemoryWrongAccessCodes()
     private val clock = TestClock()
     private val volunteerSessions = InMemoryVolunteerSessions(clock)
-    private val enterTheCashRegister = EnterTheCashRegister(events, wrongCodes, volunteerSessions, clock)
+    private val enterTheCashRegister = EnterTheCashRegister(stands, wrongCodes, volunteerSessions, clock)
 
     private val leasPhone = UUID.fromString("3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13")
     private val tomsPhone = UUID.fromString("b81e4d07-2c6a-4f39-9e5d-7a0c3b6f1e28")

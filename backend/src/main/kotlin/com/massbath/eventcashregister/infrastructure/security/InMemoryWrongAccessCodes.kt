@@ -1,8 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.security
 
 import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.VolunteerDevice
-import com.massbath.eventcashregister.domain.event.WrongAccessCodes
+import com.massbath.eventcashregister.domain.stand.VolunteerDevice
+import com.massbath.eventcashregister.domain.stand.WrongAccessCodes
 import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue

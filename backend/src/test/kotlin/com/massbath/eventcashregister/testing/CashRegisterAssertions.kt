@@ -3,9 +3,9 @@ package com.massbath.eventcashregister.testing
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
 import com.massbath.eventcashregister.application.checkout.VolunteerSession
-import com.massbath.eventcashregister.domain.event.CashRegisterAction
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.security.InMemoryVolunteerSessions
 import org.assertj.core.api.AbstractAssert
 import java.util.UUID
@@ -107,7 +107,7 @@ class CashRegisterViewAssert(
 
     fun hasCupDepositOfCents(cents: Long): CashRegisterViewAssert = check("cup deposit", actual.cupDepositCents, cents)
 
-    fun offersToTakeAnOrder(): CashRegisterViewAssert = check("actions", actual.actions, setOf(CashRegisterAction.TAKE_AN_ORDER))
+    fun offersToTakeAnOrder(): CashRegisterViewAssert = check("actions", actual.actions, setOf(StandAction.TAKE_AN_ORDER))
 
     private fun menuItemIds(): List<UUID> = actual.menu.map { it.id }
 
