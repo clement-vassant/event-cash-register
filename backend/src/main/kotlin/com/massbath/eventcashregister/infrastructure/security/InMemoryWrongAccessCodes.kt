@@ -3,12 +3,13 @@ package com.massbath.eventcashregister.infrastructure.security
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.VolunteerDevice
 import com.massbath.eventcashregister.domain.event.WrongAccessCodes
+import java.time.Duration
 import java.time.Instant
 import java.util.concurrent.ConcurrentLinkedQueue
 
 /**
  * Keeps the wrong access codes in memory: a restart forgets them, which only lets a phone try again a little sooner.
- * The domain records nothing more once a cash register refuses every try: this list grows by a few codes a minute at most.
+ * Only the last minute counts: each new wrong code forgets older ones, so the list stays short however long the server runs.
  */
 class InMemoryWrongAccessCodes : WrongAccessCodes {
     private data class WrongCode(
@@ -36,6 +37,11 @@ class InMemoryWrongAccessCodes : WrongAccessCodes {
         device: VolunteerDevice,
         at: Instant,
     ) {
+        typed.removeIf { it.at.isBefore(at.minus(REMEMBERED_FOR)) }
         typed.add(WrongCode(event, device, at))
+    }
+
+    private companion object {
+        val REMEMBERED_FOR: Duration = Duration.ofMinutes(1)
     }
 }

@@ -5,7 +5,6 @@ export type CashRegisterItemView = { id: string; name: string; priceCents: numbe
 
 export type CashRegisterView = { eventName: string; menu: CashRegisterItemView[] }
 
-// Entry points: the volunteer only knows the event id of the QR code, so the front builds both addresses.
 const cashRegisterPath = (eventId: string) => `/api/cash-registers/${encodeURIComponent(eventId)}`
 
 export const volunteerApi = {

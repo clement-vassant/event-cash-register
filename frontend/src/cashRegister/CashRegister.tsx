@@ -21,7 +21,7 @@ export function CashRegister({ view }: { view: CashRegisterView }) {
       </Typography>
       <List aria-labelledby="cash-register-menu-title" disablePadding>
         {view.menu.map((item) => (
-          <ListItem key={item.id} divider sx={{ minHeight: 56, justifyContent: 'space-between', gap: 2 }}>
+          <ListItem key={item.id} divider sx={{ justifyContent: 'space-between', gap: 2 }}>
             <Typography>{item.name}</Typography>
             <Typography>{formatCents(item.priceCents)}</Typography>
           </ListItem>

@@ -36,7 +36,6 @@ data class CashRegisterItemResponse(
     val priceCents: Long,
 )
 
-// Entry points: the front builds these URLs from the event id of the QR code, and Spring Security guards them.
 @RestController
 @RequestMapping(SecurityConfiguration.CASH_REGISTERS)
 class CashRegisterController(

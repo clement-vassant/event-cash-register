@@ -62,4 +62,16 @@ class InMemoryWrongAccessCodesTest {
         assertThat(wrongCodes.countSince(villageFair, eight)).isZero()
         assertThat(wrongCodes.countSince(villageFair, leasPhone, eight)).isZero()
     }
+
+    @Test
+    fun `should forget the wrong codes older than a minute once a new one is typed`() {
+        // Given
+        wrongCodes.record(villageFair, leasPhone, eight)
+
+        // When
+        wrongCodes.record(villageFair, tomsPhone, eight.plusSeconds(61))
+
+        // Then
+        assertThat(wrongCodes.countSince(villageFair, eight.minusSeconds(1))).isEqualTo(1)
+    }
 }
