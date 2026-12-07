@@ -10,11 +10,13 @@ class ChangedMeanwhileEventRepository(
     private val events: InMemoryEventRepository,
     private val changeByAnotherOrganizer: (Event) -> Event,
 ) : EventRepository {
-    // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
+    // Not delegated with `by`: getBy, getInPreparation and getOpen must read through the findBy below.
     override fun save(event: Event) = events.save(event)
 
     override fun findBy(
         id: EventId,
         association: AssociationId,
     ): Event? = events.findBy(id, association)?.also { read -> events.save(changeByAnotherOrganizer(read)) }
+
+    override fun findBy(id: EventId): Event? = events.findBy(id)
 }

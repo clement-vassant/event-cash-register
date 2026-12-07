@@ -41,6 +41,41 @@ class LoggingIntegrationTest : IntegrationTest() {
         return "/api/events/$id"
     }
 
+    /**
+     * Prepares an event with [volunteerAccessCode], puts a lemonade on its menu, opens its stand and returns its id.
+     * The tests take six-digit codes, so that no random id in the output can contain them by chance.
+     */
+    private fun givenAnOpenStand(
+        organizer: String,
+        volunteerAccessCode: String,
+    ): String {
+        val event =
+            mockMvc
+                .post("/api/events") {
+                    with(bearer(organizer))
+                    contentType = MediaType.APPLICATION_JSON
+                    content =
+                        """
+                        {"name": "Village fair", "date": "2027-06-14",
+                         "cashFloatCents": 15000, "volunteerAccessCode": "$volunteerAccessCode"}
+                        """
+                }.andExpect { status { isCreated() } }
+                .body()
+                .link("self")
+        val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+        follow(follow(event, organizer).body().link("addAMenuItem"), organizer, lemonade).andExpect { status { isCreated() } }
+        follow(follow(event, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
+        return event.href.substringAfterLast('/')
+    }
+
+    private fun enterTheCashRegister(
+        eventId: String,
+        accessCode: String,
+    ) = mockMvc.post("/api/cash-registers/$eventId/session") {
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"accessCode": "$accessCode", "deviceId": "3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13"}"""
+    }
+
     @Test
     fun `should log each request with its status and duration`(output: CapturedOutput) {
         mockMvc.get(unknownEvent) { with(bearer(logInAsOrganizer())) }
@@ -148,6 +183,73 @@ class LoggingIntegrationTest : IntegrationTest() {
 
         // Then
         assertThat(output).contains("Organizer session refused on GET $unknownEvent", "expired")
+        assertThat(output).doesNotContain(token)
+    }
+
+    @Test
+    fun `should log a volunteer entering a cash register, without the access code nor the session token`(output: CapturedOutput) {
+        // Given
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+
+        // When
+        val token =
+            enterTheCashRegister(eventId, "730629")
+                .andExpect { status { isOk() } }
+                .body()
+                .get("token")
+                .asString()
+
+        // Then
+        assertThat(output).contains("Volunteer entered the cash register of event $eventId")
+        assertThat(output).doesNotContain("730629").doesNotContain(token)
+    }
+
+    @Test
+    fun `should log a wrong code refused, without the code typed`(output: CapturedOutput) {
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+
+        enterTheCashRegister(eventId, "915742").andExpect { status { isBadRequest() } }
+
+        assertThat(output).contains("Refused with 400 [WRONG_VOLUNTEER_ACCESS_CODE]")
+        assertThat(output).doesNotContain("915742").doesNotContain("730629")
+    }
+
+    @Test
+    fun `should log the event a volunteer session acts for, never as an association`(output: CapturedOutput) {
+        // Given
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+        val token =
+            enterTheCashRegister(eventId, "730629")
+                .andExpect { status { isOk() } }
+                .body()
+                .get("token")
+                .asString()
+
+        // When
+        mockMvc.get("/api/cash-registers/$eventId") { with(bearer(token)) }.andExpect { status { isOk() } }
+
+        // Then
+        assertThat(output.lines()).anyMatch { it.contains("event=$eventId") && it.contains("GET /api/cash-registers/$eventId -> 200") }
+        assertThat(output).doesNotContain("association=$eventId")
+    }
+
+    @Test
+    fun `should log why a volunteer session was refused, without the token`(output: CapturedOutput) {
+        // Given
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+        val token =
+            enterTheCashRegister(eventId, "730629")
+                .andExpect { status { isOk() } }
+                .body()
+                .get("token")
+                .asString()
+
+        // When
+        clock.advanceBy(Duration.ofHours(12).plusSeconds(1))
+        mockMvc.get("/api/cash-registers/$eventId") { with(bearer(token)) }.andExpect { status { isUnauthorized() } }
+
+        // Then
+        assertThat(output).contains("Volunteer session refused on GET /api/cash-registers/$eventId", "expired")
         assertThat(output).doesNotContain(token)
     }
 }

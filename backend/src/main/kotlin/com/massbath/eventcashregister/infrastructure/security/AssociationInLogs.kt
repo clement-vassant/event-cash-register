@@ -20,7 +20,11 @@ class AssociationInLogs : OncePerRequestFilter() {
         chain: FilterChain,
     ) {
         val session = SecurityContextHolder.getContext().authentication?.principal as? Jwt
-        session?.let(AssociationSubject::associationOf)?.let { MDC.put(LogContext.ASSOCIATION, it.value.toString()) }
+        // The subject of a volunteer session is an event, never an association.
+        session
+            ?.takeIf { it.hasScope(SessionTokens.ORGANIZER_SCOPE) }
+            ?.let(AssociationSubject::associationOf)
+            ?.let { MDC.put(LogContext.ASSOCIATION, it.value.toString()) }
         chain.doFilter(request, response)
     }
 }

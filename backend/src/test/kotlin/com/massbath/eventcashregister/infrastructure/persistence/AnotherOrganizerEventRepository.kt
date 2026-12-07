@@ -22,7 +22,7 @@ class AnotherOrganizerEventRepository(
         changeAfterNextRead = null
     }
 
-    // Not delegated with `by`: getBy and getInPreparation must read through the findBy below.
+    // Not delegated with `by`: getBy, getInPreparation and getOpen must read through the findBy below.
     override fun save(event: Event) = events.save(event)
 
     override fun findBy(
@@ -37,4 +37,7 @@ class AnotherOrganizerEventRepository(
                     .onFailure { error("The change of the other organizer could not be saved: $it") }
             }
         }
+
+    // A volunteer only reads the event: the other organizer has nothing to change after this read.
+    override fun findBy(id: EventId): Event? = events.findBy(id)
 }
