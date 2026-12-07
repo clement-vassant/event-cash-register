@@ -12,6 +12,7 @@ One file per use case, plus the behaviours they share:
 - [UC3. Set the cup deposit](set-the-cup-deposit.md)
 - [UC4. Open the stand](open-the-stand.md)
 - [UC5. Enter the cash register](enter-the-cash-register.md)
+- [UC6. Take an order](take-an-order.md)
 - [List my events](list-my-events.md)
 
 A new use case gets its own file, named after the use case in kebab case (`ListMyEvents` → `list-my-events.md`), and its line in this list.

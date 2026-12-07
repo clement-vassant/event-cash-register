@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.infrastructure.configuration
 
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
+import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.EventQueryService
@@ -57,4 +58,7 @@ class UseCaseConfiguration {
 
     @Bean
     fun showTheCashRegister(events: EventRepository) = ShowTheCashRegister(events)
+
+    @Bean
+    fun takeAnOrder(events: EventRepository) = TakeAnOrder(events)
 }

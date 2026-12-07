@@ -13,7 +13,8 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Consigne gobelets
 
 - Elle est facultative selon l'événement ; quand elle existe, il y en a une seule par événement.
-- Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé (zéro possible, par exemple pour un client qui a déjà son gobelet).
+- Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé : 0 par défaut, par exemple pour un client qui a déjà son gobelet. Une commande peut ne compter que des gobelets, sans article.
+- Une buvette dont la consigne est à 0 ne prête pas de gobelets : la caisse ne les montre pas, et une commande avec des gobelets est refusée.
 - Le retour des gobelets est un use case de la V1, sans agrégat dédié.
 
 ## Ouverture de la buvette
@@ -33,6 +34,13 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Protection du code d'accès contre qui le devine : 5 codes faux en une minute bloquent ce téléphone seulement ; au-delà de 30 codes faux en une minute, tous téléphones confondus, plus aucun nouveau bénévole n'entre. Le blocage dure jusqu'à ce que le plus ancien de ces codes faux ait une minute, et un bénévole déjà entré continue à travailler. Le téléphone n'est qu'un identifiant gardé dans le navigateur : en vider les données ou changer de navigateur en donne un nouveau, d'où la limite par événement. Le compte des codes faux est perdu si le serveur redémarre, limite acceptée tant qu'il n'y a qu'un serveur.
 - Le code d'accès reste en clair, retrouvé sur la page de l'événement, et n'est jamais écrit dans les journaux.
 - Ce que devient la session des bénévoles à la clôture de la buvette se décidera avec la clôture.
+
+## Commande
+
+- Le bénévole compose la commande d'un client sur la carte de la caisse : les quantités des articles et le nombre de gobelets changent seulement par « + » et « − », sans chiffre à taper. Un article compte 1 ou plus dans la commande ; à 0, il n'y est plus.
+- L'app calcule les montants de chaque ligne, la consigne des gobelets et le total ; l'écran affiche ce qu'elle calcule, au prix de la carte et à la consigne figées à l'ouverture.
+- La commande en cours reste sur le téléphone, sans être enregistrée : elle survit à un rechargement ou à un onglet fermé, et chaque téléphone compose la sienne. « Vider la commande », après confirmation, repart d'une commande vide pour le client suivant.
+- Encaisser la commande est le use case suivant. Corriger ou annuler une vente après l'encaissement sera le use case « Annuler une vente », prévu après « Encaisser ».
 
 ## Associations
 

@@ -102,6 +102,13 @@ Feature: Common behaviours
       Then they read « Impossible de joindre le serveur. Réessayez. »
       And the code they typed is kept
 
+    Example: The server cannot be reached while a volunteer takes an order
+      Given the order of a volunteer holds 1 « Limonade 25 cl »
+      And the server cannot be reached
+      When the volunteer adds « Crêpe » to the order
+      Then they read « Impossible de joindre le serveur. Réessayez. » and « Total : — »
+      And the order still holds 1 « Limonade 25 cl » and 1 « Crêpe »
+
   Rule: An action shows on screen only when the event offers it
 
     Scenario Outline: An action the event does not offer has no button

@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EmptyMenu
+import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.TooManyWrongAccessCodes
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.checkAll
@@ -134,6 +135,8 @@ data class OpenEvent private constructor(
 ) : Event {
     override val availableActions: Set<EventAction> get() = emptySet()
 
+    val cashRegisterActions: Set<CashRegisterAction> get() = setOf(CashRegisterAction.TAKE_AN_ORDER)
+
     /**
      * Lets a volunteer into the cash register if [typedCode] is the volunteer access code, and records it as wrong otherwise.
      * Once too many wrong codes were typed within a minute, on [device] or for the whole event, even the right one is refused
@@ -152,6 +155,16 @@ data class OpenEvent private constructor(
             wrongCodes.record(id, device, now)
             throw WrongVolunteerAccessCode()
         }
+    }
+
+    /** Prices an order at the frozen menu and cup deposit of the stand: nothing is recorded, the order stays on the phone. */
+    fun takeAnOrder(
+        quantities: Map<MenuItemId, Int>,
+        cups: Int,
+    ): Order {
+        val cupCount = CupCount.create(cups)
+        if (cupCount.isAny() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
+        return Order.of(menu, quantities, cupCount, cupDeposit)
     }
 
     companion object {

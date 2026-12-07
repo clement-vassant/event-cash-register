@@ -12,6 +12,10 @@ value class Money private constructor(
 
     fun isPositive(): Boolean = cents > 0
 
+    operator fun plus(other: Money): Money = Money(cents + other.cents)
+
+    operator fun times(count: Int): Money = Money(cents * count)
+
     companion object {
         fun ofCents(cents: Long): Money = Money(cents)
     }
