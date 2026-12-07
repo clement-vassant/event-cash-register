@@ -33,7 +33,8 @@ data class Order private constructor(
 }
 
 @ValueObject
-data class OrderLine(
+@ConsistentCopyVisibility
+data class OrderLine internal constructor(
     val menuItemId: MenuItemId,
     val item: MenuItem,
     val quantity: Quantity,

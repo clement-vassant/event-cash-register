@@ -1,12 +1,9 @@
 import Add from '@mui/icons-material/Add'
 import Remove from '@mui/icons-material/Remove'
-import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { formatCents } from '../format/euros'
-
-const TOUCH_TARGET = 56
 
 type Props = {
   count: number
@@ -25,7 +22,9 @@ export function Counter({ count, addLabel, removeLabel, onAdd, onRemove }: Props
           <Remove aria-hidden />
         </IconButton>
       ) : (
-        <Box sx={{ width: TOUCH_TARGET }} />
+        <IconButton aria-hidden tabIndex={-1} disabled sx={{ visibility: 'hidden' }}>
+          <Remove />
+        </IconButton>
       )}
       <Typography sx={{ minWidth: '2ch', textAlign: 'center', fontWeight: 500 }}>{count}</Typography>
       <IconButton aria-label={addLabel} onClick={onAdd}>

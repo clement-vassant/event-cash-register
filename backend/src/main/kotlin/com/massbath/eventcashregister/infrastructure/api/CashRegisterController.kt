@@ -30,7 +30,6 @@ data class VolunteerSessionResponse(
     val expiresAt: Instant,
 )
 
-// The cash register exists only while the stand is open, so taking an order is always available with it.
 data class CashRegisterResponse(
     val eventName: String,
     val menu: List<CashRegisterItemResponse>,
@@ -42,6 +41,22 @@ data class CashRegisterResponse(
 data class TakeAnOrderBody(
     val quantities: Map<UUID, Int>,
     val cups: Int,
+)
+
+data class OrderResponse(
+    val lines: List<OrderLineResponse>,
+    val cups: Int,
+    val cupDepositCents: Long,
+    val cupDepositTotalCents: Long,
+    val totalCents: Long,
+)
+
+data class OrderLineResponse(
+    val menuItemId: UUID,
+    val name: String,
+    val priceCents: Long,
+    val quantity: Int,
+    val amountCents: Long,
 )
 
 data class CashRegisterItemResponse(
@@ -77,7 +92,16 @@ class CashRegisterController(
     fun takeAnOrder(
         @PathVariable eventId: UUID,
         @RequestBody body: TakeAnOrderBody,
-    ): OrderView = takeAnOrder(eventId, body.quantities, body.cups)
+    ): OrderResponse = takeAnOrder(eventId, body.quantities, body.cups).toResponse()
+
+    private fun OrderView.toResponse(): OrderResponse =
+        OrderResponse(
+            lines.map { OrderLineResponse(it.menuItemId, it.name, it.priceCents, it.quantity, it.amountCents) },
+            cups,
+            cupDepositCents,
+            cupDepositTotalCents,
+            totalCents,
+        )
 
     private fun CashRegisterView.toResponse(eventId: UUID): CashRegisterResponse =
         CashRegisterResponse(

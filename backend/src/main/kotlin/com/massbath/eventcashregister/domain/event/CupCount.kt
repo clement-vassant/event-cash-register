@@ -3,7 +3,6 @@ package com.massbath.eventcashregister.domain.event
 import com.massbath.eventcashregister.domain.error.InvalidCupCount
 import org.jmolecules.ddd.annotation.ValueObject
 
-/** How many reusable cups the customer takes with an order: never imposed, 0 for a customer who already has one. */
 @ValueObject
 @JvmInline
 value class CupCount private constructor(

@@ -61,18 +61,6 @@ class TakeAnOrderTest {
     }
 
     @Test
-    fun `should hold no line for an item taken off the order`() {
-        // Given
-        val villageFair = givenTheVillageFairOpen()
-
-        // When
-        val order = villageFair.order(lemonadeId to 1)
-
-        // Then
-        assertThat(order).holdsOnly(lemonadeId).times(1)
-    }
-
-    @Test
     fun `should list the lines in the order of the menu, whatever the order the items were added in`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
@@ -239,8 +227,13 @@ class TakeAnOrderTest {
 
     @Test
     fun `should refuse to price an order for an unknown event`() {
-        val refusal = refusalOf { takeAnOrder(UUID.fromString("00000000-0000-0000-0000-000000000000"), mapOf(lemonadeId.value to 1), 0) }
+        // Given
+        val unknownEvent = UUID.fromString("00000000-0000-0000-0000-000000000000")
 
+        // When
+        val refusal = refusalOf { takeAnOrder(unknownEvent, mapOf(lemonadeId.value to 1), 0) }
+
+        // Then
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
     }

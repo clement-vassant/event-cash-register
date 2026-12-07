@@ -666,6 +666,24 @@ describe("Take an order", () => {
       },
     );
 
+    it("shows no line amount that no longer matches its quantity", async () => {
+      const { user } = await openTheCashRegister({
+        kept: { quantities: { [LEMONADE_ID]: 1 }, cups: 1 },
+      });
+      await waitForTotal("Total : 3,00 €");
+      server.use(orderFailsOnce("networkError"));
+
+      await user.click(addButton("Lemonade 25 cl"));
+
+      await waitForTotal("Total : —");
+      expect(textsOf(menuLine("Lemonade 25 cl"))).toEqual([
+        "Lemonade 25 cl",
+        "2,00 €",
+        "2",
+      ]);
+      expect(within(cupsLine()).queryByText("1,00 €")).not.toBeInTheDocument();
+    });
+
     it("reads « Total : — » and keeps the quantities", async () => {
       const { user } = await openTheCashRegister();
       await waitForTotal("Total : 0,00 €");

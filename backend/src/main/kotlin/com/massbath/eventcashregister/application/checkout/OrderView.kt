@@ -15,7 +15,13 @@ data class OrderView(
             OrderView(
                 lines =
                     order.lines.map {
-                        OrderLineView(it.menuItemId.value, it.item.name.value, it.item.price.amount.cents, it.quantity.value, it.amount.cents)
+                        OrderLineView(
+                            menuItemId = it.menuItemId.value,
+                            name = it.item.name.value,
+                            priceCents = it.item.price.amount.cents,
+                            quantity = it.quantity.value,
+                            amountCents = it.amount.cents,
+                        )
                     },
                 cups = order.cups.value,
                 cupDepositCents = order.cupDeposit.amount.cents,

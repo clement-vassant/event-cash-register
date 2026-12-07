@@ -126,7 +126,10 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   }
 
   const computing = pricing.kind === 'computing'
-  const amountOf = (itemId: string) => lastPriced?.lines.find((line) => line.menuItemId === itemId)?.amountCents
+  // Without an answer to the last change, an amount would no longer match the quantity next to it.
+  const unreachable = pricing.kind === 'unreachable'
+  const amountOf = (itemId: string) =>
+    unreachable ? undefined : lastPriced?.lines.find((line) => line.menuItemId === itemId)?.amountCents
   const isEmpty = Object.keys(order.quantities).length === 0 && order.cups === 0
 
   return (
@@ -151,7 +154,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         <CupsRow
           cupDepositCents={view.cupDepositCents}
           cups={order.cups}
-          amountCents={lastPriced?.cups === 0 ? undefined : lastPriced?.cupDepositTotalCents}
+          amountCents={unreachable || lastPriced?.cups === 0 ? undefined : lastPriced?.cupDepositTotalCents}
           computing={computing}
           onAdd={() => change({ ...order, cups: order.cups + 1 })}
           onRemove={() => change({ ...order, cups: order.cups - 1 })}
