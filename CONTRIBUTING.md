@@ -16,14 +16,17 @@ mise tasks        # liste toutes les tâches
 | `mise run dev` | PostgreSQL dans Docker, API (`:8080`) et front Vite (`:5173`) en local avec rechargement |
 | `mise run up` / `down` / `reset` | toute l'app dans Docker (front `:3000`, API `:8080`) ; `reset` efface la base |
 | `mise run db` | seulement PostgreSQL (`:5432`) |
-| `mise run check` | avant de pousser : `back:check` (ktlint et tests) et `front:check` (ESLint, types, tests, build) |
+| `mise run check` | avant de pousser : `back:check` (ktlint et tests), `front:check` (ESLint, types, tests, build) et `docs:check` (syntaxe des schémas Mermaid) |
 | `mise run back:test`, `back:lint`, `back:format`, `back:run`, `back:build` | back seul |
 | `mise run front:test`, `front:lint`, `front:typecheck`, `front:build`, `front:dev` | front seul |
+| `mise run docs:check` | tests du vérificateur (`node --test`), puis syntaxe de chaque bloc de code `mermaid` des Markdown de `docs/`, `.claude/` et de la racine, analysée par `mermaid.parse()` sans produire d'image (outil dans `tools/mermaid-check/`) ; un schéma invalide est signalé en `fichier:ligne: message de Mermaid` |
 | `mise run e2e` | tests Playwright dans Docker, sur l'app lancée par `up` |
 
 L'API refuse de démarrer sans `ORGANIZER_PASSWORD` (mot de passe de l'organisateur), `ORGANIZER_TOKEN_SECRET` (secret de 32 octets au moins qui signe les jetons de session) ni `ASSOCIATION_ID` (UUID de l'association à laquelle l'organisateur se connecte) : `mise run dev` et `mise run back:run` prennent par défaut `organizer`, un secret local factice et un UUID local, exportez les vôtres pour les changer. Les tests du back fixent les leurs.
 
 Les migrations Flyway ne reprennent pas les données tant que rien n'est en production : quand une migration ne peut pas s'appliquer à une base locale existante (une colonne obligatoire ajoutée, par exemple), repartez d'une base vide avec `mise run reset` ou `docker compose down -v`.
+
+La version de Mermaid qui dessine l'aperçu sur GitHub peut différer de celle de `tools/mermaid-check/package.json` : un schéma accepté par `docs:check` reste à regarder dans l'aperçu de la PR.
 
 Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 
@@ -39,7 +42,7 @@ Les comportements à couvrir sont ceux de la spec vivante, [docs/use-cases/](doc
 
 ## CI
 
-Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:build` si le back a changé, `mise run front:check` si le front a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
+Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:build` si le back a changé, `mise run front:check` si le front a changé, `mise run docs:check` (job « Docs (Mermaid diagrams) ») si un Markdown de `docs/`, `.claude/` ou de la racine, ou `tools/mermaid-check/`, a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
 
 ## Règles
 
