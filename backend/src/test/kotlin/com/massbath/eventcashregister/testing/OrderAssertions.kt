@@ -12,7 +12,7 @@ class OrderViewAssert(
     order: OrderView,
 ) : AbstractAssert<OrderViewAssert, OrderView>(order, OrderViewAssert::class.java) {
     /** The lines of the order are the lines of these items, in this order. */
-    fun holdsLinesInOrder(vararg ids: MenuItemId): OrderViewAssert {
+    fun holdsLinesInOrder(ids: List<MenuItemId>): OrderViewAssert {
         val expected = ids.map { it.value }
         if (lineIds() != expected) {
             failWithActualExpectedAndMessage(
@@ -26,9 +26,9 @@ class OrderViewAssert(
         return this
     }
 
-    fun holdsOnly(id: MenuItemId): OrderLineAssert = holdsLinesInOrder(id).holds(id)
+    fun holdsOnly(id: MenuItemId): OrderLineAssert = holdsLinesInOrder(listOf(id)).holds(id)
 
-    fun isEmpty(): OrderViewAssert = holdsLinesInOrder()
+    fun isEmpty(): OrderViewAssert = holdsLinesInOrder(emptyList())
 
     fun holds(id: MenuItemId): OrderLineAssert {
         val line =

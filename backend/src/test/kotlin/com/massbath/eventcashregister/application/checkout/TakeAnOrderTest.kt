@@ -74,7 +74,7 @@ class TakeAnOrderTest {
         val order = villageFair.order(crepeId to 1, lemonadeId to 1)
 
         // Then
-        assertThat(order).holdsLinesInOrder(lemonadeId, crepeId)
+        assertThat(order).holdsLinesInOrder(listOf(lemonadeId, crepeId))
     }
 
     @Test
