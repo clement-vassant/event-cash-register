@@ -40,7 +40,8 @@ sealed interface Stand {
 
 /** The stand of an event still in preparation: no volunteer gets in yet. */
 @AggregateRoot
-data class StandNotYetOpen(
+@ConsistentCopyVisibility
+data class StandNotYetOpen internal constructor(
     @field:Identity override val id: EventId,
 ) : Stand {
     override val availableActions: Set<StandAction> get() = emptySet()

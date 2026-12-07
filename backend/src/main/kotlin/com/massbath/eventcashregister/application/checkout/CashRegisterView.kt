@@ -4,7 +4,7 @@ import com.massbath.eventcashregister.domain.stand.OpenStand
 import com.massbath.eventcashregister.domain.stand.StandAction
 import java.util.UUID
 
-/** What a volunteer sees of the event: never the figures of the organizer, such as the cash float or the access code. */
+/** What a volunteer sees of the open stand: never the figures of the organizer, such as the cash float or the access code. */
 data class CashRegisterView(
     val eventName: String,
     val menu: List<CashRegisterItemView>,
