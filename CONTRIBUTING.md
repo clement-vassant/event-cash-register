@@ -16,7 +16,10 @@ mise tasks        # liste toutes les tâches
 | `mise run dev` | PostgreSQL dans Docker, API (`:8080`) et front Vite (`:5173`) en local avec rechargement |
 | `mise run up` / `down` / `reset` | toute l'app dans Docker (front `:3000`, API `:8080`) ; `reset` efface la base |
 | `mise run db` | seulement PostgreSQL (`:5432`) |
-| `mise run check` | avant de pousser : `back:check` (ktlint et tests), `front:check` (ESLint, types, tests, build) et `docs:check` (syntaxe des schémas Mermaid) |
+| `mise run check` | avant de pousser : `back:check` (ktlint et tests, puis `api:check`), `front:check` (types générés à jour, ESLint, types, tests, build) et `docs:check` (syntaxe des schémas Mermaid) |
+| `mise run api:generate` | après tout changement d'une réponse ou d'un corps de controller : écrit la description OpenAPI du back (`docs/openapi.json`, l'API démarrée sans base, port 8089), puis les types du front (`frontend/src/api/schema.ts`, par `api:types`) ; les deux fichiers se versionnent |
+| `mise run api:types` | seulement les types du front, d'après `docs/openapi.json` |
+| `mise run api:check` | régénère `docs/openapi.json` et échoue s'il diffère du fichier versionné (lancé par `back:check`) |
 | `mise run back:test`, `back:lint`, `back:format`, `back:run`, `back:build` | back seul |
 | `mise run front:test`, `front:lint`, `front:typecheck`, `front:build`, `front:dev` | front seul |
 | `mise run docs:check` | tests du vérificateur (`node --test`), puis syntaxe de chaque bloc de code `mermaid` des Markdown de `docs/`, `.claude/` et de la racine, analysée par `mermaid.parse()` sans produire d'image (outil dans `tools/mermaid-check/`) ; un schéma invalide est signalé en `fichier:ligne: message de Mermaid` |
@@ -42,7 +45,7 @@ Les comportements à couvrir sont ceux de la spec vivante, [docs/use-cases/](doc
 
 ## CI
 
-Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:build` si le back a changé, `mise run front:check` si le front a changé, `mise run docs:check` (job « Docs (Mermaid diagrams) ») si un Markdown de `docs/`, `.claude/` ou de la racine, ou `tools/mermaid-check/`, a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
+Sur chaque pull request, le workflow `CI` lance `mise run back:check` (description OpenAPI à jour comprise) et `back:build` si le back a changé, `mise run front:check` si le front a changé (un changement de `docs/openapi.json` lance les deux), `mise run docs:check` (job « Docs (Mermaid diagrams) ») si un Markdown de `docs/`, `.claude/` ou de la racine, ou `tools/mermaid-check/`, a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
 
 ## Règles
 
@@ -51,6 +54,7 @@ Sur chaque pull request, le workflow `CI` lance `mise run back:check` et `back:b
 - Le code, les tests et leurs données sont en anglais ; la doc et les textes visibles en français, sauf `docs/use-cases/`, la spec vivante de chaque use case (règles métier et comportements attendus, sans nom de test), écrite en anglais dans le langage ubiquitaire du code (les libellés d'écran y restent en français, entre guillemets).
 - Le front utilise les composants MUI et le thème du projet, sans CSS maison ; les écrans bénévoles vont dans `VolunteerScope`. Voir [docs/frontend-theme.md](docs/frontend-theme.md).
 - L'API est orientée métier et HATEOAS : l'agrégat expose ses actions disponibles, le controller les traduit en `_links`, le front suit les liens. Voir [docs/api-conventions.md](docs/api-conventions.md).
+- Le contrat d'API est généré, jamais écrit à la main : `docs/openapi.json` vient du code du back et `frontend/src/api/schema.ts` de cette description ; après un changement de réponse ou de corps, relancez `mise run api:generate`. Voir [docs/architecture.md](docs/architecture.md#contrat-dapi-openapi).
 
 ## Agents Claude
 

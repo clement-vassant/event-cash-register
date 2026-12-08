@@ -2,6 +2,8 @@
 
 L'API répond sous `/api`. Les corps sont en JSON, les montants en centimes.
 
+La description OpenAPI de chaque route, corps et réponses compris, est dans [openapi.json](openapi.json), générée depuis le code du back par `mise run api:generate` ; le front en tire ses types (voir [architecture.md](architecture.md#contrat-dapi-openapi)). Cette page en donne le sens : règles, liens selon l'état, refus.
+
 Les réponses portent leurs liens (`_links`, un objet `relation → { href, method }`) : la ressource elle-même (`self`) et les actions disponibles maintenant, chacune nommée d'après son use case. Une action indisponible n'a pas de lien. Le front suit ces liens au lieu de construire les URL, hors points d'entrée. La convention est dans [api-conventions.md](api-conventions.md) ; la caisse des bénévoles n'a pas de `self` (voir [Caisse bénévoles](#caisse-bénévoles)).
 
 ## Session organisateur
