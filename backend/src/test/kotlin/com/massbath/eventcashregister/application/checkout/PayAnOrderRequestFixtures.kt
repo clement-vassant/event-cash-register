@@ -12,9 +12,9 @@ object PayAnOrderRequestFixtures {
         cups: Int = 0,
     ): PayAnOrderRequest =
         PayAnOrderRequest(
-            eventId.value,
-            saleId.value,
-            quantities.associate { (item, quantity) -> item.value to quantity },
+            eventId,
+            saleId,
+            quantities.toMap(),
             cups,
         )
 }

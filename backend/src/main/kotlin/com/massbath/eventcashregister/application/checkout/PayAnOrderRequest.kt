@@ -1,10 +1,12 @@
 package com.massbath.eventcashregister.application.checkout
 
-import java.util.UUID
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.sale.SaleId
 
 data class PayAnOrderRequest(
-    val eventId: UUID,
-    val saleId: UUID,
-    val quantities: Map<UUID, Int>,
+    val eventId: EventId,
+    val saleId: SaleId,
+    val quantities: Map<MenuItemId, Int>,
     val cups: Int,
 )

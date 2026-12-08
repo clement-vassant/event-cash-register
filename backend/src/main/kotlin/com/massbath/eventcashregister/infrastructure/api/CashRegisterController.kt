@@ -11,7 +11,10 @@ import com.massbath.eventcashregister.application.checkout.PayAnOrderRequest
 import com.massbath.eventcashregister.application.checkout.SaleView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
@@ -66,7 +69,15 @@ data class PayAnOrderBody(
     val saleId: UUID,
     val quantities: Map<UUID, Int>,
     val cups: Int,
-)
+) {
+    fun toRequest(eventId: UUID): PayAnOrderRequest =
+        PayAnOrderRequest(
+            EventId(eventId),
+            SaleId(saleId),
+            quantities.mapKeys { (id, _) -> MenuItemId(id) },
+            cups,
+        )
+}
 
 data class SaleResponse(
     val id: UUID,
@@ -125,14 +136,14 @@ class CashRegisterController(
     fun payAnOrderInCash(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderInCash(PayAnOrderRequest(eventId, body.saleId, body.quantities, body.cups)).toPaidResponse(eventId)
+    ): SaleResponse = payAnOrderInCash(body.toRequest(eventId)).toPaidResponse(eventId)
 
     @PostMapping("/{eventId}/sales/card")
     @ResponseStatus(HttpStatus.CREATED)
     fun payAnOrderByCard(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderByCard(PayAnOrderRequest(eventId, body.saleId, body.quantities, body.cups)).toPaidResponse(eventId)
+    ): SaleResponse = payAnOrderByCard(body.toRequest(eventId)).toPaidResponse(eventId)
 
     private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
         log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)

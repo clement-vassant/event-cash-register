@@ -1,8 +1,5 @@
 package com.massbath.eventcashregister.application.checkout
 
-import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.MenuItemId
-import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
 import org.jmolecules.architecture.hexagonal.PrimaryPort
@@ -15,11 +12,11 @@ class PayAnOrderByCard(
     private val clock: Clock,
 ) {
     operator fun invoke(request: PayAnOrderRequest): SaleView {
-        val stand = stands.getOpen(EventId(request.eventId))
+        val stand = stands.getOpen(request.eventId)
         val sale =
             stand.payAnOrderByCard(
-                SaleId(request.saleId),
-                request.quantities.mapKeys { (id, _) -> MenuItemId(id) },
+                request.saleId,
+                request.quantities,
                 request.cups,
                 clock.instant(),
             )
