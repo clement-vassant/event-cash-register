@@ -16,8 +16,7 @@ class PayAnOrderByCard(
         val sale =
             stand.payAnOrderByCard(
                 request.saleId,
-                request.quantities,
-                request.cups,
+                request.selection,
                 clock.instant(),
             )
         sales.save(sale)

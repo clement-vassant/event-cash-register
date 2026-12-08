@@ -8,12 +8,14 @@ import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
@@ -47,7 +49,7 @@ class TakeAnOrderTest {
     private fun OpenEvent.order(
         vararg quantities: Pair<MenuItemId, Int>,
         cups: Int = 0,
-    ): OrderView = takeAnOrder(id.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups)
+    ): OrderView = takeAnOrder(TakeAnOrderRequest(id, OrderSelection.create(quantities.toMap(), cups)))
 
     // Rule: An order is made of items of the menu, each with its quantity
 
@@ -268,7 +270,7 @@ class TakeAnOrderTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { takeAnOrder(event.id.value, mapOf(lemonadeId.value to 1), 0) }
+        val refusal = refusalOf { takeAnOrder(TakeAnOrderRequest(event.id, OrderSelection.create(mapOf(lemonadeId to 1), cups = 0))) }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -278,10 +280,10 @@ class TakeAnOrderTest {
     @Test
     fun `should refuse to price an order for an unknown event`() {
         // Given
-        val unknownEvent = UUID.fromString("00000000-0000-0000-0000-000000000000")
+        val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         // When
-        val refusal = refusalOf { takeAnOrder(unknownEvent, mapOf(lemonadeId.value to 1), 0) }
+        val refusal = refusalOf { takeAnOrder(TakeAnOrderRequest(unknownEvent, OrderSelection.create(mapOf(lemonadeId to 1), cups = 0))) }
 
         // Then
         refusal shouldBe EventNotFound::class

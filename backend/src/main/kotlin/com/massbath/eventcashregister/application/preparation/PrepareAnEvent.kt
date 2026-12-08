@@ -12,7 +12,7 @@ import java.time.LocalDate
 data class PrepareAnEventRequest(
     val name: String,
     val date: LocalDate,
-    val cashFloatCents: Long,
+    val cashFloat: Money,
     val volunteerAccessCode: String,
 )
 
@@ -29,7 +29,7 @@ class PrepareAnEvent(
                 association,
                 request.name,
                 EventDate(request.date),
-                Money.ofCents(request.cashFloatCents),
+                request.cashFloat,
                 request.volunteerAccessCode,
             )
         events.save(event)

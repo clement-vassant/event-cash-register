@@ -6,7 +6,12 @@ import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import com.massbath.eventcashregister.domain.stand.WrongAccessCodes
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.Clock
-import java.util.UUID
+
+data class EnterTheCashRegisterRequest(
+    val eventId: EventId,
+    val typedCode: String,
+    val device: VolunteerDevice,
+)
 
 @PrimaryPort
 class EnterTheCashRegister(
@@ -15,13 +20,9 @@ class EnterTheCashRegister(
     private val sessions: VolunteerSessions,
     private val clock: Clock,
 ) {
-    operator fun invoke(
-        eventId: UUID,
-        typedCode: String,
-        device: UUID,
-    ): VolunteerSession {
-        val stand = stands.getOpen(EventId(eventId))
-        stand.letInAVolunteer(typedCode, VolunteerDevice(device), wrongCodes, clock.instant())
+    operator fun invoke(request: EnterTheCashRegisterRequest): VolunteerSession {
+        val stand = stands.getOpen(request.eventId)
+        stand.letInAVolunteer(request.typedCode, request.device, wrongCodes, clock.instant())
         return sessions.open(stand.id)
     }
 }

@@ -11,6 +11,8 @@ import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventAction
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
@@ -106,7 +108,7 @@ class EventController(
         @AuthenticationPrincipal session: Jwt,
         @RequestBody body: PrepareAnEventBody,
     ): ResponseEntity<PreparedEventResponse> {
-        val request = PrepareAnEventRequest(body.name, body.date, body.cashFloatCents, body.volunteerAccessCode)
+        val request = PrepareAnEventRequest(body.name, body.date, Money.ofCents(body.cashFloatCents), body.volunteerAccessCode)
         val id = prepareAnEvent(session.association, request)
         val self = linkTo(EventController::show, id.value)
         return ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
@@ -116,7 +118,7 @@ class EventController(
     fun show(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable id: UUID,
-    ): EventResponse = showAnEvent(session.association, id).toResponse()
+    ): EventResponse = showAnEvent(session.association, EventId(id)).toResponse()
 
     private fun EventSummaryView.toResponse(): EventSummaryResponse =
         EventSummaryResponse(id, name, date, status, mapOf("self" to linkTo(EventController::show, id)))

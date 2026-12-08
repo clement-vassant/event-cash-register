@@ -4,7 +4,6 @@ import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 @PrimaryPort
 class OpenTheStand(
@@ -12,9 +11,9 @@ class OpenTheStand(
 ) {
     operator fun invoke(
         association: AssociationId,
-        eventId: UUID,
+        eventId: EventId,
     ) {
-        val event = events.getInPreparation(EventId(eventId), association)
+        val event = events.getInPreparation(eventId, association)
         val opened = event.openTheStand()
         events.save(opened)
     }

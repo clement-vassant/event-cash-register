@@ -5,7 +5,6 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 @PrimaryPort
 class RemoveAMenuItem(
@@ -13,11 +12,11 @@ class RemoveAMenuItem(
 ) {
     operator fun invoke(
         association: AssociationId,
-        eventId: UUID,
-        itemId: UUID,
+        eventId: EventId,
+        itemId: MenuItemId,
     ) {
-        val event = events.getInPreparation(EventId(eventId), association)
-        val changed = event.removeAMenuItem(MenuItemId(itemId))
+        val event = events.getInPreparation(eventId, association)
+        val changed = event.removeAMenuItem(itemId)
         events.save(changed)
     }
 }

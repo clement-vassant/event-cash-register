@@ -6,6 +6,7 @@ import com.massbath.eventcashregister.domain.error.EmptyEventName
 import com.massbath.eventcashregister.domain.error.EventNameTooLong
 import com.massbath.eventcashregister.domain.error.InvalidVolunteerAccessCode
 import com.massbath.eventcashregister.domain.error.NegativeCashFloat
+import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
@@ -68,7 +69,7 @@ class PrepareAnEventTest {
 
     @Test
     fun `should report every invalid field at once`() {
-        val request = villageFair().copy(name = "", cashFloatCents = -1_000, volunteerAccessCode = "12")
+        val request = villageFair().copy(name = "", cashFloat = Money.ofCents(-1_000), volunteerAccessCode = "12")
 
         val refusal = refusalOf { prepareAnEvent(ourAssociation, request) }
 
@@ -80,7 +81,7 @@ class PrepareAnEventTest {
     inner class CashFloatRules {
         @Test
         fun `should accept an empty cash float`() {
-            val id = prepareAnEvent(ourAssociation, villageFair().copy(cashFloatCents = 0))
+            val id = prepareAnEvent(ourAssociation, villageFair().copy(cashFloat = Money.ofCents(0)))
 
             assertThat(events).hasEventInPreparation(id).hasCashFloatOfCents(0)
         }
@@ -88,7 +89,7 @@ class PrepareAnEventTest {
         @ParameterizedTest
         @ValueSource(longs = [-1_000, -1])
         fun `should refuse a negative cash float`(cashFloatCents: Long) {
-            val refusal = refusalOf { prepareAnEvent(ourAssociation, villageFair().copy(cashFloatCents = cashFloatCents)) }
+            val refusal = refusalOf { prepareAnEvent(ourAssociation, villageFair().copy(cashFloat = Money.ofCents(cashFloatCents))) }
 
             refusal shouldBe NegativeCashFloat::class
             assertThat(events).hasNoEvent()
