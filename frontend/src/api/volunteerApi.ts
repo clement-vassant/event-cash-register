@@ -31,7 +31,7 @@ export type OrderView = {
   _links: { payAnOrderInCash?: Link; payAnOrderByCard?: Link }
 }
 
-export type Sale = Order & { saleId: string }
+export type PayAnOrderBody = Order & { saleId: string }
 
 const cashRegisterPath = (eventId: string) => `/api/cash-registers/${encodeURIComponent(eventId)}`
 
@@ -48,5 +48,5 @@ export const volunteerApi = {
   // followLink would send the organizer's token: the cash register follows its links with the volunteer's.
   takeAnOrder: (link: Link, token: string, order: Order) =>
     request(link.method, link.href, order, { bearer: token }),
-  payAnOrder: (link: Link, token: string, sale: Sale) => request(link.method, link.href, sale, { bearer: token }),
+  payAnOrder: (link: Link, token: string, body: PayAnOrderBody) => request(link.method, link.href, body, { bearer: token }),
 }

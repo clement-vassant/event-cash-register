@@ -65,8 +65,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const SALE_MAYBE_NOT_RECORDED =
   "Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez.";
-const SALE_NOT_RECORDED =
-  "Cette vente n'a pas pu être enregistrée. Encaissez à nouveau.";
+const SALE_ALREADY_RECORDED_NOTICE =
+  "Cette commande était déjà encaissée : la vente est enregistrée.";
 const STALE_ORDER = "Cette commande n'était plus valable : elle a été vidée.";
 
 const oneCrepe: KeptOrder = { quantities: { [CREPE_ID]: 1 }, cups: 0 };
@@ -910,7 +910,7 @@ describe("Pay an order", () => {
       expect(next.saleId).not.toBe(first.saleId);
     });
 
-    it("reads « Cette vente n'a pas pu être enregistrée. Encaissez à nouveau. » when the sale recorded in cash is paid by card after the reload", async () => {
+    it("reads « Cette commande était déjà encaissée : la vente est enregistrée. » when the sale recorded in cash is paid by card after the reload", async () => {
       const { user, sales } = await openTheCashRegister({ kept: twoLemonades });
       await waitForTotal("Total : 4,00 €");
       server.use(sales.answerLostOnce());
@@ -922,7 +922,10 @@ describe("Pay an order", () => {
       await reloaded.user.click(cardButton());
       await reloaded.user.click(paymentAcceptedButton());
 
-      expect(await findOrderAlert()).toHaveTextContent(SALE_NOT_RECORDED);
+      expect(
+        await screen.findByText(SALE_ALREADY_RECORDED_NOTICE),
+      ).toBeInTheDocument();
+      await waitForTotal("Total : 0,00 €");
       expect(sales.recorded()).toHaveLength(1);
     });
 
@@ -1083,59 +1086,34 @@ describe("Pay an order", () => {
     });
   });
 
-  describe("a sale id already recorded for another order", () => {
-    it("reads « Cette vente n'a pas pu être enregistrée. Encaissez à nouveau. » and still holds 2 « Lemonade 25 cl » for « Total : 4,00 € »", async () => {
+  describe("a sale id already recorded", () => {
+    it("reads « Cette commande était déjà encaissée : la vente est enregistrée. » and starts an empty order priced by the API", async () => {
       const { user } = await openTheCashRegister({ kept: twoLemonades });
       await waitForTotal("Total : 4,00 €");
       server.use(saleRefusedOnce("SALE_ALREADY_RECORDED"));
 
       await user.click(cashButton());
 
-      expect(await findOrderAlert()).toHaveTextContent(SALE_NOT_RECORDED);
-      expect(total()).toHaveTextContent("Total : 4,00 €");
-      expect(textsOf(menuLine("Lemonade 25 cl"))).toEqual([
-        "Lemonade 25 cl",
-        "2,00 €",
-        "2",
-        "4,00 €",
-      ]);
+      expect(
+        await screen.findByText(SALE_ALREADY_RECORDED_NOTICE),
+      ).toBeInTheDocument();
+      await waitForTotal("Total : 0,00 €");
+      expect(queryCashButton()).not.toBeInTheDocument();
+      expect(queryCardButton()).not.toBeInTheDocument();
     });
 
-    it("offers « Espèces » and « Carte » again, with the focus on « Espèces »", async () => {
+    it("forgets the order and its sale on the phone", async () => {
       const { user } = await openTheCashRegister({ kept: twoLemonades });
       await waitForTotal("Total : 4,00 €");
       server.use(saleRefusedOnce("SALE_ALREADY_RECORDED"));
 
       await user.click(cashButton());
 
-      await findOrderAlert();
-      expect(orderBarButtons()).toEqual([
-        "Espèces",
-        "Carte",
-        "Vider la commande",
-      ]);
-      expect(cardButton()).toBeEnabled();
-      await waitFor(() => expect(cashButton()).toHaveFocus());
-    });
-
-    it("pays the same order with another sale id at the next tap", async () => {
-      const { user, sales } = await openTheCashRegister({ kept: twoLemonades });
-      await waitForTotal("Total : 4,00 €");
-      server.use(saleRefusedOnce("SALE_ALREADY_RECORDED"));
-      await user.click(cashButton());
-      await findOrderAlert();
-
-      await user.click(cashButton());
-
-      await findSaleRecorded();
-      const [refused, next] = await salesSentTo(cashPath);
-      expect(next).toEqual({
-        saleId: expect.stringMatching(UUID),
-        quantities: { [LEMONADE_ID]: 2 },
+      await screen.findByText(SALE_ALREADY_RECORDED_NOTICE);
+      expect(keptOrderOnThePhone(VILLAGE_FAIR_ID)).toEqual({
+        quantities: {},
         cups: 0,
       });
-      expect(next.saleId).not.toBe(refused.saleId);
-      expect(sales.recorded()).toHaveLength(1);
     });
   });
 

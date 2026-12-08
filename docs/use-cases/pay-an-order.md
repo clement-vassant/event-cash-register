@@ -106,6 +106,20 @@ Feature: Pay an order
       Then the payment is refused as the sale is already recorded (`SaleAlreadyRecorded`)
       And the sale still holds 2 « Limonade 25 cl »
 
+    Example: The phone is reloaded before the answer
+      Given the order of 2 « Limonade 25 cl » was paid in cash
+      And its sale was recorded but the phone was reloaded before the answer
+      When the volunteer has the order paid in cash again
+      Then only one sale of 4,00 € is recorded for « Fête du village »
+
+    Example: The other payment method is chosen for an order already paid
+      Given the order of 2 « Limonade 25 cl » was paid in cash
+      And its sale was recorded but the phone was reloaded before the answer
+      When the volunteer has the order paid by card
+      Then they read « Cette commande était déjà encaissée : la vente est enregistrée. »
+      And they read « Commande vide »
+      And only one sale of 4,00 € paid in cash is recorded for « Fête du village »
+
     Example: The server cannot be reached while paying
       Given the order holds 2 « Limonade 25 cl »
       And the server cannot be reached

@@ -138,10 +138,9 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
       } else if (refusal.kind === 'staleOrder') {
         startAnEmptyOrder('staleOrderEmptied')
       } else if (refusal.kind === 'saleAlreadyRecorded') {
-        // Kept without its sale: the next payment draws another id.
-        keepOrder(eventId, order)
-        setPayment({ kind: 'idle' })
-        setNotice('saleNotRecorded')
+        // The id is drawn anew at each change of the order: a sale under it means this very order was already paid.
+        startAnEmptyOrder('saleAlreadyRecorded')
+        onCleared()
       } else {
         setPayment({ kind: 'unconfirmed', relation })
       }
