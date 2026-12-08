@@ -11,6 +11,7 @@ import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventAction
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
@@ -116,7 +117,7 @@ class EventController(
     fun show(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable id: UUID,
-    ): EventResponse = showAnEvent(session.association, id).toResponse()
+    ): EventResponse = showAnEvent(session.association, EventId(id)).toResponse()
 
     private fun EventSummaryView.toResponse(): EventSummaryResponse =
         EventSummaryResponse(id, name, date, status, mapOf("self" to linkTo(EventController::show, id)))

@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITE
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuFixtures.coffee
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
@@ -39,7 +40,7 @@ class ShowAnEventTest {
         events.save(event)
 
         // When
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         // Then
         assertThat(view)
@@ -56,7 +57,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe, coffeeId to coffee))
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasMenuItemsInOrder(listOf(lemonadeId, crepeId, coffeeId))
         assertThat(view)
@@ -71,7 +72,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(cupDepositCents = 0)
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasCupDepositOfCents(0).doesNotLendCups()
     }
@@ -81,7 +82,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(cupDepositCents = 100)
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasCupDepositOfCents(100).lendsCups()
     }
@@ -91,7 +92,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation()
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT)
     }
@@ -101,7 +102,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe))
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasMenuItem(lemonadeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
         assertThat(view).hasMenuItem(crepeId).offersOnly(REVISE_A_MENU_ITEM, REMOVE_A_MENU_ITEM)
@@ -114,7 +115,7 @@ class ShowAnEventTest {
         events.save(event)
 
         // When
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         // Then
         assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, OPEN_THE_STAND)
@@ -125,7 +126,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = Menu.empty())
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).isInPreparation().doesNotOffer(OPEN_THE_STAND)
     }
@@ -135,7 +136,7 @@ class ShowAnEventTest {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
         events.save(event)
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasNoVolunteerCashRegister()
     }
@@ -147,7 +148,7 @@ class ShowAnEventTest {
         val event = events.saveWithItsStandOpen(prepared)
 
         // When
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         // Then
         assertThat(view)
@@ -163,7 +164,7 @@ class ShowAnEventTest {
     fun `should offer no action on an open event`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).offersNoAction()
     }
@@ -172,7 +173,7 @@ class ShowAnEventTest {
     fun `should offer neither to revise nor to remove a menu item of an open event`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe)))
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasMenuItem(lemonadeId).offersNoAction()
         assertThat(view).hasMenuItem(crepeId).offersNoAction()
@@ -182,14 +183,14 @@ class ShowAnEventTest {
     fun `should give an open event a volunteer cash register`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
-        val view = showAnEvent(ourAssociation, event.id.value)
+        val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).hasAVolunteerCashRegister()
     }
 
     @Test
     fun `should find no event for an unknown id`() {
-        val refusal = refusalOf { showAnEvent(ourAssociation, UUID.fromString("00000000-0000-0000-0000-000000000000")) }
+        val refusal = refusalOf { showAnEvent(ourAssociation, EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))) }
 
         refusal shouldBe EventNotFound::class
     }
@@ -201,7 +202,7 @@ class ShowAnEventTest {
         events.save(theirEvent)
 
         // When
-        val refusal = refusalOf { showAnEvent(ourAssociation, theirEvent.id.value) }
+        val refusal = refusalOf { showAnEvent(ourAssociation, theirEvent.id) }
 
         // Then
         refusal shouldBe EventNotFound::class

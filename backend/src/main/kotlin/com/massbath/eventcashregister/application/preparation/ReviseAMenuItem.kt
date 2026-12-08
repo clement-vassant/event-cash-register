@@ -7,12 +7,11 @@ import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 // A revision replaces the whole item: the form always sends every field.
 data class ReviseAMenuItemRequest(
-    val eventId: UUID,
-    val itemId: UUID,
+    val eventId: EventId,
+    val itemId: MenuItemId,
     val name: String,
     val category: Category,
     val priceCents: Long,
@@ -26,8 +25,8 @@ class ReviseAMenuItem(
         association: AssociationId,
         request: ReviseAMenuItemRequest,
     ) {
-        val event = events.getInPreparation(EventId(request.eventId), association)
-        val changed = event.reviseAMenuItem(MenuItemId(request.itemId), request.name, request.category, Money.ofCents(request.priceCents))
+        val event = events.getInPreparation(request.eventId, association)
+        val changed = event.reviseAMenuItem(request.itemId, request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
     }
 }

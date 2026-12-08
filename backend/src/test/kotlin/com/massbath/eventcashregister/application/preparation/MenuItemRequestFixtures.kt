@@ -10,7 +10,7 @@ object MenuItemRequestFixtures {
         name: String = "Lemonade 25 cl",
         category: Category = Category.DRINK,
         priceCents: Long = 200,
-    ): AddAMenuItemRequest = AddAMenuItemRequest(eventId.value, name, category, priceCents)
+    ): AddAMenuItemRequest = AddAMenuItemRequest(eventId, name, category, priceCents)
 
     fun reviseIntoLemonade(
         eventId: EventId,
@@ -18,5 +18,5 @@ object MenuItemRequestFixtures {
         name: String = "Lemonade 25 cl",
         category: Category = Category.DRINK,
         priceCents: Long = 250,
-    ): ReviseAMenuItemRequest = ReviseAMenuItemRequest(eventId.value, itemId.value, name, category, priceCents)
+    ): ReviseAMenuItemRequest = ReviseAMenuItemRequest(eventId, itemId, name, category, priceCents)
 }

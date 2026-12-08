@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.infrastructure.api
 
 import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.SetTheCupDepositRequest
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -28,7 +29,7 @@ class CupDepositController(
         @PathVariable eventId: UUID,
         @RequestBody body: CupDepositBody,
     ): ResponseEntity<Unit> {
-        setTheCupDeposit(session.association, SetTheCupDepositRequest(eventId, body.cupDepositCents))
+        setTheCupDeposit(session.association, SetTheCupDepositRequest(EventId(eventId), body.cupDepositCents))
         return ResponseEntity.noContent().build()
     }
 }

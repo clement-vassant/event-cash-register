@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
@@ -32,7 +33,7 @@ class ShowTheCashRegisterTest {
     fun `should show the name of the event in its cash register`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(name = "Village fair", menu = menuOf(lemonadeId to lemonade)))
 
-        val view = showTheCashRegister(event.id.value)
+        val view = showTheCashRegister(event.id)
 
         assertThat(view).isNamed("Village fair")
     }
@@ -43,7 +44,7 @@ class ShowTheCashRegisterTest {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe)))
 
         // When
-        val view = showTheCashRegister(event.id.value)
+        val view = showTheCashRegister(event.id)
 
         // Then
         assertThat(view).hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
@@ -59,7 +60,7 @@ class ShowTheCashRegisterTest {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 100))
 
         // When
-        val view = showTheCashRegister(event.id.value)
+        val view = showTheCashRegister(event.id)
 
         // Then
         assertThat(view).lendsCups().hasCupDepositOfCents(100)
@@ -73,7 +74,7 @@ class ShowTheCashRegisterTest {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 0))
 
         // When
-        val view = showTheCashRegister(event.id.value)
+        val view = showTheCashRegister(event.id)
 
         // Then
         assertThat(view).doesNotLendCups().hasCupDepositOfCents(0)
@@ -87,7 +88,7 @@ class ShowTheCashRegisterTest {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         // When
-        val view = showTheCashRegister(event.id.value)
+        val view = showTheCashRegister(event.id)
 
         // Then
         assertThat(view).offersToTakeAnOrder()
@@ -100,7 +101,7 @@ class ShowTheCashRegisterTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { showTheCashRegister(event.id.value) }
+        val refusal = refusalOf { showTheCashRegister(event.id) }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -109,7 +110,7 @@ class ShowTheCashRegisterTest {
 
     @Test
     fun `should refuse to show the cash register of an unknown event`() {
-        val refusal = refusalOf { showTheCashRegister(UUID.fromString("00000000-0000-0000-0000-000000000000")) }
+        val refusal = refusalOf { showTheCashRegister(EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()

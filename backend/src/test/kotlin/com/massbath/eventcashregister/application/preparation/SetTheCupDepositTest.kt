@@ -35,7 +35,7 @@ class SetTheCupDepositTest {
     private fun cupDepositOf(
         event: EventInPreparation,
         cents: Long,
-    ) = SetTheCupDepositRequest(event.id.value, cupDepositCents = cents)
+    ) = SetTheCupDepositRequest(event.id, cupDepositCents = cents)
 
     @Test
     fun `should lend cups once a cup deposit is set on an event that did not lend them`() {
@@ -112,7 +112,7 @@ class SetTheCupDepositTest {
     fun `should refuse to set the cup deposit of an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = 100)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent, cupDepositCents = 100)) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
@@ -122,7 +122,7 @@ class SetTheCupDepositTest {
     fun `should refuse a negative cup deposit of an unknown event as an unknown event`() {
         val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent.value, cupDepositCents = -100)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(unknownEvent, cupDepositCents = -100)) }
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
@@ -168,7 +168,7 @@ class SetTheCupDepositTest {
             events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), cupDepositCents = 100))
 
         // When
-        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(openEvent.id.value, cupDepositCents = 200)) }
+        val refusal = refusalOf { setTheCupDeposit(ourAssociation, SetTheCupDepositRequest(openEvent.id, cupDepositCents = 200)) }
 
         // Then
         refusal shouldBe EventNotInPreparation::class

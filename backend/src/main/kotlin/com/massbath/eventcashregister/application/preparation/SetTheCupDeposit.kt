@@ -5,10 +5,9 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 data class SetTheCupDepositRequest(
-    val eventId: UUID,
+    val eventId: EventId,
     val cupDepositCents: Long,
 )
 
@@ -20,7 +19,7 @@ class SetTheCupDeposit(
         association: AssociationId,
         request: SetTheCupDepositRequest,
     ) {
-        val event = events.getInPreparation(EventId(request.eventId), association)
+        val event = events.getInPreparation(request.eventId, association)
         val changed = event.setTheCupDeposit(Money.ofCents(request.cupDepositCents))
         events.save(changed)
     }

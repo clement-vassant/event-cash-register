@@ -32,8 +32,8 @@ class EnterTheCashRegisterTest {
     private val volunteerSessions = InMemoryVolunteerSessions(clock)
     private val enterTheCashRegister = EnterTheCashRegister(stands, wrongCodes, volunteerSessions, clock)
 
-    private val leasPhone = UUID.fromString("3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13")
-    private val tomsPhone = UUID.fromString("b81e4d07-2c6a-4f39-9e5d-7a0c3b6f1e28")
+    private val leasPhone = VolunteerDevice(UUID.fromString("3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13"))
+    private val tomsPhone = VolunteerDevice(UUID.fromString("b81e4d07-2c6a-4f39-9e5d-7a0c3b6f1e28"))
 
     private fun givenAnOpenStand(
         name: String = "Village fair",
@@ -51,12 +51,12 @@ class EnterTheCashRegisterTest {
     private fun givenWrongCodesTyped(
         count: Int,
         event: EventId,
-        phone: UUID,
+        phone: VolunteerDevice,
         interval: Duration = Duration.ZERO,
     ) {
         repeat(count) { typed ->
             if (typed > 0) clock.advanceBy(interval)
-            wrongCodes.record(event, VolunteerDevice(phone), clock.instant())
+            wrongCodes.record(event, phone, clock.instant())
         }
     }
 
@@ -73,7 +73,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
         // When
-        val session = enterTheCashRegister(event.id.value, "4821", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -83,7 +83,7 @@ class EnterTheCashRegisterTest {
     fun `should let a volunteer in with a code that starts with a zero`() {
         val event = givenAnOpenStand(volunteerAccessCode = "0482")
 
-        val session = enterTheCashRegister(event.id.value, "0482", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "0482", leasPhone))
 
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
     }
@@ -94,7 +94,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand()
 
         // When
-        enterTheCashRegister(event.id.value, "4821", leasPhone)
+        enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         // Then
         assertThat(events).hasEventUnchanged(event)
@@ -108,7 +108,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "1234", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "1234", leasPhone)) }
 
         // Then
         refusal shouldBe WrongVolunteerAccessCode::class
@@ -120,7 +120,7 @@ class EnterTheCashRegisterTest {
     fun `should refuse a malformed code as a wrong code`() {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "482", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "482", leasPhone)) }
 
         refusal shouldBe WrongVolunteerAccessCode::class
         assertThat(volunteerSessions).hasOpenedNoSession()
@@ -133,7 +133,7 @@ class EnterTheCashRegisterTest {
         givenAnOpenStand(name = "Summer festival", volunteerAccessCode = "7310")
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(villageFair.id.value, "7310", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(villageFair.id, "7310", leasPhone)) }
 
         // Then
         refusal shouldBe WrongVolunteerAccessCode::class
@@ -149,7 +149,7 @@ class EnterTheCashRegisterTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone)) }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -162,16 +162,16 @@ class EnterTheCashRegisterTest {
         val event = villageFairInPreparation(volunteerAccessCode = "4821")
         events.save(event)
 
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "1234", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "1234", leasPhone)) }
 
         refusal shouldBe EventNotOpen::class
     }
 
     @Test
     fun `should refuse to let a volunteer into the cash register of an unknown event`() {
-        val unknownEventId = UUID.fromString("00000000-0000-0000-0000-000000000000")
+        val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
-        val refusal = refusalOf { enterTheCashRegister(unknownEventId, "4821", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(unknownEventId, "4821", leasPhone)) }
 
         refusal shouldBe EventNotFound::class
         assertThat(volunteerSessions).hasOpenedNoSession()
@@ -187,7 +187,7 @@ class EnterTheCashRegisterTest {
         givenWrongCodesTyped(5, event.id, leasPhone, interval = Duration.ofSeconds(10))
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone)) }
 
         // Then
         refusal shouldBe TooManyWrongAccessCodes::class
@@ -198,10 +198,11 @@ class EnterTheCashRegisterTest {
     fun `should count each wrong code against the phone it was typed on`() {
         // Given Léa typed 5 wrong codes, each refused as a wrong code
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
-        repeat(5) { refusalOf { enterTheCashRegister(event.id.value, "1234", leasPhone) } shouldBe WrongVolunteerAccessCode::class }
+        val wrongCode = EnterTheCashRegisterRequest(event.id, "1234", leasPhone)
+        repeat(5) { refusalOf { enterTheCashRegister(wrongCode) } shouldBe WrongVolunteerAccessCode::class }
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone)) }
 
         // Then
         refusal shouldBe TooManyWrongAccessCodes::class
@@ -212,7 +213,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
         givenWrongCodesTyped(4, event.id, leasPhone)
 
-        val session = enterTheCashRegister(event.id.value, "4821", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
     }
@@ -224,7 +225,7 @@ class EnterTheCashRegisterTest {
         givenWrongCodesTyped(5, event.id, leasPhone)
 
         // When
-        val session = enterTheCashRegister(event.id.value, "4821", tomsPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", tomsPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -239,7 +240,7 @@ class EnterTheCashRegisterTest {
 
         // When at 8:01:00
         clock.setTo(oldest.plus(Duration.ofMinutes(1)))
-        val session = enterTheCashRegister(event.id.value, "4821", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -254,7 +255,7 @@ class EnterTheCashRegisterTest {
 
         // When at 8:00:59
         clock.setTo(oldest.plus(Duration.ofSeconds(59)))
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821", leasPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone)) }
 
         // Then
         refusal shouldBe TooManyWrongAccessCodes::class
@@ -267,11 +268,12 @@ class EnterTheCashRegisterTest {
         val oldest = clock.instant()
         givenWrongCodesTyped(5, event.id, leasPhone)
         clock.advanceBy(Duration.ofSeconds(30))
-        repeat(5) { refusalOf { enterTheCashRegister(event.id.value, "1234", leasPhone) } shouldBe TooManyWrongAccessCodes::class }
+        val wrongCode = EnterTheCashRegisterRequest(event.id, "1234", leasPhone)
+        repeat(5) { refusalOf { enterTheCashRegister(wrongCode) } shouldBe TooManyWrongAccessCodes::class }
 
         // When at 8:01:00
         clock.setTo(oldest.plus(Duration.ofMinutes(1)))
-        val session = enterTheCashRegister(event.id.value, "4821", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -285,7 +287,7 @@ class EnterTheCashRegisterTest {
         givenWrongCodesTyped(5, summerFestival.id, leasPhone)
 
         // When
-        val session = enterTheCashRegister(villageFair.id.value, "4821", leasPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(villageFair.id, "4821", leasPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = villageFair.id)
@@ -301,7 +303,7 @@ class EnterTheCashRegisterTest {
         givenWrongCodesTypedFromAsManyPhones(30, event.id)
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821", tomsPhone) }
+        val refusal = refusalOf { enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", tomsPhone)) }
 
         // Then
         refusal shouldBe TooManyWrongAccessCodes::class
@@ -313,7 +315,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
         givenWrongCodesTypedFromAsManyPhones(29, event.id)
 
-        val session = enterTheCashRegister(event.id.value, "4821", tomsPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", tomsPhone))
 
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
     }
@@ -326,7 +328,7 @@ class EnterTheCashRegisterTest {
 
         // When
         clock.advanceBy(Duration.ofMinutes(1))
-        val session = enterTheCashRegister(event.id.value, "4821", tomsPhone)
+        val session = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", tomsPhone))
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -338,10 +340,10 @@ class EnterTheCashRegisterTest {
     fun `should let a second phone into the cash register a volunteer is already in`() {
         // Given
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
-        val leasSession = enterTheCashRegister(event.id.value, "4821", leasPhone)
+        val leasSession = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", leasPhone))
 
         // When
-        val tomsSession = enterTheCashRegister(event.id.value, "4821", tomsPhone)
+        val tomsSession = enterTheCashRegister(EnterTheCashRegisterRequest(event.id, "4821", tomsPhone))
 
         // Then
         assertThat(volunteerSessions)

@@ -7,10 +7,9 @@ import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 data class AddAMenuItemRequest(
-    val eventId: UUID,
+    val eventId: EventId,
     val name: String,
     val category: Category,
     val priceCents: Long,
@@ -24,7 +23,7 @@ class AddAMenuItem(
         association: AssociationId,
         request: AddAMenuItemRequest,
     ): MenuItemId {
-        val event = events.getInPreparation(EventId(request.eventId), association)
+        val event = events.getInPreparation(request.eventId, association)
         val id = MenuItemId.generate()
         val changed = event.addAMenuItem(id, request.name, request.category, Money.ofCents(request.priceCents))
         events.save(changed)
