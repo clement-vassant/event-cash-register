@@ -68,6 +68,16 @@ fun book(room: RoomNumber, stay: Nights, guests: GuestCount)
 }
 ```
 
+Un identifiant s'enveloppe aussi, même sans règle à valider : deux `UUID` se confondent, deux types non. Il est enveloppé dès l'entrée (l'adaptateur qui reçoit la requête), pour que les use cases et leurs `…Request` ne voient jamais l'identifiant nu.
+
+```kotlin
+// Avant : rien n'empêche d'inverser les deux arguments
+fun cancel(bookingId: UUID, guestId: UUID)
+// Après : l'inversion ne compile plus
+fun cancel(booking: BookingId, guest: GuestId)
+@JvmInline value class BookingId(val value: UUID)
+```
+
 ### 4. Des collections de première classe
 
 Une classe qui contient une collection ne contient rien d'autre, et porte les règles de cette collection.
