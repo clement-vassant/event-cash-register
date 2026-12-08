@@ -154,7 +154,7 @@ class TakeAnOrderTest {
     // Pay an order — Rule: An empty order cannot be paid
 
     @Test
-    fun `should offer to pay an order that holds an item`() {
+    fun `should offer to pay in cash and by card an order that holds an item`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
 
@@ -162,11 +162,11 @@ class TakeAnOrderTest {
         val order = villageFair.order(crepeId to 1)
 
         // Then
-        assertThat(order).offers(StandAction.PAY_AN_ORDER)
+        assertThat(order).offers(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
     }
 
     @Test
-    fun `should offer to pay an order of cups without any item`() {
+    fun `should offer to pay in cash and by card an order of cups without any item`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
 
@@ -174,11 +174,11 @@ class TakeAnOrderTest {
         val order = villageFair.order(cups = 1)
 
         // Then
-        assertThat(order).offers(StandAction.PAY_AN_ORDER)
+        assertThat(order).offers(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
     }
 
     @Test
-    fun `should offer no payment for an empty order`() {
+    fun `should offer neither cash nor card for an empty order`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
 

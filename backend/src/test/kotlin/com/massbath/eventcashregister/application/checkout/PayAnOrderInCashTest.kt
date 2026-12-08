@@ -16,8 +16,6 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
-import com.massbath.eventcashregister.domain.sale.PaymentMethod
-import com.massbath.eventcashregister.domain.sale.PaymentMethod.CARD
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
@@ -33,12 +31,12 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-class PayAnOrderTest {
+class PayAnOrderInCashTest {
     private val events = InMemoryEventRepository()
     private val stands = InMemoryStandRepository(events)
     private val sales = InMemorySaleRepository()
     private val clock = TestClock()
-    private val payAnOrder = PayAnOrder(stands, sales, clock)
+    private val payAnOrderInCash = PayAnOrderInCash(stands, sales, clock)
 
     // « Lemonade 25 cl » at 2.00, then « Crêpe » at 2.50
     private val lemonadeId = MenuItemId.generate()
@@ -57,12 +55,11 @@ class PayAnOrderTest {
     // The phone draws the sale id before it asks for the payment.
     private fun aSaleId(): SaleId = SaleId(UUID.randomUUID())
 
-    private fun OpenEvent.pay(
+    private fun OpenEvent.payInCash(
         saleId: SaleId,
         vararg quantities: Pair<MenuItemId, Int>,
         cups: Int = 0,
-        paidBy: PaymentMethod = CASH,
-    ): SaleView = payAnOrder(id.value, saleId.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups, paidBy)
+    ): SaleView = payAnOrderInCash(id.value, saleId.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups)
 
     // Rule: Paying records the order as a sale, at the prices paid
 
@@ -73,7 +70,7 @@ class PayAnOrderTest {
         val saleId = aSaleId()
 
         // When
-        villageFair.pay(saleId, lemonadeId to 2, crepeId to 1, cups = 2, paidBy = CASH)
+        villageFair.payInCash(saleId, lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
         assertThat(sales)
@@ -95,28 +92,10 @@ class PayAnOrderTest {
         val saleId = aSaleId()
 
         // When
-        val sale = villageFair.pay(saleId, lemonadeId to 2, crepeId to 1, cups = 2, paidBy = CASH)
+        val sale = villageFair.payInCash(saleId, lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
         assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CASH))
-    }
-
-    @Test
-    fun `should record an order paid by card as a sale paid by card`() {
-        // Given
-        val villageFair = givenTheVillageFairOpen()
-        val saleId = aSaleId()
-
-        // When
-        val sale = villageFair.pay(saleId, crepeId to 1, paidBy = CARD)
-
-        // Then
-        assertThat(sales)
-            .hasOnlySale(saleId)
-            .ofEvent(villageFair.id)
-            .paidBy(CARD)
-            .totalingCents(250)
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 250, paymentMethod = CARD))
     }
 
     @Test
@@ -127,7 +106,7 @@ class PayAnOrderTest {
         clock.setTo(Instant.parse("2027-06-13T13:42:00Z"))
 
         // When
-        villageFair.pay(saleId, crepeId to 1)
+        villageFair.payInCash(saleId, crepeId to 1)
 
         // Then
         assertThat(sales).hasOnlySale(saleId).paidAt(Instant.parse("2027-06-13T13:42:00Z"))
@@ -141,7 +120,7 @@ class PayAnOrderTest {
         val villageFair = givenTheVillageFairOpen()
 
         // When
-        val refusal = refusalOf { villageFair.pay(aSaleId(), cups = 0) }
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), cups = 0) }
 
         // Then
         refusal shouldBe NothingToPay::class
@@ -155,7 +134,7 @@ class PayAnOrderTest {
         val saleId = aSaleId()
 
         // When
-        val sale = villageFair.pay(saleId, cups = 1, paidBy = CASH)
+        val sale = villageFair.payInCash(saleId, cups = 1)
 
         // Then
         assertThat(sales)
@@ -175,11 +154,11 @@ class PayAnOrderTest {
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
         val firstPaidAt = clock.instant()
-        val firstAnswer = villageFair.pay(saleId, lemonadeId to 2)
+        val firstAnswer = villageFair.payInCash(saleId, lemonadeId to 2)
         clock.advanceBy(Duration.ofSeconds(30))
 
         // When
-        val answer = villageFair.pay(saleId, lemonadeId to 2)
+        val answer = villageFair.payInCash(saleId, lemonadeId to 2)
 
         // Then
         assertThat(sales)
@@ -195,10 +174,10 @@ class PayAnOrderTest {
         // Given
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
-        villageFair.pay(saleId, lemonadeId to 2)
+        villageFair.payInCash(saleId, lemonadeId to 2)
 
         // When
-        val refusal = refusalOf { villageFair.pay(saleId, crepeId to 1) }
+        val refusal = refusalOf { villageFair.payInCash(saleId, crepeId to 1) }
 
         // Then
         refusal shouldBe SaleAlreadyRecorded::class
@@ -220,7 +199,7 @@ class PayAnOrderTest {
         )
 
         // When
-        val refusal = refusalOf { villageFair.pay(aSaleId(), candyFlossId to 1) }
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), candyFlossId to 1) }
 
         // Then
         refusal shouldBe MenuItemNotFound::class
@@ -233,7 +212,7 @@ class PayAnOrderTest {
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
 
         // When
-        val refusal = refusalOf { villageFair.pay(aSaleId(), lemonadeId to 1, cups = 1) }
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), lemonadeId to 1, cups = 1) }
 
         // Then
         refusal shouldBe StandLendsNoCups::class
@@ -246,7 +225,7 @@ class PayAnOrderTest {
         val villageFair = givenTheVillageFairOpen()
 
         // When
-        val refusal = refusalOf { villageFair.pay(aSaleId(), lemonadeId to 0) }
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), lemonadeId to 0) }
 
         // Then
         refusal shouldBe InvalidQuantity::class
@@ -259,7 +238,7 @@ class PayAnOrderTest {
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
 
         // When
-        val refusal = refusalOf { villageFair.pay(aSaleId(), lemonadeId to 1, cups = -1) }
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), lemonadeId to 1, cups = -1) }
 
         // Then
         refusal shouldBe InvalidCupCount::class
@@ -276,8 +255,8 @@ class PayAnOrderTest {
         val tomsSale = aSaleId()
 
         // When
-        villageFair.pay(leasSale, lemonadeId to 2)
-        villageFair.pay(tomsSale, crepeId to 1)
+        villageFair.payInCash(leasSale, lemonadeId to 2)
+        villageFair.payInCash(tomsSale, crepeId to 1)
 
         // Then
         assertThat(sales).hasSalesTotalingCents(400, 250)
@@ -294,7 +273,7 @@ class PayAnOrderTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { payAnOrder(event.id.value, aSaleId().value, mapOf(lemonadeId.value to 1), 0, CASH) }
+        val refusal = refusalOf { payAnOrderInCash(event.id.value, aSaleId().value, mapOf(lemonadeId.value to 1), 0) }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -307,7 +286,7 @@ class PayAnOrderTest {
         val unknownEvent = UUID.fromString("00000000-0000-0000-0000-000000000000")
 
         // When
-        val refusal = refusalOf { payAnOrder(unknownEvent, aSaleId().value, mapOf(lemonadeId.value to 1), 0, CASH) }
+        val refusal = refusalOf { payAnOrderInCash(unknownEvent, aSaleId().value, mapOf(lemonadeId.value to 1), 0) }
 
         // Then
         refusal shouldBe EventNotFound::class
