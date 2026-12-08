@@ -1,6 +1,6 @@
 # UC7. Pay an order (`PayAnOrder`)
 
-> Draft: this spec is validated, but nothing of it is implemented yet.
+> Draft: the back end is implemented, the screen is not yet.
 
 **What it does.** At the counter, once the customer's order is composed, a volunteer has it paid in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was paid at, which no screen shows yet. The payment method is only a piece of information of the sale, no rule depends on it: it tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
 
@@ -92,6 +92,12 @@ Feature: Pay an order
       When the volunteer has the order paid again
       Then only one sale of 4,00 € is recorded for « Fête du village »
       And it keeps the time it was first paid at
+
+    Example: A sale already recorded is not replaced by another order
+      Given the order of 2 « Limonade 25 cl » was paid in cash and recorded
+      When an order of 1 « Crêpe » is paid in cash as that same sale
+      Then the payment is refused as the sale is already recorded (`SaleAlreadyRecorded`)
+      And the sale still holds 2 « Limonade 25 cl »
 
     Example: The server cannot be reached while paying
       Given the order holds 2 « Limonade 25 cl »
