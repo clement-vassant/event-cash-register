@@ -9,12 +9,13 @@ type Props = {
   cups: number
   amountCents: number | undefined
   computing: boolean
+  disabled: boolean
   onAdd: () => void
   onRemove: () => void
 }
 
 // Outside the « Carte » list: a cup is no item of the menu.
-export function CupsRow({ cupDepositCents, cups, amountCents, computing, onAdd, onRemove }: Props) {
+export function CupsRow({ cupDepositCents, cups, amountCents, computing, disabled, onAdd, onRemove }: Props) {
   const titleId = useId()
   return (
     <Stack spacing={1}>
@@ -29,6 +30,7 @@ export function CupsRow({ cupDepositCents, cups, amountCents, computing, onAdd, 
           count={cups}
           addLabel="Ajouter un gobelet"
           removeLabel="Retirer un gobelet"
+          disabled={disabled}
           onAdd={onAdd}
           onRemove={onRemove}
         />

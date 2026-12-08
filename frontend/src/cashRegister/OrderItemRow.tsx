@@ -10,11 +10,12 @@ type Props = {
   quantity: number
   amountCents: number | undefined
   computing: boolean
+  disabled: boolean
   onAdd: () => void
   onRemove: () => void
 }
 
-export function OrderItemRow({ item, quantity, amountCents, computing, onAdd, onRemove }: Props) {
+export function OrderItemRow({ item, quantity, amountCents, computing, disabled, onAdd, onRemove }: Props) {
   return (
     <ListItem divider disableGutters sx={{ gap: 1 }}>
       <Stack sx={{ flexGrow: 1, minWidth: 0 }}>
@@ -27,6 +28,7 @@ export function OrderItemRow({ item, quantity, amountCents, computing, onAdd, on
         count={quantity}
         addLabel={`Ajouter ${item.name}`}
         removeLabel={`Retirer ${item.name}`}
+        disabled={disabled}
         onAdd={onAdd}
         onRemove={onRemove}
       />
