@@ -23,7 +23,7 @@ export type Payment =
   | { kind: 'recording'; relation: PaymentRelation; retried: boolean }
   | { kind: 'unconfirmed'; relation: PaymentRelation }
 
-export type OrderNotice = 'saleRecorded' | 'staleOrderEmptied' | 'saleNotRecorded'
+export type OrderNotice = 'saleRecorded' | 'staleOrderEmptied' | 'saleAlreadyRecorded'
 
 type Props = {
   pricing: Pricing
@@ -42,7 +42,7 @@ type Props = {
 const NOTICES = {
   saleRecorded: <Banner tone="success">Vente enregistrée</Banner>,
   staleOrderEmptied: <Banner tone="info">Cette commande n'était plus valable : elle a été vidée.</Banner>,
-  saleNotRecorded: <Banner tone="error">Cette vente n'a pas pu être enregistrée. Encaissez à nouveau.</Banner>,
+  saleAlreadyRecorded: <Banner tone="info">Cette commande était déjà encaissée : la vente est enregistrée.</Banner>,
 }
 const SALE_MAYBE_NOT_RECORDED =
   "Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez."
@@ -63,7 +63,6 @@ export function OrderTotalBar({
   const [confirming, setConfirming] = useState(false)
   const cancelRef = useRef<HTMLButtonElement>(null)
   const clearRef = useRef<HTMLButtonElement>(null)
-  const cashRef = useRef<HTMLButtonElement>(null)
   const cardRef = useRef<HTMLButtonElement>(null)
   const retrySaleRef = useRef<HTMLButtonElement>(null)
   const wasConfirming = useRef(false)
@@ -80,10 +79,6 @@ export function OrderTotalBar({
     else if (payment.kind === 'idle' && previousPayment.current === 'card') cardRef.current?.focus()
     previousPayment.current = payment.kind
   }, [payment.kind])
-
-  useEffect(() => {
-    if (notice === 'saleNotRecorded') cashRef.current?.focus()
-  }, [notice])
 
   function clear() {
     setConfirming(false)
@@ -164,7 +159,6 @@ export function OrderTotalBar({
                 <Stack direction="row" spacing={1}>
                   <LinkButton
                     variant="contained"
-                    ref={cashRef}
                     link={payments.payAnOrderInCash}
                     disabled={paymentsOnHold}
                     startIcon={<PaymentsOutlined aria-hidden />}
