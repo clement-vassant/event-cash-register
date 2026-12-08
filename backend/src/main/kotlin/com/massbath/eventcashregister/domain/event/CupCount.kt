@@ -15,5 +15,7 @@ value class CupCount private constructor(
             if (value < 0) throw InvalidCupCount()
             return CupCount(value)
         }
+
+        fun hydrate(value: Int): CupCount = CupCount(value)
     }
 }

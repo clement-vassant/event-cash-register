@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.domain.stand
 
+import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.TooManyWrongAccessCodes
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
@@ -13,6 +14,9 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
+import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.Sale
+import com.massbath.eventcashregister.domain.sale.SaleId
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
 import java.time.Duration
@@ -88,6 +92,19 @@ data class OpenStand internal constructor(
         val cupCount = CupCount.create(cups)
         if (cupCount.isAny() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
         return Order.of(menu, quantities, cupCount, cupDeposit)
+    }
+
+    /** Prices the order as [takeAnOrder] does, then records it as a sale of the event, paid at [now]. */
+    fun payAnOrder(
+        saleId: SaleId,
+        quantities: Map<MenuItemId, Int>,
+        cups: Int,
+        paymentMethod: PaymentMethod,
+        now: Instant,
+    ): Sale {
+        val order = takeAnOrder(quantities, cups)
+        if (order.isEmpty()) throw NothingToPay()
+        return Sale.of(saleId, id, order.lines.map(OrderLine::toSaleLine), order.cups, order.cupDeposit, paymentMethod, now)
     }
 
     private companion object {

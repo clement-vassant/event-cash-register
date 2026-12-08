@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.sale.SaleLine
 import org.jmolecules.ddd.annotation.ValueObject
 
 /** What a customer orders at the counter, priced at the menu of the stand, before payment. It is never recorded. */
@@ -20,6 +21,11 @@ data class Order private constructor(
     val cupDepositTotal: Money get() = cupDeposit * cups
 
     val total: Money get() = lines.fold(cupDepositTotal) { total, line -> total + line.amount }
+
+    val availableActions: Set<StandAction> get() = if (isEmpty()) emptySet() else setOf(StandAction.PAY_AN_ORDER)
+
+    /** Neither an item nor a cup: there is nothing to pay. */
+    fun isEmpty(): Boolean = lines.isEmpty() && !cups.isAny()
 
     companion object {
         // The lines follow the menu, whatever the order the items were added in.
@@ -46,4 +52,6 @@ data class OrderLine internal constructor(
     val quantity: Quantity,
 ) {
     val amount: Money get() = item.price * quantity
+
+    internal fun toSaleLine(): SaleLine = SaleLine(item.name, item.price, quantity)
 }

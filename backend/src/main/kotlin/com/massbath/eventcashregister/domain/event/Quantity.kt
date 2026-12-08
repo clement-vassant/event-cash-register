@@ -14,5 +14,7 @@ value class Quantity private constructor(
             if (value < 1) throw InvalidQuantity()
             return Quantity(value)
         }
+
+        fun hydrate(value: Int): Quantity = Quantity(value)
     }
 }

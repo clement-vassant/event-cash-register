@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.domain.stand.Order
+import com.massbath.eventcashregister.domain.stand.StandAction
 import java.util.UUID
 
 data class OrderView(
@@ -9,6 +10,7 @@ data class OrderView(
     val cupDepositCents: Long,
     val cupDepositTotalCents: Long,
     val totalCents: Long,
+    val actions: Set<StandAction>,
 ) {
     companion object {
         fun from(order: Order): OrderView =
@@ -27,6 +29,7 @@ data class OrderView(
                 cupDepositCents = order.cupDeposit.amount.cents,
                 cupDepositTotalCents = order.cupDepositTotal.cents,
                 totalCents = order.total.cents,
+                actions = order.availableActions,
             )
     }
 }
