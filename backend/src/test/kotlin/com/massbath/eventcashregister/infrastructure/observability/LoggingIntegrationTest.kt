@@ -15,6 +15,7 @@ import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import java.time.Duration
+import java.util.UUID
 
 @ExtendWith(OutputCaptureExtension::class)
 class LoggingIntegrationTest : IntegrationTest() {
@@ -231,6 +232,37 @@ class LoggingIntegrationTest : IntegrationTest() {
         // Then
         assertThat(output.lines()).anyMatch { it.contains("event=$eventId") && it.contains("GET /api/cash-registers/$eventId -> 200") }
         assertThat(output).doesNotContain("association=$eventId")
+    }
+
+    @Test
+    fun `should log a sale recorded once, with its event, its id and its payment method`(output: CapturedOutput) {
+        // Given a volunteer in the cash register, with an order of one lemonade
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+        val token =
+            enterTheCashRegister(eventId, "730629")
+                .andExpect { status { isOk() } }
+                .body()
+                .get("token")
+                .asString()
+        val cashRegister = mockMvc.get("/api/cash-registers/$eventId") { with(bearer(token)) }.body()
+        val lemonadeId =
+            cashRegister
+                .get("menu")
+                .first()
+                .get("id")
+                .asString()
+        val order = """{"quantities": {"$lemonadeId": 1}, "cups": 0}"""
+        val payAnOrder = follow(cashRegister.link("takeAnOrder"), token, order).body().link("payAnOrder")
+        val saleId = UUID.randomUUID()
+
+        // When
+        follow(payAnOrder, token, """{"saleId": "$saleId", "quantities": {"$lemonadeId": 1}, "cups": 0, "paymentMethod": "CASH"}""")
+            .andExpect { status { isCreated() } }
+
+        // Then
+        val saleLines = output.lines().filter { it.contains("Sale $saleId recorded") }
+        assertThat(saleLines).hasSize(1)
+        assertThat(saleLines.single()).contains("INFO", "Sale $saleId recorded for event $eventId, paid by CASH")
     }
 
     @Test

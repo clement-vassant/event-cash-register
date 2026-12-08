@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -148,6 +149,44 @@ class TakeAnOrderTest {
 
         // Then
         assertThat(order).isEmpty().hasNoCups().totalsCents(0)
+    }
+
+    // Pay an order — Rule: An empty order cannot be paid
+
+    @Test
+    fun `should offer to pay an order that holds an item`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order(crepeId to 1)
+
+        // Then
+        assertThat(order).offers(StandAction.PAY_AN_ORDER)
+    }
+
+    @Test
+    fun `should offer to pay an order of cups without any item`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
+
+        // When
+        val order = villageFair.order(cups = 1)
+
+        // Then
+        assertThat(order).offers(StandAction.PAY_AN_ORDER)
+    }
+
+    @Test
+    fun `should offer no payment for an empty order`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order()
+
+        // Then
+        assertThat(order).offersNoAction()
     }
 
     // Rule: A stand whose cup deposit is 0 lends no cups

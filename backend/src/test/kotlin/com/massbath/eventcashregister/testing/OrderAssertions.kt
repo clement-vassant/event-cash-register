@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.testing
 import com.massbath.eventcashregister.application.checkout.OrderLineView
 import com.massbath.eventcashregister.application.checkout.OrderView
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.stand.StandAction
 import org.assertj.core.api.AbstractAssert
 import java.util.UUID
 
@@ -52,6 +53,11 @@ class OrderViewAssert(
     fun hasCupDepositTotalOfCents(cents: Long): OrderViewAssert = check("total of the cup deposit", actual.cupDepositTotalCents, cents)
 
     fun totalsCents(cents: Long): OrderViewAssert = check("total", actual.totalCents, cents)
+
+    /** What the volunteer can do with the order: exactly these actions. */
+    fun offers(vararg actions: StandAction): OrderViewAssert = check("actions", actual.actions, actions.toSet())
+
+    fun offersNoAction(): OrderViewAssert = offers()
 
     private fun lineIds(): List<UUID> = actual.lines.map { it.menuItemId }
 
