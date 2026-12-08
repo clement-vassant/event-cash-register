@@ -124,17 +124,17 @@ class CashRegisterController(
     fun payAnOrderInCash(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderInCash(eventId, body.saleId, body.quantities, body.cups).toRecordedResponse(eventId)
+    ): SaleResponse = payAnOrderInCash(eventId, body.saleId, body.quantities, body.cups).toPaidResponse(eventId)
 
     @PostMapping("/{eventId}/sales/card")
     @ResponseStatus(HttpStatus.CREATED)
     fun payAnOrderByCard(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderByCard(eventId, body.saleId, body.quantities, body.cups).toRecordedResponse(eventId)
+    ): SaleResponse = payAnOrderByCard(eventId, body.saleId, body.quantities, body.cups).toPaidResponse(eventId)
 
-    private fun SaleView.toRecordedResponse(eventId: UUID): SaleResponse {
-        log.info("Sale {} recorded for event {}, paid by {}", id, eventId, paymentMethod)
+    private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
+        log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)
         return SaleResponse(id, totalCents, paymentMethod)
     }
 

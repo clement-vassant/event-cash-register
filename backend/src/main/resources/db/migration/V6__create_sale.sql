@@ -8,8 +8,6 @@ CREATE TABLE sale (
     paid_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
 
-CREATE INDEX sale_event_id_idx ON sale (event_id);
-
 CREATE TABLE sale_line (
     sale_id UUID NOT NULL REFERENCES sale (id),
     position INT NOT NULL,

@@ -235,7 +235,7 @@ class LoggingIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should log a sale recorded once, with its event, its id and its payment method`(output: CapturedOutput) {
+    fun `should log an order paid once, with its payment method, its event and its sale id`(output: CapturedOutput) {
         // Given a volunteer in the cash register, with an order of one lemonade
         val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
         val token =
@@ -260,9 +260,9 @@ class LoggingIntegrationTest : IntegrationTest() {
             .andExpect { status { isCreated() } }
 
         // Then
-        val saleLines = output.lines().filter { it.contains("Sale $saleId recorded") }
+        val saleLines = output.lines().filter { it.contains("sale $saleId") }
         assertThat(saleLines).hasSize(1)
-        assertThat(saleLines.single()).contains("INFO", "Sale $saleId recorded for event $eventId, paid by CASH")
+        assertThat(saleLines.single()).contains("INFO", "Order paid by CASH for event $eventId: sale $saleId")
     }
 
     @Test
