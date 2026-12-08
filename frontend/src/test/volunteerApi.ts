@@ -164,10 +164,7 @@ export function standOpen(
   accessCode: string = VILLAGE_FAIR_ACCESS_CODE,
 ) {
   return http.post(enterTheCashRegisterPath(eventId), async ({ request }) => {
-    const body = (await request.json()) as {
-      accessCode: string;
-      deviceId: string;
-    };
+    const body = (await request.json()) as { accessCode: string };
     return body.accessCode === accessCode
       ? HttpResponse.json({
           token: VOLUNTEER_TOKEN,

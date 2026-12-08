@@ -17,8 +17,8 @@ export const volunteerApi = {
     request(
       'POST',
       `${cashRegisterPath(eventId)}/session`,
-      { accessCode, deviceId: volunteerDevice() },
-      { authenticated: false },
+      { accessCode },
+      { authenticated: false, headers: { 'X-Device-Id': volunteerDevice() } },
     ),
   showTheCashRegister: (eventId: string, token: string) =>
     request('GET', cashRegisterPath(eventId), undefined, { bearer: token }),

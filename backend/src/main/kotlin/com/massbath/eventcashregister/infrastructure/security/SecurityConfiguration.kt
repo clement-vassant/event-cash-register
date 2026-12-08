@@ -35,6 +35,7 @@ class SecurityConfiguration {
         jsonMapper: JsonMapper,
         organizer: OrganizerProperties,
         clock: Clock,
+        wrongAccessCodeLimit: WrongAccessCodeLimit,
     ): SecurityFilterChain {
         val sessionRequired = VolunteerSessionRequired(jsonMapper)
         return http
@@ -62,6 +63,8 @@ class SecurityConfiguration {
                     .accessDeniedHandler(sessionRequired)
             }.exceptionHandling { it.authenticationEntryPoint(sessionRequired).accessDeniedHandler(sessionRequired) }
             .addFilterAfter(EventInLogs(), BearerTokenAuthenticationFilter::class.java)
+            // Built here rather than as a bean, which Spring Boot would also run on every request outside this chain.
+            .addFilterAfter(WrongAccessCodeLimitFilter(wrongAccessCodeLimit, jsonMapper), EventInLogs::class.java)
             .build()
     }
 
@@ -112,7 +115,7 @@ class SecurityConfiguration {
     ): VolunteerSessionTokens = VolunteerSessionTokens(sessionEncoder(organizer), clock)
 
     @Bean
-    fun wrongAccessCodes(): InMemoryWrongAccessCodes = InMemoryWrongAccessCodes()
+    fun wrongAccessCodeLimit(clock: Clock): WrongAccessCodeLimit = WrongAccessCodeLimit(clock)
 
     @Bean
     fun organizerSessionDecoder(

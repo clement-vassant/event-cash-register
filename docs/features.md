@@ -225,7 +225,7 @@ Ce que l'app refuse :
 | Lien qui ne correspond à aucun événement | « Cette caisse n'existe pas. » |
 | Nouvel essai après 5 codes faux en une minute sur ce téléphone, ou après 30 pour la buvette, tous téléphones confondus | « Trop d'essais. Réessayez dans une minute. » |
 
-Sauf « Code incorrect. », ces messages s'affichent en haut de la page et le code tapé reste en place. Après « Trop d'essais. Réessayez dans une minute. », même le bon code est refusé pendant une minute sur ce téléphone ; un collègue entre normalement depuis le sien, sauf si la buvette entière a reçu 30 codes faux dans la minute. Un bénévole déjà dans la caisse n'est jamais gêné par ces refus.
+Sauf « Code incorrect. », ces messages s'affichent en haut de la page et le code tapé reste en place. Après « Trop d'essais. Réessayez dans une minute. », même le bon code est refusé sur ce téléphone, une minute au plus : les essais reviennent tous d'un coup à la fin de la minute en cours ; un collègue entre normalement depuis le sien, sauf si la buvette entière a reçu 30 codes faux dans la minute. Un bénévole déjà dans la caisse n'est jamais gêné par ces refus.
 
 Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à nouveau le code. » avec le champ « Code d'accès » vide : retapez le code. Si le serveur ne répond pas quand vous appuyez sur « Entrer » : « Impossible de joindre le serveur. Réessayez. », et le code tapé reste en place ; quand vous revenez dans la caisse, le même message s'affiche avec le bouton « Réessayer ».
 

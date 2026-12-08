@@ -228,8 +228,6 @@ export interface components {
         };
         EnterTheCashRegisterBody: {
             accessCode: string;
-            /** Format: uuid */
-            deviceId: string;
         };
         EventLinks: {
             addAMenuItem?: components["schemas"]["Link"];

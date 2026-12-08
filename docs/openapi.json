@@ -723,15 +723,10 @@
         "properties": {
           "accessCode": {
             "type": "string"
-          },
-          "deviceId": {
-            "type": "string",
-            "format": "uuid"
           }
         },
         "required": [
-          "accessCode",
-          "deviceId"
+          "accessCode"
         ]
       },
       "EventLinks": {

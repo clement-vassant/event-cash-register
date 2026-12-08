@@ -21,11 +21,13 @@ internal fun HttpServletResponse.writeProblem(
     status: HttpStatus,
     title: String,
     detail: String,
+    errors: List<String> = emptyList(),
 ) {
     val problem =
         ProblemDetail.forStatusAndDetail(status, detail).apply {
             this.title = title
             instance = URI.create(request.requestURI)
+            if (errors.isNotEmpty()) setProperty("errors", errors)
         }
     this.status = status.value()
     contentType = MediaType.APPLICATION_PROBLEM_JSON_VALUE

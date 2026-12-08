@@ -4,7 +4,6 @@ import com.massbath.eventcashregister.domain.error.ConflictException
 import com.massbath.eventcashregister.domain.error.DomainException
 import com.massbath.eventcashregister.domain.error.NotFoundException
 import com.massbath.eventcashregister.domain.error.RejectedException
-import com.massbath.eventcashregister.domain.error.TooManyAttemptsException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
@@ -25,9 +24,8 @@ class DomainExceptionHandler {
     fun handle(refusal: DomainException): ProblemDetail {
         val status = refusal.status()
         val codes = refusal.reasons.map { it.code }
-        // A refusal is an expected answer: no stack trace. A conflict deserves more attention, as it means lost work,
-        // and so do too many attempts, as they may be someone guessing.
-        if (refusal is ConflictException || refusal is TooManyAttemptsException) {
+        // A refusal is an expected answer: no stack trace. A conflict deserves more attention, as it means lost work.
+        if (refusal is ConflictException) {
             log.warn("Refused with {} {}: {}", status.value(), codes, refusal.message)
         } else {
             log.info("Refused with {} {}: {}", status.value(), codes, refusal.message)
@@ -53,7 +51,6 @@ class DomainExceptionHandler {
             is RejectedException -> HttpStatus.BAD_REQUEST
             is NotFoundException -> HttpStatus.NOT_FOUND
             is ConflictException -> HttpStatus.CONFLICT
-            is TooManyAttemptsException -> HttpStatus.TOO_MANY_REQUESTS
         }
 
     // EVENT_NOT_FOUND reads "Event not found"; several refusals at once share a generic title.

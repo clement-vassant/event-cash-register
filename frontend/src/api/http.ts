@@ -7,15 +7,15 @@ export type ApiResponse = { status: number; body: unknown }
 
 export class NetworkError extends Error {}
 
-type RequestOptions = { authenticated?: boolean; bearer?: string }
+type RequestOptions = { authenticated?: boolean; bearer?: string; headers?: Record<string, string> }
 
 export async function request(
   method: string,
   path: string,
   body?: unknown,
-  { authenticated = true, bearer }: RequestOptions = {},
+  { authenticated = true, bearer, headers: extraHeaders }: RequestOptions = {},
 ): Promise<ApiResponse> {
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = { ...extraHeaders }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   const organizerToken = authenticated && bearer === undefined
   const token = organizerToken ? sessionToken() : bearer

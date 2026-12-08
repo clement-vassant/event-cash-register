@@ -43,6 +43,9 @@ const villageFairPage = volunteerCashRegisterPage(VILLAGE_FAIR_ID);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
+const phoneIdentifierOf = (request: Request) =>
+  request.headers.get("X-Device-Id");
+
 describe("Volunteer cash register page", () => {
   describe("before entering", () => {
     it('is titled "Caisse bénévoles"', async () => {
@@ -183,7 +186,7 @@ describe("Volunteer cash register page", () => {
       ]);
     });
 
-    it("sends the code as typed, a leading zero included, with the identifier of the phone", async () => {
+    it("sends the code as typed, a leading zero included, alone in the body", async () => {
       server.use(standOpen(VILLAGE_FAIR_ID, "0482"));
       const { user } = renderAppAt(villageFairPage);
 
@@ -194,10 +197,20 @@ describe("Volunteer cash register page", () => {
         "POST",
         enterTheCashRegisterPath(VILLAGE_FAIR_ID),
       );
-      expect(await entry.json()).toEqual({
-        accessCode: "0482",
-        deviceId: expect.stringMatching(UUID),
-      });
+      expect(await entry.json()).toEqual({ accessCode: "0482" });
+    });
+
+    it("sends the identifier of the phone in the X-Device-Id header", async () => {
+      const { user } = renderAppAt(villageFairPage);
+
+      await enterWith(user, VILLAGE_FAIR_ACCESS_CODE);
+
+      await findCashRegisterTitle("Village fair");
+      expect(
+        phoneIdentifierOf(
+          lastRequestTo("POST", enterTheCashRegisterPath(VILLAGE_FAIR_ID)),
+        ),
+      ).toMatch(UUID);
     });
 
     it("reads the cash register with the volunteer session token received", async () => {
@@ -243,13 +256,12 @@ describe("Volunteer cash register page", () => {
           requestsTo("POST", enterTheCashRegisterPath(VILLAGE_FAIR_ID)),
         ).toHaveLength(2),
       );
-      const [first, second] = await Promise.all(
-        requestsTo("POST", enterTheCashRegisterPath(VILLAGE_FAIR_ID)).map(
-          (request) => request.json() as Promise<{ deviceId: string }>,
-        ),
-      );
-      expect(first.deviceId).toMatch(UUID);
-      expect(second.deviceId).toBe(first.deviceId);
+      const [first, second] = requestsTo(
+        "POST",
+        enterTheCashRegisterPath(VILLAGE_FAIR_ID),
+      ).map(phoneIdentifierOf);
+      expect(first).toMatch(UUID);
+      expect(second).toBe(first);
     });
 
     it("keeps the phone identifier when the page is opened again, even after the tab was closed", async () => {
@@ -263,12 +275,12 @@ describe("Volunteer cash register page", () => {
       await enterWith(second.user, "5678");
       await screen.findByText("Code incorrect.");
 
-      const [before, after] = await Promise.all(
-        requestsTo("POST", enterTheCashRegisterPath(VILLAGE_FAIR_ID)).map(
-          (request) => request.json() as Promise<{ deviceId: string }>,
-        ),
-      );
-      expect(after.deviceId).toBe(before.deviceId);
+      const [before, after] = requestsTo(
+        "POST",
+        enterTheCashRegisterPath(VILLAGE_FAIR_ID),
+      ).map(phoneIdentifierOf);
+      expect(before).toMatch(UUID);
+      expect(after).toBe(before);
     });
 
     it("draws a phone identifier even when the page is served over plain HTTP, where crypto.randomUUID is missing", async () => {
@@ -286,8 +298,7 @@ describe("Volunteer cash register page", () => {
         "POST",
         enterTheCashRegisterPath(VILLAGE_FAIR_ID),
       );
-      const { deviceId } = (await request.json()) as { deviceId: string };
-      expect(deviceId).toMatch(UUID);
+      expect(phoneIdentifierOf(request)).toMatch(UUID);
     });
   });
 
