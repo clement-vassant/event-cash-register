@@ -1,37 +1,14 @@
 import { request } from './http'
 import type { Link } from './links'
+import type * as schema from './schema'
 import { volunteerDevice } from '../cashRegister/volunteerSession'
 
-export type CashRegisterItemView = { id: string; name: string; priceCents: number }
-
-export type CashRegisterView = {
-  eventName: string
-  menu: CashRegisterItemView[]
-  lendsCups: boolean
-  cupDepositCents: number
-  _links: { takeAnOrder?: Link }
-}
-
-export type Order = { quantities: Record<string, number>; cups: number }
-
-export type OrderLineView = {
-  menuItemId: string
-  name: string
-  priceCents: number
-  quantity: number
-  amountCents: number
-}
-
-export type OrderView = {
-  lines: OrderLineView[]
-  cups: number
-  cupDepositCents: number
-  cupDepositTotalCents: number
-  totalCents: number
-  _links: { payAnOrderInCash?: Link; payAnOrderByCard?: Link }
-}
-
-export type PayAnOrderBody = Order & { saleId: string }
+export type CashRegisterItemView = schema.CashRegisterItemResponse
+export type CashRegisterView = schema.CashRegisterResponse
+export type Order = schema.TakeAnOrderBody
+export type OrderLineView = schema.OrderLineResponse
+export type OrderView = schema.OrderResponse
+export type PayAnOrderBody = schema.PayAnOrderBody
 
 const cashRegisterPath = (eventId: string) => `/api/cash-registers/${encodeURIComponent(eventId)}`
 

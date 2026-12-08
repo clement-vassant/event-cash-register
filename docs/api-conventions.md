@@ -18,7 +18,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 }
 ```
 
-- `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE`.
+- `_links` est un objet `relation → { href, method }`. `method` vaut `GET`, `POST`, `PUT`, `PATCH` ou `DELETE` (l'enum `LinkMethod`).
 - `self` pointe vers la ressource elle-même. Chaque ressource a le sien, y compris chaque élément d'une liste.
 - Exception : un élément sans route de lecture n'a pas de `self` (aujourd'hui un article de la carte, qui se lit avec son événement).
 - Exception : la caisse des bénévoles (`GET /api/cash-registers/{eventId}`, `CashRegisterView`) n'a pas de `self`, et la session bénévole n'a pas de `_links` : le front construit ces deux adresses d'après l'identifiant de l'événement du QR code (voir « Front : il suit les liens »). La caisse porte en revanche le lien de son action, `takeAnOrder`. Le total d'une commande, un calcul sans effet, n'a pas de `self` mais porte les liens `payAnOrderInCash` et `payAnOrderByCard` quand la commande a quelque chose à payer ; la vente enregistrée (201 de `POST /api/cash-registers/{eventId}/sales/cash` ou `…/sales/card`) n'a pas de `_links`.
@@ -29,7 +29,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 ## Noms des relations et des routes
 
-- Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). La correspondance est mécanique : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`.
+- Les relations sont en camelCase et reprennent le verbe métier du use case, tiré du glossaire (`docs/glossary.md`, qui gagne l'entrée « Action disponible » → `EventAction`, `availableActions` avec la première action). Le même nom court d'un bout à l'autre : use case `AddAMenuItem` → action `EventAction.ADD_A_MENU_ITEM` → méthode de l'agrégat `addAMenuItem()` → relation `addAMenuItem`, propriété de la classe de liens de la réponse (`EventLinks.addAMenuItem`). `RelationsTest` vérifie que chaque `EventAction` et chaque `StandAction` a sa relation, sous ce nom, dans une classe de liens.
 - `self` est la seule relation technique.
 - Une action a sa route, nommée d'après le métier (`POST /api/events/{id}/menu/items`), plutôt qu'un `PATCH` générique sur un statut.
 - Le verbe suit la sémantique HTTP (RFC 9110) : `POST` crée, ou déclenche une action qui ne se rejoue pas à l'identique (ouvrir la buvette : `POST /api/events/{id}/opening`, refusé en 409 la seconde fois) ; `PUT` remplace une ressource et donne le même résultat si on le rejoue (fixer la consigne) ; `DELETE` retire. Un calcul sans effet dont l'entrée est un corps passe en `POST`, faute de corps en `GET` : le total d'une commande (`POST /api/cash-registers/{eventId}/order-total`) n'enregistre rien.
@@ -56,7 +56,8 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 ## Infrastructure web : le controller ajoute liens et URL
 
-- Un petit utilitaire maison dans `infrastructure/api/hateoas` construit les `_links` : `self`, puis un lien par action présente dans la vue.
+- Chaque réponse type ses `_links` dans une classe à elle, qui nomme chacune des relations qu'elle peut porter : `EventLinks` (`self`, `addAMenuItem`, `setTheCupDeposit`, `openTheStand`), `MenuItemLinks`, `MyEventsLinks`, `SelfLink`, `CashRegisterLinks`, `OrderLinks`. Pas de `Map` de relations : la description OpenAPI, et donc les types du front, listent ainsi chaque relation possible.
+- Une relation qui dépend d'une action est nullable, et la classe est en `@JsonInclude(NON_NULL)` : une action indisponible laisse la relation absente, jamais à `null`. Le controller remplit chaque relation par `actions.ifPresent(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) }` (`infrastructure/api/hateoas/Links.kt`), qui rend le lien si la vue porte l'action, `null` sinon.
 - Les URL viennent des controllers cibles, jamais d'une chaîne recopiée : `linkTo(MenuController::revise, eventId, itemId)` (`infrastructure/api/hateoas/Links.kt`) lit les annotations de mapping du controller cible et en tire le chemin et la méthode HTTP. Pas de `MvcUriComponentsBuilder` : il appelle la méthode du controller avec `null` pour chaque paramètre hors chemin, ce que la nullité stricte de Kotlin refuse pour un paramètre `@RequestBody` non nullable.
 - Le domaine et l'application ne connaissent ni URL, ni méthode HTTP (déjà garanti par ArchUnit : ils n'importent pas Spring). La règle ArchUnit qui réserve `infrastructure.api.hateoas` à `infrastructure.api` arrive avec l'utilitaire.
 - Une réponse de création (201) garde l'en-tête `Location` et porte dans son corps les `_links` de la ressource créée, `self` compris : le front suit `_links.self`.
@@ -71,7 +72,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
   - la préparation d'un événement depuis le formulaire « Nouvel événement » ouvert par son adresse (`/admin/events/new` → `POST /api/events`) ; ouvert depuis « Mes événements », il suit le lien `prepareAnEvent` de la liste ;
   - la caisse bénévoles ouverte par le QR code (`/caisse/:eventId` → `POST /api/cash-registers/{eventId}/session` pour entrer, `GET /api/cash-registers/{eventId}` pour la lire), car le bénévole n'a que l'identifiant de l'événement de son adresse (`api/volunteerApi.ts`).
 - Toute autre URL d'API, actions comprises, vient d'un `href` reçu.
-- Un type partagé décrit un lien : `type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }`. Chaque réponse type ses liens, tous optionnels sauf `self` : `_links: { self: Link; addAMenuItem?: Link }`. Le type rappelle ainsi qu'une action peut manquer.
+- Les types des réponses et des corps, liens compris, ne s'écrivent pas à la main : ils sont générés depuis la description OpenAPI de l'API (`docs/openapi.json`) dans `api/schema.ts`, qu'on ne modifie jamais (voir [architecture.md](architecture.md#contrat-dapi-openapi)). `api/organizerApi.ts` et `api/volunteerApi.ts` en reprennent les types sous les noms qu'utilisent les écrans (`EventView`, `OrderView`…), et `api/links.ts` le type `Link` (`{ href, method }`). Chaque relation qui dépend d'une action y est optionnelle (`addAMenuItem?: Link`), `self` obligatoire : le type rappelle qu'une action peut manquer.
 - Une seule fonction appelle un lien, `followLink(link, body?)`, qui passe par `api/http.ts` (jeton, 401, erreur réseau) avec `link.method` et `link.href`. Aucun composant n'aiguille lui-même sur la méthode. La caisse des bénévoles suit ses liens avec le jeton bénévole, par `volunteerApi` (`takeAnOrder(link, token, order)`, `payAnOrder(link, token, sale)` pour l'un ou l'autre lien d'encaissement), puisque `followLink` envoie le jeton organisateur.
 - Un composant `LinkButton` reçoit `link: Link | undefined` et ne rend rien quand le lien manque. Afficher un bouton selon l'état revient donc à lui passer le lien reçu, sans condition écrite dans l'écran.
 - Une lecture suit un lien `GET` (ex. charger une sous-ressource depuis son `href`) ; une écriture recharge ensuite la ressource par son `self`, qui rapporte les nouveaux liens.
@@ -81,7 +82,7 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 ## Tests
 
 - **Use case** : la vue rend les actions attendues pour chaque état ; pour chaque action, l'écriture est acceptée avec une entrée valide dans un état où l'action est disponible, et refusée (erreur métier nommée) dans un état où elle ne l'est pas. Pas de test de domaine dédié, sauf règle riche.
-- **API** : présence et absence de chaque lien selon l'état ; les tests suivent les liens reçus au lieu de construire les URL.
+- **API** : présence et absence de chaque lien selon l'état ; les tests suivent les liens reçus au lieu de construire les URL. `RelationsTest` vérifie que chaque action d'un agrégat a sa relation dans une classe de liens.
 - **Front** : les réponses simulées par MSW portent leurs `_links` ; un test vérifie qu'un bouton disparaît quand son lien manque.
 
 ## Pas encore

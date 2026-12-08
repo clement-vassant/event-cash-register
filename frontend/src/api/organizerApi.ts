@@ -1,61 +1,16 @@
 import { request } from './http'
-import type { Link } from './links'
+import type * as schema from './schema'
 
-export type EventView = {
-  id: string
-  name: string
-  date: string
-  cashFloatCents: number
-  volunteerAccessCode: string
-  status: EventStatus
-  cupDepositCents: number
-  lendsCups: boolean
-  menu: MenuItemView[]
-  cashRegisterPath?: string
-  _links: { self: Link; addAMenuItem?: Link; setTheCupDeposit?: Link; openTheStand?: Link }
-}
-
-export type EventStatus = 'IN_PREPARATION' | 'OPEN'
-
-export type Category = 'DRINK' | 'FOOD'
-
-export type MenuItemView = {
-  id: string
-  name: string
-  category: Category
-  priceCents: number
-  _links?: { reviseAMenuItem?: Link; removeAMenuItem?: Link }
-}
-
-export type MenuItemBody = {
-  name: string
-  category: Category
-  priceCents: number
-}
-
-export type CupDepositBody = { cupDepositCents: number }
-
-export type PrepareAnEventBody = {
-  name: string
-  date: string
-  cashFloatCents: number
-  volunteerAccessCode: string
-}
-
-export type PreparedEvent = { id: string; _links: { self: Link } }
-
-export type EventSummaryView = {
-  id: string
-  name: string
-  date: string
-  status: EventStatus
-  _links: { self: Link }
-}
-
-export type MyEvents = {
-  events: EventSummaryView[]
-  _links: { self: Link; prepareAnEvent?: Link }
-}
+export type EventView = schema.EventResponse
+export type EventStatus = EventView['status']
+export type Category = schema.MenuItemBody['category']
+export type MenuItemView = schema.MenuItemResponse
+export type MenuItemBody = schema.MenuItemBody
+export type CupDepositBody = schema.CupDepositBody
+export type PrepareAnEventBody = schema.PrepareAnEventBody
+export type PreparedEvent = schema.PreparedEventResponse
+export type EventSummaryView = schema.EventSummaryResponse
+export type MyEvents = schema.MyEventsResponse
 
 export const organizerApi = {
   listMyEvents: () => request('GET', '/api/events'),

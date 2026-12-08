@@ -1,0 +1,15 @@
+# Profile of `mise run api:generate` only: the application starts to serve its API description, nothing else.
+server:
+  port: 8089
+spring:
+  flyway:
+    # No database behind: the description does not need one, and the connection pool only connects when queried.
+    enabled: false
+springdoc:
+  api-docs:
+    enabled: true
+organizer:
+  # Fake values: no one logs in to this application, it only describes its API.
+  password: openapi-only-fake-password
+  token-secret: openapi-only-fake-token-secret-of-32-bytes
+  association-id: 00000000-0000-0000-0000-000000000000

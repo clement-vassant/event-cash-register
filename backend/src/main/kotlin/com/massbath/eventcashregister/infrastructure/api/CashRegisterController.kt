@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.api
 
+import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
@@ -17,11 +18,12 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.stand.OrderSelection
-import com.massbath.eventcashregister.domain.stand.StandAction
+import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_BY_CARD
+import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_IN_CASH
+import com.massbath.eventcashregister.domain.stand.StandAction.TAKE_AN_ORDER
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
-import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
+import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
-import com.massbath.eventcashregister.infrastructure.api.hateoas.links
 import com.massbath.eventcashregister.infrastructure.security.SecurityConfiguration
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
@@ -49,7 +51,12 @@ data class CashRegisterResponse(
     val menu: List<CashRegisterItemResponse>,
     val lendsCups: Boolean,
     val cupDepositCents: Long,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: CashRegisterLinks,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class CashRegisterLinks(
+    val takeAnOrder: Link?,
 )
 
 data class TakeAnOrderBody(
@@ -69,7 +76,13 @@ data class OrderResponse(
     val cupDepositCents: Long,
     val cupDepositTotalCents: Long,
     val totalCents: Long,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: OrderLinks,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class OrderLinks(
+    val payAnOrderInCash: Link?,
+    val payAnOrderByCard: Link?,
 )
 
 data class PayAnOrderBody(
@@ -163,7 +176,10 @@ class CashRegisterController(
             cupDepositCents,
             cupDepositTotalCents,
             totalCents,
-            links(self = null, actions) { it.link(eventId) },
+            OrderLinks(
+                payAnOrderInCash = actions.ifPresent(PAY_AN_ORDER_IN_CASH) { linkTo(CashRegisterController::payAnOrderInCash, eventId) },
+                payAnOrderByCard = actions.ifPresent(PAY_AN_ORDER_BY_CARD) { linkTo(CashRegisterController::payAnOrderByCard, eventId) },
+            ),
         )
 
     private fun CashRegisterView.toResponse(eventId: UUID): CashRegisterResponse =
@@ -172,15 +188,10 @@ class CashRegisterController(
             menu.map { it.toResponse() },
             lendsCups,
             cupDepositCents,
-            links(self = null, actions) { it.link(eventId) },
+            CashRegisterLinks(
+                takeAnOrder = actions.ifPresent(TAKE_AN_ORDER) { linkTo(CashRegisterController::takeAnOrder, eventId) },
+            ),
         )
-
-    private fun StandAction.link(eventId: UUID): Link =
-        when (this) {
-            StandAction.TAKE_AN_ORDER -> linkTo(CashRegisterController::takeAnOrder, eventId)
-            StandAction.PAY_AN_ORDER_IN_CASH -> linkTo(CashRegisterController::payAnOrderInCash, eventId)
-            StandAction.PAY_AN_ORDER_BY_CARD -> linkTo(CashRegisterController::payAnOrderByCard, eventId)
-        }
 
     private fun CashRegisterItemView.toResponse(): CashRegisterItemResponse = CashRegisterItemResponse(id, name, priceCents)
 

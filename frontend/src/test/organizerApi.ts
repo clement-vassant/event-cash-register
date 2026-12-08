@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse, type HttpResponseResolver, type PathParams } from 'msw'
+import type * as schema from '../api/schema'
 
 // Fakes of the organizer API, mirroring the back's API contract tests.
 // eventPreparationUnauthorized, eventUnauthorizedOnce and menuWriteUnauthorized stand for a token the back no
@@ -140,31 +141,16 @@ export function eventPreparationPending() {
   return http.post('/api/events', () => delay('infinite'))
 }
 
-export type EventStatus = 'IN_PREPARATION' | 'OPEN'
+export type EventStatus = schema.EventResponse['status']
 
-export type Category = 'DRINK' | 'FOOD'
+export type Category = schema.MenuItemBody['category']
 
-export type Link = { href: string; method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' }
+export type Link = schema.Link
 
 // What the fake event holds: the API adds the `_links` when it answers (see withLinks).
-export type MenuItemView = {
-  id: string
-  name: string
-  category: Category
-  priceCents: number
-}
+export type MenuItemView = Omit<schema.MenuItemResponse, '_links'>
 
-export type EventView = {
-  id: string
-  name: string
-  date: string
-  cashFloatCents: number
-  volunteerAccessCode: string
-  status: EventStatus
-  cupDepositCents: number
-  lendsCups: boolean
-  menu: MenuItemView[]
-}
+export type EventView = Omit<schema.EventResponse, '_links' | 'menu' | 'cashRegisterPath'> & { menu: MenuItemView[] }
 
 // Hrefs the front cannot build itself: only following the links received reaches them.
 export const eventSelfHref = (eventId: string) => `/api/v9/fake/events/${eventId}`
@@ -183,7 +169,9 @@ const ANY_ADD_A_MENU_ITEM = addAMenuItemHref(':eventId')
 const ANY_REVISE_A_MENU_ITEM = reviseAMenuItemHref(':eventId', ':itemId')
 const ANY_REMOVE_A_MENU_ITEM = removeAMenuItemHref(':eventId', ':itemId')
 
-export type EventRelation = 'addAMenuItem' | 'reviseAMenuItem' | 'removeAMenuItem' | 'setTheCupDeposit' | 'openTheStand'
+export type EventRelation =
+  | Exclude<keyof schema.EventLinks, 'self'>
+  | keyof schema.MenuItemLinks
 
 // `unavailable` lists the actions the API does not offer: their links are left out, as the back does.
 // `cashRegisterPathAs` replaces the path of the volunteer cash register of an open event, for paths the front cannot guess.
@@ -191,7 +179,10 @@ export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: 
 
 // An open event offers no action at all and carries the path of its volunteer cash register; an event in
 // preparation offers to open its stand only once its menu holds an item.
-export function withLinks(event: EventView, { unavailable = [], cashRegisterPathAs }: LinkOptions = {}) {
+export function withLinks(
+  event: EventView,
+  { unavailable = [], cashRegisterPathAs }: LinkOptions = {},
+): schema.EventResponse {
   if (event.status === 'OPEN') {
     return {
       ...event,

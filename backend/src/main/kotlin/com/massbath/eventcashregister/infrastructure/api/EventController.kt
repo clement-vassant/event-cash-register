@@ -10,13 +10,13 @@ import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
+import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
-import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
+import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
-import com.massbath.eventcashregister.infrastructure.api.hateoas.links
 import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -40,7 +40,11 @@ data class PrepareAnEventBody(
 
 data class PreparedEventResponse(
     val id: UUID,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: SelfLink,
+)
+
+data class SelfLink(
+    val self: Link,
 )
 
 data class EventResponse(
@@ -55,21 +59,40 @@ data class EventResponse(
     val menu: List<MenuItemResponse>,
     // Left out, rather than null, for an event in preparation: there is no cash register to reach yet.
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: EventLinks,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class EventLinks(
+    val self: Link,
+    val addAMenuItem: Link?,
+    val setTheCupDeposit: Link?,
+    val openTheStand: Link?,
 )
 
 // No self link: a menu item has no route of its own, it is read with its event.
 data class MenuItemResponse(
     val id: UUID,
     val name: String,
-    val category: String,
+    val category: Category,
     val priceCents: Long,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: MenuItemLinks,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class MenuItemLinks(
+    val reviseAMenuItem: Link?,
+    val removeAMenuItem: Link?,
 )
 
 data class MyEventsResponse(
     val events: List<EventSummaryResponse>,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: MyEventsLinks,
+)
+
+data class MyEventsLinks(
+    val self: Link,
+    val prepareAnEvent: Link,
 )
 
 data class EventSummaryResponse(
@@ -77,7 +100,7 @@ data class EventSummaryResponse(
     val name: String,
     val date: LocalDate,
     val status: EventStatus,
-    @get:JsonProperty("_links") val links: Links,
+    @get:JsonProperty("_links") val links: SelfLink,
 )
 
 // A route of the front, not of the API: the page volunteers reach by the QR code.
@@ -96,11 +119,7 @@ class EventController(
     ): MyEventsResponse =
         MyEventsResponse(
             events = listMyEvents(session.association).map { it.toResponse() },
-            links =
-                mapOf(
-                    "self" to linkTo(EventController::list),
-                    "prepareAnEvent" to linkTo(EventController::prepare),
-                ),
+            links = MyEventsLinks(self = linkTo(EventController::list), prepareAnEvent = linkTo(EventController::prepare)),
         )
 
     @PostMapping
@@ -111,7 +130,7 @@ class EventController(
         val request = PrepareAnEventRequest(body.name, body.date, Money.ofCents(body.cashFloatCents), body.volunteerAccessCode)
         val id = prepareAnEvent(session.association, request)
         val self = linkTo(EventController::show, id.value)
-        return ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, mapOf("self" to self)))
+        return ResponseEntity.created(URI.create(self.href)).body(PreparedEventResponse(id.value, SelfLink(self)))
     }
 
     @GetMapping("/{id}")
@@ -121,7 +140,7 @@ class EventController(
     ): EventResponse = showAnEvent(session.association, EventId(id)).toResponse()
 
     private fun EventSummaryView.toResponse(): EventSummaryResponse =
-        EventSummaryResponse(id, name, date, status, mapOf("self" to linkTo(EventController::show, id)))
+        EventSummaryResponse(id, name, date, status, SelfLink(linkTo(EventController::show, id)))
 
     private fun EventView.toResponse(): EventResponse =
         EventResponse(
@@ -135,7 +154,13 @@ class EventController(
             lendsCups = lendsCups,
             menu = menu.map { it.toResponse(eventId = id) },
             cashRegisterPath = if (hasAVolunteerCashRegister) volunteerCashRegisterPath(id) else null,
-            links = links(self = linkTo(EventController::show, id), actions) { it.link(eventId = id) },
+            links =
+                EventLinks(
+                    self = linkTo(EventController::show, id),
+                    addAMenuItem = actions.ifPresent(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) },
+                    setTheCupDeposit = actions.ifPresent(EventAction.SET_THE_CUP_DEPOSIT) { linkTo(CupDepositController::set, id) },
+                    openTheStand = actions.ifPresent(EventAction.OPEN_THE_STAND) { linkTo(StandOpeningController::open, id) },
+                ),
         )
 
     private fun MenuItemView.toResponse(eventId: UUID): MenuItemResponse =
@@ -144,18 +169,10 @@ class EventController(
             name = name,
             category = category,
             priceCents = priceCents,
-            links = links(self = null, actions) { it.link(eventId, itemId = id) },
+            links =
+                MenuItemLinks(
+                    reviseAMenuItem = actions.ifPresent(EventAction.REVISE_A_MENU_ITEM) { linkTo(MenuController::revise, eventId, id) },
+                    removeAMenuItem = actions.ifPresent(EventAction.REMOVE_A_MENU_ITEM) { linkTo(MenuController::remove, eventId, id) },
+                ),
         )
-
-    private fun EventAction.link(
-        eventId: UUID,
-        itemId: UUID? = null,
-    ): Link =
-        when (this) {
-            EventAction.ADD_A_MENU_ITEM -> linkTo(MenuController::add, eventId)
-            EventAction.REVISE_A_MENU_ITEM -> linkTo(MenuController::revise, eventId, requireNotNull(itemId))
-            EventAction.REMOVE_A_MENU_ITEM -> linkTo(MenuController::remove, eventId, requireNotNull(itemId))
-            EventAction.SET_THE_CUP_DEPOSIT -> linkTo(CupDepositController::set, eventId)
-            EventAction.OPEN_THE_STAND -> linkTo(StandOpeningController::open, eventId)
-        }
 }

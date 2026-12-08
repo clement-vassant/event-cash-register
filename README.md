@@ -14,7 +14,7 @@ Monorepo :
 - [Thème et composants d'interface du front](docs/frontend-theme.md)
 - [Conventions d'API : orientée métier et HATEOAS](docs/api-conventions.md)
 - [Spec des use cases](docs/use-cases/README.md)
-- [API](docs/api.md)
+- [API](docs/api.md) et sa description OpenAPI, générée ([docs/openapi.json](docs/openapi.json))
 - [Architecture](docs/architecture.md)
 - [Cadrage du produit](docs/product-scope.md)
 - [Glossaire](docs/glossary.md)
@@ -44,6 +44,7 @@ Les outils (Java 21, Node 22) et les commandes du projet passent par [mise](http
 mise run setup       # installe Java, Node et les dépendances du front
 mise run dev       # PostgreSQL dans Docker, API et front en local
 mise run check     # avant de pousser : mêmes vérifications que la CI
+mise run api:generate   # après un changement de réponse ou de corps d'API : docs/openapi.json et types du front
 mise tasks         # toutes les tâches
 ```
 

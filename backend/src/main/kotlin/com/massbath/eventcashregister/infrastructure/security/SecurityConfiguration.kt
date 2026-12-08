@@ -84,6 +84,9 @@ class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers("/actuator/health", "/error")
                     .permitAll()
+                    // Served only by the profile openapi, which writes docs/openapi.json; elsewhere it does not exist.
+                    .requestMatchers(HttpMethod.GET, "/v3/api-docs")
+                    .permitAll()
                     .anyRequest()
                     .hasAuthority("SCOPE_${SessionTokens.ORGANIZER_SCOPE}")
             }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }

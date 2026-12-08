@@ -7,6 +7,7 @@ plugins {
     id("io.spring.dependency-management") version "1.1.7"
     id("org.jooq.jooq-codegen-gradle") version "3.21.9"
     id("org.jlleitschuh.gradle.ktlint") version "14.2.0"
+    id("org.springdoc.openapi-gradle-plugin") version "2.1.0"
 }
 
 group = "com.massbath"
@@ -25,6 +26,7 @@ repositories {
 val jmoleculesVersion = "2025.0.3"
 val archunitVersion = "1.5.1"
 val jooqVersion = "3.21.9"
+val springdocVersion = "3.2.1"
 val bucket4jVersion = "8.23.0"
 
 dependencyManagement {
@@ -43,6 +45,7 @@ dependencies {
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.jetbrains.kotlin:kotlin-reflect")
     implementation("tools.jackson.module:jackson-module-kotlin")
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:$springdocVersion")
     implementation("org.jmolecules:jmolecules-ddd")
     implementation("org.jmolecules:jmolecules-hexagonal-architecture")
     implementation("com.bucket4j:bucket4j_jdk17-core:$bucket4jVersion")
@@ -112,6 +115,17 @@ sourceSets {
 
 listOf("compileKotlin", "compileJava").forEach {
     tasks.named(it) { dependsOn("jooqCodegen") }
+}
+
+// The API description the front generates its types from: the application starts without a database
+// (profile openapi), serves its description, and the plugin writes it to docs/openapi.json.
+openApi {
+    apiDocsUrl = "http://localhost:8089/v3/api-docs"
+    outputDir = layout.projectDirectory.dir("../docs")
+    outputFileName = "openapi.json"
+    customBootRun {
+        args = listOf("--spring.profiles.active=openapi")
+    }
 }
 
 tasks.withType<Test> {

@@ -235,7 +235,7 @@ class MenuItemViewAssert(
 ) : AbstractAssert<MenuItemViewAssert, MenuItemView>(item, MenuItemViewAssert::class.java) {
     fun named(name: String): MenuItemViewAssert = check("name", actual.name, name)
 
-    fun inCategory(category: String): MenuItemViewAssert = check("category", actual.category, category)
+    fun inCategory(category: Category): MenuItemViewAssert = check("category", actual.category, category)
 
     fun pricedAtCents(cents: Long): MenuItemViewAssert = check("price", actual.priceCents, cents)
 
