@@ -7,7 +7,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Une seule caisse par événement.
 - Pas de mode hors ligne.
 - L'organisateur se connecte avec un mot de passe unique, fixé à l'installation.
-- Paiement en espèces, ou par carte bancaire via un terminal SumUp sur lequel le bénévole saisit le montant à la main : l'app ne pilote pas le terminal.
+- Paiement en espèces, ou par carte bancaire sur un terminal de paiement où le bénévole saisit le montant à la main : l'app ne pilote pas le terminal et ne nomme pas sa marque.
 - Catégories d'articles fermées : Boissons et Nourriture.
 
 ## Consigne gobelets
@@ -40,7 +40,17 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Le bénévole compose la commande d'un client sur la carte de la caisse : les quantités des articles et le nombre de gobelets changent seulement par « + » et « − », sans chiffre à taper. Un article compte 1 ou plus dans la commande ; à 0, il n'y est plus.
 - L'app calcule les montants de chaque ligne, la consigne des gobelets et le total ; l'écran affiche ce qu'elle calcule, au prix de la carte et à la consigne figées à l'ouverture.
 - La commande en cours reste sur le téléphone, sans être enregistrée : elle survit à un rechargement ou à un onglet fermé, et chaque téléphone compose la sienne. « Vider la commande », après confirmation, repart d'une commande vide pour le client suivant.
-- Encaisser la commande est le use case suivant. Corriger ou annuler une vente après l'encaissement sera le use case « Annuler une vente », prévu après « Encaisser ».
+- Une commande n'est enregistrée qu'une fois payée : l'encaisser en fait une vente (voir [Encaissement](#encaissement)).
+
+## Encaissement
+
+- Le bénévole encaisse la commande composée par « Espèces » ou par « Carte ». « Espèces » enregistre la vente en un appui. « Carte » affiche le montant à saisir sur le terminal de paiement (« Saisissez 8,50 € sur le terminal de paiement ») : « Paiement accepté » enregistre la vente, « Annuler » garde la commande. L'app ne pilote pas le terminal et ne vérifie pas le paiement : c'est le bénévole qui confirme.
+- En V1, la vente distingue seulement les espèces de la carte, pour savoir en fin d'événement ce que la caisse doit contenir : l'app ne demande pas les espèces reçues et ne calcule pas la monnaie à rendre.
+- La vente garde les noms, les prix et la consigne payés, son moyen de paiement et l'heure du paiement, celle du serveur, qu'aucun écran n'affiche encore. Une vente n'a pas de numéro.
+- Le téléphone tire l'identifiant de la vente avant de demander le paiement : encaisser de nouveau la même commande quand la réponse s'est perdue n'enregistre qu'une vente ; si la commande a changé entre-temps, c'est une nouvelle vente.
+- Après la vente, la caisse revient d'elle-même à une commande vide pour le client suivant, avec « Vente enregistrée » jusqu'au premier appui de la commande suivante.
+- Espèces et carte sont deux actions distinctes, chacune proposée seulement quand la caisse l'offre, pour qu'une buvette sans terminal de paiement ne propose que les espèces. Ce réglage (« la buvette a un terminal de carte ») est un use case à part, à venir juste après ; d'ici là, les deux moyens sont toujours proposés.
+- Use cases à venir : le réglage « la buvette a un terminal de carte », puis « Annuler une vente », pour corriger ou annuler une vente après l'encaissement. D'ici là, un appui par erreur sur « Espèces » ne s'annule pas.
 
 ## Associations
 

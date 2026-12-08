@@ -24,7 +24,32 @@ export const showTheCashRegisterPath = (eventId: string) =>
 export const takeAnOrderPath = (eventId: string) =>
   `/api/cash-registers/${eventId}/order-total`;
 
-type Link = { href: string; method: "POST" };
+export type Link = { href: string; method: "POST" };
+
+// Not entry points either: the front follows the payAnOrderInCash and payAnOrderByCard links of the priced order.
+export const payAnOrderInCashPath = (eventId: string) =>
+  `/api/cash-registers/${eventId}/sales/cash`;
+export const payAnOrderByCardPath = (eventId: string) =>
+  `/api/cash-registers/${eventId}/sales/card`;
+
+// The payments a stand offers for an order that holds something: one link per payment method.
+export type PaymentLinks = { payAnOrderInCash?: Link; payAnOrderByCard?: Link };
+
+export const cashAndCard = (
+  eventId: string = VILLAGE_FAIR_ID,
+): PaymentLinks => ({
+  payAnOrderInCash: { href: payAnOrderInCashPath(eventId), method: "POST" },
+  payAnOrderByCard: { href: payAnOrderByCardPath(eventId), method: "POST" },
+});
+
+// A stand without a payment terminal.
+export const cashOnly = (eventId: string = VILLAGE_FAIR_ID): PaymentLinks => ({
+  payAnOrderInCash: cashAndCard(eventId).payAnOrderInCash,
+});
+
+export const cardOnly = (eventId: string = VILLAGE_FAIR_ID): PaymentLinks => ({
+  payAnOrderByCard: cashAndCard(eventId).payAnOrderByCard,
+});
 
 export type CashRegisterView = {
   eventName: string;
@@ -275,12 +300,28 @@ export type OrderRefusalCode =
   | "EVENT_NOT_FOUND"
   | "EVENT_NOT_OPEN";
 
-// As DomainExceptionHandler answers each refusal to take an order (CashRegisterIntegrationTest of the back).
-function orderRefusal(code: OrderRefusalCode, path: string, detail?: string) {
+// Paying an order is refused as taking it is, and for these two reasons more.
+export type SaleRefusalCode =
+  | OrderRefusalCode
+  | "NOTHING_TO_PAY"
+  | "SALE_ALREADY_RECORDED";
+
+// As DomainExceptionHandler answers each refusal to take or to pay an order (CashRegisterIntegrationTest of the back).
+function orderRefusal(code: SaleRefusalCode, path: string, detail?: string) {
   const problems: Record<
-    OrderRefusalCode,
+    SaleRefusalCode,
     [status: number, title: string, detail: string]
   > = {
+    NOTHING_TO_PAY: [
+      400,
+      "Nothing to pay",
+      "An empty order has nothing to pay.",
+    ],
+    SALE_ALREADY_RECORDED: [
+      409,
+      "Sale already recorded",
+      "Another order was already paid under this sale id.",
+    ],
     MENU_ITEM_NOT_FOUND: [
       404,
       "Menu item not found",
@@ -330,10 +371,34 @@ type OrderView = {
   cupDepositCents: number;
   cupDepositTotalCents: number;
   totalCents: number;
+  _links: PaymentLinks;
 };
 
+const isEmpty = (order: KeptOrder) =>
+  Object.keys(order.quantities).length === 0 && order.cups === 0;
+
 // Prices the order as the back does, refusals included: the screen only shows what comes back.
-function priceTheOrder(view: CashRegisterView, order: KeptOrder, path: string) {
+// An empty order has nothing to pay: it carries no link.
+function priceTheOrder(
+  view: CashRegisterView,
+  order: KeptOrder,
+  path: string,
+  payments: PaymentLinks,
+) {
+  const priced = totalOf(view, order, path);
+  if (priced instanceof Response) return priced;
+  const body: OrderView = {
+    ...priced,
+    _links: isEmpty(order) ? {} : payments,
+  };
+  return HttpResponse.json(body);
+}
+
+function totalOf(
+  view: CashRegisterView,
+  order: KeptOrder,
+  path: string,
+): Omit<OrderView, "_links"> | Response {
   for (const [menuItemId, quantity] of Object.entries(order.quantities)) {
     if (!view.menu.some((item) => item.id === menuItemId)) {
       return orderRefusal(
@@ -360,7 +425,7 @@ function priceTheOrder(view: CashRegisterView, order: KeptOrder, path: string) {
       };
     });
   const cupDepositTotalCents = view.cupDepositCents * order.cups;
-  const body: OrderView = {
+  return {
     lines,
     cups: order.cups,
     cupDepositCents: view.cupDepositCents,
@@ -369,20 +434,26 @@ function priceTheOrder(view: CashRegisterView, order: KeptOrder, path: string) {
       lines.reduce((total, line) => total + line.amountCents, 0) +
       cupDepositTotalCents,
   };
-  return HttpResponse.json(body);
 }
 
-// Takes any order sent with the volunteer session to where the link of `view` leads.
+// Takes any order sent with the volunteer session to where the link of `view` leads,
+// and offers `payments` for an order that holds something.
 export function orderTaken(
   view: CashRegisterView = villageFairCashRegister,
   eventId: string = VILLAGE_FAIR_ID,
+  payments: PaymentLinks = cashAndCard(eventId),
 ) {
   const path = view._links.takeAnOrder?.href ?? takeAnOrderPath(eventId);
   return http.post(path, async ({ request }) => {
     if (request.headers.get("Authorization") !== `Bearer ${VOLUNTEER_TOKEN}`) {
       return volunteerSessionRequired(eventId, path);
     }
-    return priceTheOrder(view, (await request.json()) as KeptOrder, path);
+    return priceTheOrder(
+      view,
+      (await request.json()) as KeptOrder,
+      path,
+      payments,
+    );
   });
 }
 
@@ -391,6 +462,7 @@ export function orderAnsweredLate(
   matches: (order: KeptOrder) => boolean,
   view: CashRegisterView = villageFairCashRegister,
   eventId: string = VILLAGE_FAIR_ID,
+  payments: PaymentLinks = cashAndCard(eventId),
 ) {
   const path = view._links.takeAnOrder?.href ?? takeAnOrderPath(eventId);
   const held: (() => void)[] = [];
@@ -402,7 +474,7 @@ export function orderAnsweredLate(
     answered.push(new Promise((resolve) => (answerSent = resolve)));
     await new Promise<void>((resolve) => held.push(resolve));
     answerSent();
-    return priceTheOrder(view, order, path);
+    return priceTheOrder(view, order, path, payments);
   });
   async function release() {
     held.splice(0).forEach((answer) => answer());
@@ -451,4 +523,154 @@ export function orderSessionRefusedOnce(eventId: string = VILLAGE_FAIR_ID) {
       once: true,
     },
   );
+}
+
+// Whatever the phone keeps for the order of an event, as written: the order and, once a payment was tried, its sale id.
+export function keptOnThePhone(eventId: string): unknown {
+  const kept = localStorage.getItem(`volunteerOrder:${eventId}`);
+  return kept === null ? null : JSON.parse(kept);
+}
+
+// An order kept with the sale of a payment already tried; `sale` is written as given, readable or not.
+export function keepSaleOnThePhone(
+  eventId: string,
+  order: KeptOrder,
+  sale: unknown,
+) {
+  localStorage.setItem(
+    `volunteerOrder:${eventId}`,
+    JSON.stringify({ ...order, sale }),
+  );
+}
+
+export type PaymentMethod = "CASH" | "CARD";
+
+export type RecordedSale = KeptOrder & {
+  id: string;
+  totalCents: number;
+  paymentMethod: PaymentMethod;
+};
+
+function sameOrder(one: KeptOrder, other: KeptOrder) {
+  const items = Object.keys(one.quantities);
+  return (
+    one.cups === other.cups &&
+    items.length === Object.keys(other.quantities).length &&
+    items.every((id) => one.quantities[id] === other.quantities[id])
+  );
+}
+
+// Records the sales as the back does: an order sent to the link of a payment method becomes a sale under the id
+// drawn by the phone; the same order paid again the same way is answered the same sale, without a second one;
+// another order, or the other payment method, under a recorded id is refused.
+export function salesRecorded(
+  view: CashRegisterView = villageFairCashRegister,
+  eventId: string = VILLAGE_FAIR_ID,
+  payments: PaymentLinks = cashAndCard(eventId),
+) {
+  const sales: RecordedSale[] = [];
+  const routes: [path: string, paymentMethod: PaymentMethod][] = [];
+  if (payments.payAnOrderInCash !== undefined)
+    routes.push([payments.payAnOrderInCash.href, "CASH"]);
+  if (payments.payAnOrderByCard !== undefined)
+    routes.push([payments.payAnOrderByCard.href, "CARD"]);
+
+  async function pay(
+    request: Request,
+    path: string,
+    paymentMethod: PaymentMethod,
+  ): Promise<Response> {
+    if (request.headers.get("Authorization") !== `Bearer ${VOLUNTEER_TOKEN}`) {
+      return volunteerSessionRequired(eventId, path);
+    }
+    const { saleId, quantities, cups } = (await request.json()) as KeptOrder & {
+      saleId: string;
+    };
+    const order = { quantities, cups };
+    const priced = totalOf(view, order, path);
+    if (priced instanceof Response) return priced;
+    if (isEmpty(order)) return orderRefusal("NOTHING_TO_PAY", path);
+    let sale = sales.find((recorded) => recorded.id === saleId);
+    if (sale === undefined) {
+      sale = {
+        id: saleId,
+        totalCents: priced.totalCents,
+        paymentMethod,
+        ...order,
+      };
+      sales.push(sale);
+    } else if (
+      sale.paymentMethod !== paymentMethod ||
+      !sameOrder(sale, order)
+    ) {
+      return orderRefusal("SALE_ALREADY_RECORDED", path);
+    }
+    return HttpResponse.json(
+      {
+        id: sale.id,
+        totalCents: sale.totalCents,
+        paymentMethod: sale.paymentMethod,
+      },
+      { status: 201 },
+    );
+  }
+
+  return {
+    handlers: routes.map(([path, paymentMethod]) =>
+      http.post(path, ({ request }) => pay(request, path, paymentMethod)),
+    ),
+    // The next payment is recorded, but its answer never reaches the phone.
+    answerLostOnce: (
+      path: string = payAnOrderInCashPath(eventId),
+      paymentMethod: PaymentMethod = "CASH",
+    ) =>
+      http.post(
+        path,
+        async ({ request }) => {
+          await pay(request, path, paymentMethod);
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+    recorded: (): RecordedSale[] => sales.map((sale) => ({ ...sale })),
+  };
+}
+
+export type SalesRecorded = ReturnType<typeof salesRecorded>;
+
+export function salePending(
+  path: string = payAnOrderInCashPath(VILLAGE_FAIR_ID),
+) {
+  return http.post(path, () => delay("infinite"));
+}
+
+export function saleFailsOnce(
+  answer: "serverError" | "networkError",
+  path: string = payAnOrderInCashPath(VILLAGE_FAIR_ID),
+) {
+  return http.post(
+    path,
+    () =>
+      answer === "serverError"
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.error(),
+    { once: true },
+  );
+}
+
+export function saleRefusedOnce(
+  code: SaleRefusalCode,
+  path: string = payAnOrderInCashPath(VILLAGE_FAIR_ID),
+) {
+  return http.post(path, () => orderRefusal(code, path), { once: true });
+}
+
+// A kept token the back no longer accepts, refused when the order is paid.
+export function saleSessionRefusedOnce(
+  path: string = payAnOrderInCashPath(VILLAGE_FAIR_ID),
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.post(path, () => volunteerSessionRequired(eventId, path), {
+    once: true,
+  });
 }

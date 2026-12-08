@@ -7,10 +7,17 @@ import type { Link } from '../api/links'
 import { volunteerApi, type CashRegisterView, type Order, type OrderView } from '../api/volunteerApi'
 import { formatCents } from '../format/euros'
 import { CupsRow } from './CupsRow'
-import { EMPTY_ORDER, forgetOrder, keepOrder, keptOrder } from './orderInProgress'
+import { EMPTY_ORDER, forgetOrder, keepOrder, keepSale, keptOrder, keptSaleId } from './orderInProgress'
 import { orderRefusalOf } from './orderRefusals'
 import { OrderItemRow } from './OrderItemRow'
-import { OrderTotalBar, type Pricing } from './OrderTotalBar'
+import {
+  OrderTotalBar,
+  type OrderNotice,
+  type Payment,
+  type PaymentRelation,
+  type Pricing,
+} from './OrderTotalBar'
+import { randomUuid } from './volunteerSession'
 
 export type CashRegisterExit = 'sessionExpired' | 'eventGone'
 
@@ -65,7 +72,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   const [order, setOrder] = useState<Order>(() => keptOrder(eventId))
   const [pricing, setPricing] = useState<Pricing>({ kind: 'computing' })
   const [lastPriced, setLastPriced] = useState<OrderView | undefined>(undefined)
-  const [staleOrderEmptied, setStaleOrderEmptied] = useState(false)
+  const [payment, setPayment] = useState<Payment>({ kind: 'idle' })
+  const [notice, setNotice] = useState<OrderNotice | undefined>(undefined)
   // Answers may come back out of order: only the one to the last order sent is shown.
   const lastCall = useRef(0)
 
@@ -88,15 +96,56 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         forgetOrder(eventId)
         onExit('eventGone')
       } else if (refusal.kind === 'staleOrder') {
-        forgetOrder(eventId)
-        setOrder(EMPTY_ORDER)
-        setStaleOrderEmptied(true)
-        void price(EMPTY_ORDER)
+        startAnEmptyOrder('staleOrderEmptied')
       } else {
         setPricing({ kind: 'unreachable' })
       }
     } catch {
       if (call === lastCall.current) setPricing({ kind: 'unreachable' })
+    }
+  }
+
+  function startAnEmptyOrder(reason: OrderNotice) {
+    forgetOrder(eventId)
+    setOrder(EMPTY_ORDER)
+    setLastPriced(undefined)
+    setPayment({ kind: 'idle' })
+    setNotice(reason)
+    void price(EMPTY_ORDER)
+  }
+
+  async function pay(relation: PaymentRelation, retried: boolean) {
+    if (pricing.kind !== 'priced') return
+    const link = pricing.order._links[relation]
+    if (link === undefined) return
+    const saleId = keptSaleId(eventId) ?? randomUuid()
+    keepSale(eventId, order, saleId)
+    setNotice(undefined)
+    setPayment({ kind: 'recording', relation, retried })
+    try {
+      const response = await volunteerApi.payAnOrder(link, token, { saleId, ...order })
+      if (response.status === 201) {
+        startAnEmptyOrder('saleRecorded')
+        onCleared()
+        return
+      }
+      const refusal = orderRefusalOf(response)
+      if (refusal.kind === 'sessionExpired') {
+        onExit('sessionExpired')
+      } else if (refusal.kind === 'eventGone') {
+        forgetOrder(eventId)
+        onExit('eventGone')
+      } else if (refusal.kind === 'staleOrder') {
+        startAnEmptyOrder('staleOrderEmptied')
+      } else if (refusal.kind === 'saleAlreadyRecorded') {
+        // The id is drawn anew at each change of the order: a sale under it means this very order was already paid.
+        startAnEmptyOrder('saleAlreadyRecorded')
+        onCleared()
+      } else {
+        setPayment({ kind: 'unconfirmed', relation })
+      }
+    } catch {
+      setPayment({ kind: 'unconfirmed', relation })
     }
   }
 
@@ -107,7 +156,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   function change(next: Order) {
     keepOrder(eventId, next)
     setOrder(next)
-    setStaleOrderEmptied(false)
+    setPayment({ kind: 'idle' })
+    setNotice(undefined)
     void price(next)
   }
 
@@ -120,7 +170,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   function clear() {
     forgetOrder(eventId)
     setOrder(EMPTY_ORDER)
-    setStaleOrderEmptied(false)
+    setPayment({ kind: 'idle' })
+    setNotice(undefined)
     onCleared()
     void price(EMPTY_ORDER)
   }
@@ -130,6 +181,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   const unreachable = pricing.kind === 'unreachable'
   const amountOf = (itemId: string) =>
     unreachable ? undefined : lastPriced?.lines.find((line) => line.menuItemId === itemId)?.amountCents
+  const paying = payment.kind === 'card' || payment.kind === 'recording'
   const isEmpty = Object.keys(order.quantities).length === 0 && order.cups === 0
 
   return (
@@ -144,6 +196,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
               quantity={quantity}
               amountCents={amountOf(item.id)}
               computing={computing}
+              disabled={paying}
               onAdd={() => change(withQuantity(item.id, quantity + 1))}
               onRemove={() => change(withQuantity(item.id, quantity - 1))}
             />
@@ -156,16 +209,26 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
           cups={order.cups}
           amountCents={unreachable || lastPriced?.cups === 0 ? undefined : lastPriced?.cupDepositTotalCents}
           computing={computing}
+          disabled={paying}
           onAdd={() => change({ ...order, cups: order.cups + 1 })}
           onRemove={() => change({ ...order, cups: order.cups - 1 })}
         />
       )}
       <OrderTotalBar
         pricing={pricing}
-        staleOrderEmptied={staleOrderEmptied}
+        payments={unreachable ? {} : (lastPriced?._links ?? {})}
+        payment={payment}
+        notice={notice}
         canClear={!isEmpty}
         onRetry={() => void price(order)}
         onClear={clear}
+        onPay={(relation) => void pay(relation, false)}
+        onChooseCard={() => {
+          setNotice(undefined)
+          setPayment({ kind: 'card' })
+        }}
+        onCancelCard={() => setPayment({ kind: 'idle' })}
+        onRetrySale={() => payment.kind === 'unconfirmed' && void pay(payment.relation, true)}
       />
     </>
   )

@@ -1,6 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
+import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
+import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
@@ -14,6 +16,7 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
 import com.massbath.eventcashregister.domain.stand.WrongAccessCodes
 import org.springframework.context.annotation.Bean
@@ -62,4 +65,18 @@ class UseCaseConfiguration {
 
     @Bean
     fun takeAnOrder(stands: StandRepository) = TakeAnOrder(stands)
+
+    @Bean
+    fun payAnOrderInCash(
+        stands: StandRepository,
+        sales: SaleRepository,
+        clock: Clock,
+    ) = PayAnOrderInCash(stands, sales, clock)
+
+    @Bean
+    fun payAnOrderByCard(
+        stands: StandRepository,
+        sales: SaleRepository,
+        clock: Clock,
+    ) = PayAnOrderByCard(stands, sales, clock)
 }

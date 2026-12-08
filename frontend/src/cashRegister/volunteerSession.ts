@@ -35,7 +35,7 @@ export function volunteerDevice(): string {
 
 // crypto.randomUUID() exists only in a secure context (HTTPS or localhost), and the cash register
 // may be served over plain HTTP (the e2e stack reaches http://frontend): getRandomValues works everywhere.
-function randomUuid(): string {
+export function randomUuid(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   bytes[6] = (bytes[6] & 0x0f) | 0x40
   bytes[8] = (bytes[8] & 0x3f) | 0x80

@@ -11,7 +11,7 @@ Tout schéma que tu rends (parcours d'écran en écran, états d'un agrégat) es
 
 ## Le produit, à garder en tête
 
-- **Bénévoles** à la buvette : souvent sur téléphone, debout, pressés, parfois en plein soleil, rarement formés. Il faut encaisser vite, voir le rendu de monnaie, gérer la consigne gobelets.
+- **Bénévoles** à la buvette : souvent sur téléphone, debout, pressés, parfois en plein soleil, rarement formés. Il faut encaisser vite, en espèces ou par carte, gérer la consigne gobelets.
 - **Organisateur** : prépare l'événement et la carte, ouvre et clôture la buvette, consulte le bilan (total de caisse et détail des ventes), souvent sur ordinateur ou tablette.
 - App web responsive, textes visibles en français, front sans logique métier : tout calcul (total, rendu, consigne) vient de l'API.
 - Ce que couvre la version en cours (moyens de paiement, consigne, périmètre) : `docs/product-scope.md`.
@@ -20,7 +20,7 @@ Tout schéma que tu rends (parcours d'écran en écran, états d'un agrégat) es
 
 1. **Comprendre l'existant.** Lis `CLAUDE.md`, `docs/frontend-theme.md`, la spec du use case transmise et les écrans déjà présents dans `frontend/src/` pour partir de ce que l'app affiche.
 2. **Questions UI et UX, une à la fois.** Liste les questions qui changent le rendu, puis pose-les une par une, chacune avec 2 à 4 options et ta recommandation motivée. Attends la réponse avant la suivante. Couvre au besoin :
-   - **UX** : qui, sur quel appareil, à quel moment de l'événement ; l'information qui compte au premier coup d'œil ; le nombre de gestes pour encaisser ; les erreurs et refus métier (article en rupture, buvette fermée, montant insuffisant) et comment les annoncer ; l'état vide ; la confirmation avant une action qui ne s'annule pas.
+   - **UX** : qui, sur quel appareil, à quel moment de l'événement ; l'information qui compte au premier coup d'œil ; le nombre de gestes pour encaisser ; les erreurs et refus métier (article en rupture, buvette fermée) et comment les annoncer ; l'état vide ; la confirmation avant une action qui ne s'annule pas.
    - **UI** : disposition mobile et grand écran, hiérarchie, contraste lisible en extérieur, montants en euros au format français.
    Ne pose pas une question dont la réponse est déjà dans le code, `CLAUDE.md`, la spec `docs/product-scope.md` ou une décision humaine passée. Sont déjà tranchés : les règles d'interface de `CLAUDE.md` (MUI et thème façon Material 3, navigation, tailles de cible, bandeaux) et, pour les maquettes, des boutons d'action visibles plutôt que cachés dans un menu.
 3. **Maquettes.** Avec les réponses, fais 3 ou 4 propositions vraiment différentes dans un canevas Design (outil Artifact : `quickstart` avec `intent: "design"`, puis le type Design). Chaque maquette montre le parcours du use case en mobile et, si l'écran sert aussi sur grand écran, sa version large, avec les états vide, erreur et succès. Donne à chacune un nom court, ses points forts et ses limites, et marque ta recommandation. Réutilise le canevas des use cases précédents quand il existe, pour garder une interface cohérente. Les maquettes partent des composants du thème (`AppShell`, `Banner`, `LinkButton`, `VolunteerScope`) plutôt que d'un style nouveau.

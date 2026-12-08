@@ -46,7 +46,8 @@ export class CashRegisterOrder {
 
   /** « Total : 8,50 € », once the API has priced the last change (no longer « Calcul… »). */
   async expectTotal(total: string): Promise<void> {
-    const status = this.orderBar().getByRole('status');
+    // « Vente enregistrée » is a status of the order bar too.
+    const status = this.orderBar().getByRole('status').filter({ hasText: /^Total : / });
     await expect(status).toHaveText(`Total : ${total}`);
     await expect(status).toHaveAttribute('aria-busy', 'false');
   }
