@@ -1,7 +1,10 @@
 package com.massbath.eventcashregister.architecture
 
 import com.massbath.eventcashregister.domain.error.DomainException
+import com.massbath.eventcashregister.domain.event.Event
+import com.massbath.eventcashregister.domain.event.EventRepository
 import com.tngtech.archunit.core.domain.JavaCall.Predicates.target
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo
 import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
@@ -52,7 +55,7 @@ class ArchitectureTest {
             .resideInAnyPackage("..infrastructure..", "org.springframework..", "org.jooq..")
             .allowEmptyShould(true)
 
-    // Preparation and checkout share the Event aggregate of the domain, never each other's use cases or views.
+    // Preparation and checkout share the domain (the event and its stand), never each other's use cases or views.
     @ArchTest
     val checkoutDoesNotDependOnPreparation: ArchRule =
         noClasses()
@@ -62,6 +65,15 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .resideInAPackage("..application.preparation..")
             .because("the cash register of the volunteers and the preparation of the organizer are two contexts")
+
+    @ArchTest
+    val checkoutWorksOnTheStandNotTheEvent: ArchRule =
+        noClasses()
+            .that()
+            .resideInAPackage("..application.checkout..")
+            .should()
+            .dependOnClassesThat(assignableTo(Event::class.java).or(assignableTo(EventRepository::class.java)))
+            .because("the volunteers work on the stand: the event is the configuration of the organizer")
 
     @ArchTest
     val preparationDoesNotDependOnCheckout: ArchRule =

@@ -36,22 +36,22 @@ Cette convention s'applique à chaque nouvelle route, et aux routes existantes q
 
 ## Domaine : l'agrégat expose ses actions
 
-- Chaque racine d'agrégat a son `enum class` d'actions dans son package du domaine, sans dépendance à Spring : `EventAction` pour `Event`, plus tard une enum par nouvelle racine.
+- Chaque racine d'agrégat a son `enum class` d'actions dans son package du domaine, sans dépendance à Spring : `EventAction` pour `Event`, `StandAction` pour `Stand`, plus tard une enum par nouvelle racine.
 - `val availableActions: Set<EventAction>` est une propriété abstraite de la `sealed interface Event` : chaque état est obligé d'y répondre.
 - Les états sont des types : une méthode d'écriture n'existe que sur l'état qui la permet (`addAMenuItem()` seulement sur `EventInPreparation`), c'est le compilateur qui garde. Les méthodes d'écriture ne relisent donc pas `availableActions` ; elles partagent avec lui la même règle :
   - ce qui dépend de l'état vient du type ;
   - ce qui dépend des données passe par un prédicat nommé du domaine, appelé à la fois par la méthode d'écriture et par `availableActions` (`canOpenTheStand()`, carte non vide, pour `OPEN_THE_STAND` et `openTheStand()`) ;
-  - exiger un état est l'affaire du port du domaine, pas d'un `when` dans le use case : `EventRepository.getInPreparation()` rend un `EventInPreparation` ou lève `EventNotInPreparation`, par un `when` exhaustif sur les états ;
+  - exiger un état est l'affaire du port du domaine, pas d'un `when` dans le use case : `EventRepository.getInPreparation()` rend un `EventInPreparation` ou lève `EventNotInPreparation`, par un `when` exhaustif sur les états (de même, `StandRepository.getOpen()` rend un `OpenStand` ou lève `EventNotOpen`) ;
   - le passage d'un état à l'autre est une fonction du domaine sur l'état de départ (`EventInPreparation.openTheStand(): OpenEvent`).
 - Chaque refus porte un nom métier (`EventNotInPreparation`, `EmptyMenu`), jamais une erreur générique « action indisponible ».
 - Une action naît avec le use case qui l'implémente : pas d'action prévue d'avance.
-- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Un lien qui découle de l'état d'un agrégat vient toujours de lui, même quand il paraît toujours présent : une règle pourra le retirer plus tard (une heure avant laquelle ou après laquelle on ne prend plus de commande), sans toucher au controller. Les actions des bénévoles ont leur propre ensemble, à part des actions de l'organisateur, pour que la page organisateur ne reçoive jamais un lien de la caisse : `OpenEvent.cashRegisterActions` (un ensemble de `CashRegisterAction`, aujourd'hui `TAKE_AN_ORDER`), que `CashRegisterView` porte en `actions` et que `CashRegisterController` traduit en `_links`.
+- Les liens qui ne viennent d'aucun agrégat, comme `prepareAnEvent` sur la collection, sont ajoutés par le controller seul. Un lien qui découle de l'état d'un agrégat vient toujours de lui, même quand il paraît toujours présent : une règle pourra le retirer plus tard (une heure avant laquelle ou après laquelle on ne prend plus de commande), sans toucher au controller. Les actions des bénévoles viennent de la buvette, un autre agrégat que l'événement, pour que la page organisateur ne reçoive jamais un lien de la caisse : `OpenStand.availableActions` (un ensemble de `StandAction`, aujourd'hui `TAKE_AN_ORDER`), que `CashRegisterView` porte en `actions` et que `CashRegisterController` traduit en `_links`.
 
 ## Application : la vue porte les actions
 
 - Une lecture qui alimente un écran à boutons renvoie sa `*View` avec `actions`, calculées par l'agrégat. Pour cela, le use case charge l'agrégat une seule fois par son repository et construit la vue à partir de lui (`EventView.from(event)`).
 - C'est l'une des deux exceptions à « lectures via QueryService » : les listes et les vues sans action restent sur un QueryService.
-- L'autre : une vue sans action qui n'existe que dans un état de l'agrégat. Son use case charge l'agrégat par le port qui exige cet état, et la vue suit la même garde que l'écriture voisine : `ShowTheCashRegister` lit l'événement par `EventRepository.getOpen()`, comme `EnterTheCashRegister`, et refuse donc un événement en préparation (`EventNotOpen`) par le même chemin.
+- L'autre : une vue qui n'existe que dans un état de l'agrégat. Son use case charge l'agrégat par le port qui exige cet état, et la vue suit la même garde que l'écriture voisine : `ShowTheCashRegister` lit la buvette par `StandRepository.getOpen()`, comme `EnterTheCashRegister`, et refuse donc une buvette pas encore ouverte (`EventNotOpen`) par le même chemin ; sa vue porte en plus les actions de la buvette ouverte.
 - Condition : l'agrégat reste petit. Ce qui grossit sans fin (les ventes) vit dans son propre agrégat, rattaché par identifiant.
 
 ## Infrastructure web : le controller ajoute liens et URL

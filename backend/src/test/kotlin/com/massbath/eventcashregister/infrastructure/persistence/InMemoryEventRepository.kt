@@ -23,8 +23,6 @@ class InMemoryEventRepository : EventRepository {
         association: AssociationId,
     ): Event? = events[id]?.takeIf { it.association == association }
 
-    override fun findBy(id: EventId): Event? = events[id]
-
     /** Every saved event, whatever its association: what the tests check once the use case has run. */
     fun all(): List<Event> = events.values.toList()
 }

@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.application.checkout
 
-import com.massbath.eventcashregister.domain.event.Order
+import com.massbath.eventcashregister.domain.stand.Order
 import java.util.UUID
 
 data class OrderView(

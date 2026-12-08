@@ -233,7 +233,7 @@ Avec le jeton de session bénévole de cet événement dans `Authorization: Bear
 ```
 
 - `cupDepositCents` est la consigne gobelet de la buvette ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front n'affiche les gobelets que d'après `lendsCups`.
-- `_links` : `takeAnOrder` quand la buvette prend des commandes (`OpenEvent.cashRegisterActions`), aujourd'hui toujours. Pas de `self`.
+- `_links` : `takeAnOrder` quand la buvette prend des commandes (`OpenStand.availableActions`), aujourd'hui toujours. Pas de `self`.
 
 - 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un événement inconnu.
