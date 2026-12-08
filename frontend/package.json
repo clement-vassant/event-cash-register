@@ -9,7 +9,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc -b",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "api:types": "openapi-typescript ../docs/openapi.json --output src/api/schema.ts --root-types --root-types-no-schema-prefix",
+    "api:types:check": "openapi-typescript ../docs/openapi.json --output src/api/schema.ts --root-types --root-types-no-schema-prefix --check"
   },
   "dependencies": {
     "@emotion/react": "11.14.0",
@@ -36,6 +38,7 @@
     "globals": "^16.2.0",
     "jsdom": "26.1.0",
     "msw": "2.15.0",
+    "openapi-typescript": "7.13.0",
     "typescript": "5.8.3",
     "typescript-eslint": "^8.34.1",
     "vite": "6.3.5",

@@ -50,6 +50,28 @@ dir = "{{config_root}}/backend"
 # Valeurs locales factices, comme dans docker-compose.yml ; l'API refuse de démarrer sans elles.
 run = "ORGANIZER_PASSWORD=${ORGANIZER_PASSWORD:-organizer} ORGANIZER_TOKEN_SECRET=${ORGANIZER_TOKEN_SECRET:-local-only-fake-organizer-token-secret} ASSOCIATION_ID=${ASSOCIATION_ID:-7f3c9a52-4e1b-4d8a-9b6e-2c5f0a1d3e74} ./gradlew bootRun"
 
+# --- Contrat d'API (OpenAPI) ----------------------------------------------
+
+[tasks."api:generate"]
+description = "Écrit la description OpenAPI du back (docs/openapi.json, l'API démarrée sans base) puis les types du front qui en découlent"
+dir = "{{config_root}}/backend"
+depends_post = ["api:types"]
+run = "./gradlew generateOpenApiDocs"
+
+[tasks."api:types"]
+description = "Génère les types TypeScript du front (frontend/src/api/schema.ts) d'après docs/openapi.json"
+dir = "{{config_root}}/frontend"
+depends = ["front:install"]
+run = "npm run api:types"
+
+[tasks."api:check"]
+description = "Vérifie que docs/openapi.json suit le code du back (la régénère et la compare au fichier versionné)"
+dir = "{{config_root}}/backend"
+run = """
+./gradlew generateOpenApiDocs
+git diff --exit-code -- ../docs/openapi.json || { echo "docs/openapi.json ne suit plus le code : lance mise run api:generate et versionne le résultat" >&2; exit 1; }
+"""
+
 # --- Front (React, Vite) --------------------------------------------------
 
 [tasks."front:test"]
@@ -160,15 +182,16 @@ run = "npx playwright show-report"
 
 # Un seul appel Gradle et un seul enchaînement npm, appelés tels quels par la CI : back, front et doc tournent en parallèle.
 [tasks."back:check"]
-description = "Style et tests du back"
+description = "Style et tests du back, description OpenAPI à jour"
 dir = "{{config_root}}/backend"
+depends_post = ["api:check"]
 run = "./gradlew ktlintCheck test"
 
 [tasks."front:check"]
-description = "Style, types, tests et build du front"
+description = "Types générés à jour, style, types, tests et build du front"
 dir = "{{config_root}}/frontend"
 depends = ["front:install"]
-run = "npm run lint && npm run typecheck && npm test && npm run build"
+run = "npm run api:types:check && npm run lint && npm run typecheck && npm test && npm run build"
 
 [tasks.check]
 description = "Avant de pousser : back:check, front:check et docs:check"

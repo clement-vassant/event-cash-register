@@ -8,10 +8,11 @@ import kotlin.reflect.jvm.javaMethod
 
 data class Link(
     val href: String,
-    val method: String,
+    val method: LinkMethod,
 )
 
-typealias Links = Map<String, Link>
+// The methods a link may carry: an enum, so that the API description lists them and the front types them.
+enum class LinkMethod { GET, POST, PUT, PATCH, DELETE }
 
 /**
  * Links to the route of a controller method: its path and HTTP method are read from the controller's mappings,
@@ -33,24 +34,14 @@ fun linkTo(
             .encode()
             .toUriString()
     val httpMethod = requireNotNull(routeMapping.method.singleOrNull()) { "$route is not mapped to a single HTTP method" }
-    return Link(href, httpMethod.name)
+    return Link(href, LinkMethod.valueOf(httpMethod.name))
 }
 
-/** The `self` link, if any, then one link per available action, under the action's name in camelCase. */
-fun <A : Enum<A>> links(
-    self: Link?,
-    actions: Set<A>,
-    linkOf: (A) -> Link,
-): Links =
-    buildMap {
-        self?.let { put("self", it) }
-        actions.sortedBy { it.ordinal }.forEach { put(it.relation(), linkOf(it)) }
-    }
-
-// ADD_A_MENU_ITEM becomes addAMenuItem, the name of the use case it stands for.
-internal fun Enum<*>.relation(): String =
-    name
-        .lowercase()
-        .split('_')
-        .mapIndexed { index, word -> if (index == 0) word else word.replaceFirstChar(Char::uppercaseChar) }
-        .joinToString("")
+/**
+ * The link of [action] when the aggregate offers it, nothing otherwise: each response lists its relations in a class of
+ * its own, so that the API description, and the types of the front, name every relation it may carry.
+ */
+fun <A : Enum<A>> Set<A>.linkIf(
+    action: A,
+    linkOf: () -> Link,
+): Link? = if (action in this) linkOf() else null
