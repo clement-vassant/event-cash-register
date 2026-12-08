@@ -16,8 +16,7 @@ class PayAnOrderInCash(
         val sale =
             stand.payAnOrderInCash(
                 request.saleId,
-                request.quantities,
-                request.cups,
+                request.selection,
                 clock.instant(),
             )
         sales.save(sale)

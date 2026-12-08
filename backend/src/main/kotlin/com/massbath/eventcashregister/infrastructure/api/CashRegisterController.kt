@@ -17,6 +17,7 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.SaleId
+import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
@@ -68,8 +69,7 @@ data class TakeAnOrderBody(
     fun toRequest(eventId: UUID): TakeAnOrderRequest =
         TakeAnOrderRequest(
             EventId(eventId),
-            quantities.mapKeys { (id, _) -> MenuItemId(id) },
-            cups,
+            OrderSelection.create(quantities.mapKeys { (id, _) -> MenuItemId(id) }, cups),
         )
 }
 
@@ -91,8 +91,7 @@ data class PayAnOrderBody(
         PayAnOrderRequest(
             EventId(eventId),
             SaleId(saleId),
-            quantities.mapKeys { (id, _) -> MenuItemId(id) },
-            cups,
+            OrderSelection.create(quantities.mapKeys { (id, _) -> MenuItemId(id) }, cups),
         )
 }
 

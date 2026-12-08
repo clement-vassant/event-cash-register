@@ -29,6 +29,7 @@ Le langage ubiquitaire de la caisse buvette : on parle français avec les béné
 | Ligne de vente | `SaleLine` | Un article d'une vente, au nom et au prix qu'il avait sur la carte au paiement, avec sa quantité et son montant |
 | Moyen de paiement | `PaymentMethod` : `CASH` (« Espèces »), `CARD` (« Carte ») | Comment le client a payé la vente ; une information seulement, aucune règle n'en dépend |
 | Ligne de commande | `OrderLine` | Un article de la carte dans une commande, avec sa quantité et son montant (prix × quantité) ; les lignes suivent l'ordre de la carte |
+| Sélection de la commande | `OrderSelection` | Ce que le bénévole choisit pour un client au comptoir, avant tout prix : les articles choisis (`SelectedItems`, chacun avec sa quantité) et le nombre de gobelets. La caisse la chiffre en commande (`OpenStand.takeAnOrder`) |
 | Quantité | `Quantity` | Combien de fois un article est dans la commande : 1 ou plus (`InvalidQuantity` sinon) ; un article à 0 n'a pas de ligne |
 | Nombre de gobelets | `CupCount` | Combien de gobelets réutilisables le client prend avec la commande : 0 ou plus (`InvalidCupCount` sinon), 0 par défaut, jamais imposé par les articles ; une buvette qui ne prête pas de gobelets refuse tout gobelet (`StandLendsNoCups`) |
 | Consigne de la commande | `Order.cupDepositTotal` | Le nombre de gobelets multiplié par la consigne gobelet de la buvette |

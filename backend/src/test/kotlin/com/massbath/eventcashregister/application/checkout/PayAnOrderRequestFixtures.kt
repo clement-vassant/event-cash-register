@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.application.checkout
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.SaleId
+import com.massbath.eventcashregister.domain.stand.OrderSelection
 
 object PayAnOrderRequestFixtures {
     fun anOrderOf(
@@ -14,7 +15,6 @@ object PayAnOrderRequestFixtures {
         PayAnOrderRequest(
             eventId,
             saleId,
-            quantities.toMap(),
-            cups,
+            OrderSelection.create(quantities.toMap(), cups),
         )
 }

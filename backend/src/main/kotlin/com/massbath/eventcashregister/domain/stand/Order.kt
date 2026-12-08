@@ -44,19 +44,11 @@ data class Order private constructor(
     private fun OrderLine.toSaleLine(): SaleLine = SaleLine(item.name, item.price, quantity)
 
     companion object {
-        // The lines follow the menu, whatever the order the items were added in.
         internal fun of(
             menu: Menu,
-            quantities: Map<MenuItemId, Int>,
-            cups: CupCount,
+            selection: OrderSelection,
             cupDeposit: CupDeposit,
-        ): Order {
-            val ordered =
-                quantities
-                    .map { (id, quantity) -> OrderLine(id, menu.itemFor(id), Quantity.create(quantity)) }
-                    .associateBy { it.menuItemId }
-            return Order(menu.items.keys.mapNotNull(ordered::get), cups, cupDeposit)
-        }
+        ): Order = Order(selection.linesAt(menu), selection.cups, cupDeposit)
     }
 }
 
