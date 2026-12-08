@@ -1,6 +1,6 @@
 # Caisse buvette : consignes pour Claude
 
-App web responsive pour les bénévoles d'une buvette d'événement : encaissement en espèces ou par CB (SumUp, montant saisi à la main), consigne gobelets, puis total de caisse et détail des ventes en fin d'événement.
+App web responsive pour les bénévoles d'une buvette d'événement : encaissement en espèces ou par CB (terminal de paiement, montant saisi à la main), consigne gobelets, puis total de caisse et détail des ventes en fin d'événement.
 Monorepo : `backend/` (Kotlin, Spring Boot, jOOQ, Flyway, PostgreSQL, jMolecules, ArchUnit) et `frontend/` (React, TypeScript, Vite, Vitest). Outils et tâches dans `mise.toml`.
 
 Ce que couvre la version en cours et les règles métier transverses : [docs/product-scope.md](docs/product-scope.md). Ce fichier et les agents ne parlent que de la façon de travailler ; les décisions produit vivent dans `docs/`.

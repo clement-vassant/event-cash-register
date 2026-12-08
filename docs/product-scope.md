@@ -7,7 +7,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Une seule caisse par événement.
 - Pas de mode hors ligne.
 - L'organisateur se connecte avec un mot de passe unique, fixé à l'installation.
-- Paiement en espèces, ou par carte bancaire via un terminal SumUp sur lequel le bénévole saisit le montant à la main : l'app ne pilote pas le terminal.
+- Paiement en espèces, ou par carte bancaire sur un terminal de paiement où le bénévole saisit le montant à la main : l'app ne pilote pas le terminal et ne nomme pas sa marque (SumUp ou une autre).
 - Catégories d'articles fermées : Boissons et Nourriture.
 
 ## Consigne gobelets

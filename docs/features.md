@@ -260,7 +260,7 @@ Ce que l'app signale :
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
-- Encaisser une commande, pour les bénévoles : vente en espèces avec le rendu de monnaie, ou par carte bancaire (le montant est saisi à la main sur le terminal SumUp, l'app ne le pilote pas). Une commande saisie n'est pas encore enregistrée.
+- Encaisser une commande, pour les bénévoles : vente en espèces, ou par carte bancaire (le montant est saisi à la main sur le terminal de paiement, l'app ne le pilote pas). Une commande saisie n'est pas encore enregistrée.
 - Corriger ou annuler une vente une fois encaissée.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
