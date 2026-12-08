@@ -1,15 +1,15 @@
-# UC7. Charge an order (`ChargeAnOrderInCash`, `ChargeAnOrderByCard`)
+# UC7. Pay an order (`PayAnOrder`)
 
-> Draft: this spec is proposed and not validated yet; nothing of it is implemented.
+> Draft: this spec is validated, but nothing of it is implemented yet.
 
-**What it does.** At the counter, once the customer's order is composed, a volunteer charges it in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was charged at, which no screen shows yet. The sale only tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
+**What it does.** At the counter, once the customer's order is composed, a volunteer has it paid in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was paid at, which no screen shows yet. The payment method is only a piece of information of the sale, no rule depends on it: it tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
 ```gherkin
-Feature: Charge an order
-  At the counter, once the customer's order is composed, the volunteer charges it
-  in cash or by card on the payment terminal. Charging records the order as a sale
+Feature: Pay an order
+  At the counter, once the customer's order is composed, the volunteer has it paid
+  in cash or by card on the payment terminal. Paying records the order as a sale
   of the event, at the frozen menu and cup deposit, and the cash register starts
   a new order for the next customer.
 
@@ -18,25 +18,25 @@ Feature: Charge an order
     And the cup deposit of « Fête du village » is 1,00 €
     And a volunteer is in its cash register
 
-  Rule: Charging records the order as a sale, at the prices paid
+  Rule: Paying records the order as a sale, at the prices paid
 
-    Example: An order charged in cash becomes a sale
+    Example: An order paid in cash becomes a sale
       Given the order holds 2 « Limonade 25 cl », 1 « Crêpe » and 2 cups
-      When the volunteer charges the order in cash
+      When the volunteer has the order paid in cash
       Then a sale of « Fête du village » paid in cash is recorded
       And it holds 2 « Limonade 25 cl » at 2,00 €, 1 « Crêpe » at 2,50 € and 2 cups at 1,00 €, for 8,50 €
 
-    Example: An order charged by card becomes a sale
+    Example: An order paid by card becomes a sale
       Given the order holds 1 « Crêpe »
-      When the volunteer charges the order by card
+      When the volunteer has the order paid by card
       Then a sale of 2,50 € paid by card is recorded for « Fête du village »
 
-    Example: The sale keeps the time it was charged at
+    Example: The sale keeps the time it was paid at
       Given the order holds 1 « Crêpe »
-      When the volunteer charges the order in cash on 13/06/2027 at 15:42
-      Then the sale is recorded as charged on 13/06/2027 at 15:42
+      When the volunteer has the order paid in cash on 13/06/2027 at 15:42
+      Then the sale is recorded as paid on 13/06/2027 at 15:42
 
-  Rule: An empty order cannot be charged
+  Rule: An empty order cannot be paid
 
     Example: An empty order offers no payment
       Given the order holds 1 « Crêpe »
@@ -44,38 +44,38 @@ Feature: Charge an order
       Then they read neither « Espèces » nor « Carte »
 
     Example: An empty order is refused
-      When an empty order is charged in cash for « Fête du village »
-      Then the charge is refused as there is nothing to charge (`NothingToCharge`)
+      When an empty order is paid in cash for « Fête du village »
+      Then the payment is refused as there is nothing to pay (`NothingToPay`)
       And no sale is recorded
 
-    Example: Cups without any item are charged
+    Example: Cups without any item are paid
       Given the order holds 1 cup and no item
-      When the volunteer charges the order in cash
+      When the volunteer has the order paid in cash
       Then a sale of 1,00 € paid in cash is recorded for « Fête du village »
 
   Rule: A card payment is recorded only once the volunteer confirms the terminal accepted it
 
     Example: The volunteer reads the amount to type on the terminal
       Given the order holds 2 « Limonade 25 cl », 1 « Crêpe » and 2 cups
-      When the volunteer chooses to charge the order by card
+      When the volunteer chooses the card for the order
       Then they read « Saisissez 8,50 € sur le terminal de paiement »
 
     Example: The terminal accepted the payment
-      Given the volunteer chose to charge an order of 8,50 € by card
+      Given the volunteer chose the card for an order of 8,50 €
       When they confirm the payment was accepted
       Then a sale of 8,50 € paid by card is recorded for « Fête du village »
 
     Example: The terminal refused the payment
       Given the order holds 1 « Crêpe »
-      When the volunteer chooses to charge the order by card but cancels
+      When the volunteer chooses the card for the order but cancels
       Then no sale is recorded
       And the order still holds 1 « Crêpe »
 
-  Rule: Once charged, the cash register starts a new order
+  Rule: Once paid, the cash register starts a new order
 
     Example: Right after a sale
       Given the order holds 2 « Limonade 25 cl » and 2 cups
-      When the volunteer charges the order in cash
+      When the volunteer has the order paid in cash
       Then they read « Vente enregistrée »
       And they read « Commande vide »
 
@@ -84,36 +84,36 @@ Feature: Charge an order
       When they add « Crêpe » to a new order
       Then they no longer read « Vente enregistrée »
 
-  Rule: Charging the same order twice records one sale
+  Rule: Paying the same order twice records one sale
 
     Example: The answer was lost after the sale was recorded
-      Given the order of 2 « Limonade 25 cl » was charged in cash
+      Given the order of 2 « Limonade 25 cl » was paid in cash
       And its sale was recorded but the answer never reached the phone
-      When the volunteer charges the order again
+      When the volunteer has the order paid again
       Then only one sale of 4,00 € is recorded for « Fête du village »
-      And it keeps the time it was first charged at
+      And it keeps the time it was first paid at
 
-    Example: The server cannot be reached while charging
+    Example: The server cannot be reached while paying
       Given the order holds 2 « Limonade 25 cl »
       And the server cannot be reached
-      When the volunteer charges the order in cash
+      When the volunteer has the order paid in cash
       Then they read « Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez. »
       And the order still holds 2 « Limonade 25 cl »
 
-  Rule: An order the cash register does not take is not charged
+  Rule: An order the cash register does not take is not paid
 
     Example: An item that is not on this menu is refused
       Given « Kermesse » has « Barbe à papa » on its menu
-      When an order of 1 « Barbe à papa » is charged in cash for « Fête du village »
-      Then the charge is refused as the item is not on the menu (`MenuItemNotFound`)
+      When an order of 1 « Barbe à papa » is paid in cash for « Fête du village »
+      Then the payment is refused as the item is not on the menu (`MenuItemNotFound`)
       And no sale is recorded
 
-  Rule: Several phones charge at once
+  Rule: Several phones take payments at once
 
-    Example: Léa and Tom charge at the same time
+    Example: Léa and Tom take a payment at the same time
       Given Léa's order holds 2 « Limonade 25 cl »
       And Tom's order holds 1 « Crêpe »
-      When both charge their order in cash at the same time
+      When both have their order paid in cash at the same time
       Then « Fête du village » has a sale of 4,00 € and a sale of 2,50 €
 ```
 
