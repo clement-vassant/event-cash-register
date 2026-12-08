@@ -14,7 +14,7 @@ data class ReviseAMenuItemRequest(
     val itemId: MenuItemId,
     val name: String,
     val category: Category,
-    val priceCents: Long,
+    val price: Money,
 )
 
 @PrimaryPort
@@ -26,7 +26,7 @@ class ReviseAMenuItem(
         request: ReviseAMenuItemRequest,
     ) {
         val event = events.getInPreparation(request.eventId, association)
-        val changed = event.reviseAMenuItem(request.itemId, request.name, request.category, Money.ofCents(request.priceCents))
+        val changed = event.reviseAMenuItem(request.itemId, request.name, request.category, request.price)
         events.save(changed)
     }
 }

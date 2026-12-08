@@ -12,7 +12,7 @@ data class AddAMenuItemRequest(
     val eventId: EventId,
     val name: String,
     val category: Category,
-    val priceCents: Long,
+    val price: Money,
 )
 
 @PrimaryPort
@@ -25,7 +25,7 @@ class AddAMenuItem(
     ): MenuItemId {
         val event = events.getInPreparation(request.eventId, association)
         val id = MenuItemId.generate()
-        val changed = event.addAMenuItem(id, request.name, request.category, Money.ofCents(request.priceCents))
+        val changed = event.addAMenuItem(id, request.name, request.category, request.price)
         events.save(changed)
         return id
     }

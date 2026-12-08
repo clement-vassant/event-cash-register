@@ -8,7 +8,7 @@ import org.jmolecules.architecture.hexagonal.PrimaryPort
 
 data class SetTheCupDepositRequest(
     val eventId: EventId,
-    val cupDepositCents: Long,
+    val cupDeposit: Money,
 )
 
 @PrimaryPort
@@ -20,7 +20,7 @@ class SetTheCupDeposit(
         request: SetTheCupDepositRequest,
     ) {
         val event = events.getInPreparation(request.eventId, association)
-        val changed = event.setTheCupDeposit(Money.ofCents(request.cupDepositCents))
+        val changed = event.setTheCupDeposit(request.cupDeposit)
         events.save(changed)
     }
 }
