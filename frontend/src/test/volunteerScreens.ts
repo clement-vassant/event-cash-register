@@ -86,3 +86,88 @@ export async function waitForTotal(text: string) {
     expect(total()).toHaveTextContent(text);
   });
 }
+
+export function cashButton() {
+  return within(orderBar()).getByRole("button", { name: "Espèces" });
+}
+
+export function queryCashButton() {
+  return within(orderBar()).queryByRole("button", { name: "Espèces" });
+}
+
+// By its role only: « Carte » also names the heading and the list of the menu.
+export function cardButton() {
+  return within(orderBar()).getByRole("button", { name: "Carte" });
+}
+
+export function queryCardButton() {
+  return within(orderBar()).queryByRole("button", { name: "Carte" });
+}
+
+// Euros put a non-breaking space before « € »: names are compared with plain spaces, as typed in the tests.
+const named = (expected: string) => (name: string) =>
+  name.replace(/\s+/g, " ").trim() === expected;
+
+// The step of a card payment: a group named by the amount to type on the payment terminal.
+export function cardStep(amount: string) {
+  return within(orderBar()).getByRole("group", {
+    name: named(`Saisissez ${amount} sur le terminal de paiement`),
+  });
+}
+
+export function queryCardStep() {
+  return within(orderBar()).queryByRole("group", {
+    name: /^Saisissez .* sur le terminal de paiement$/,
+  });
+}
+
+export function paymentAcceptedButton() {
+  return within(orderBar()).getByRole("button", { name: "Paiement accepté" });
+}
+
+// « Réessayer » of the order bar: of the sale or of the total, which never show together.
+export function retryButton() {
+  return within(orderBar()).getByRole("button", { name: "Réessayer" });
+}
+
+export function findRetryButton() {
+  return within(orderBar()).findByRole("button", { name: "Réessayer" });
+}
+
+export function recordingButton() {
+  return within(orderBar()).findByRole("button", { name: "Enregistrement…" });
+}
+
+export function clearOrderButton() {
+  return within(orderBar()).getByRole("button", { name: "Vider la commande" });
+}
+
+// The status of the order bar that reads « Vente enregistrée », if any.
+export function querySaleRecorded() {
+  return (
+    within(orderBar())
+      .queryAllByRole("status")
+      .find((status) => named("Vente enregistrée")(status.textContent ?? "")) ??
+    null
+  );
+}
+
+export async function findSaleRecorded() {
+  return waitFor(() => {
+    const status = querySaleRecorded();
+    if (status === null)
+      throw new Error("The order bar does not read « Vente enregistrée »");
+    return status;
+  });
+}
+
+export function findOrderAlert() {
+  return within(orderBar()).findByRole("alert");
+}
+
+// The names of the buttons of the order bar, in the order shown.
+export function orderBarButtons() {
+  return within(orderBar())
+    .getAllByRole("button")
+    .map((button) => (button.textContent ?? "").trim());
+}

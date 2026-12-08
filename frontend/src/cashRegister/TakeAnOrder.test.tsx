@@ -1,9 +1,8 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import type { RequestHandler } from "msw";
+import { openTheCashRegister } from "../test/openTheCashRegister";
 import { renderAppAt } from "../test/renderApp";
 import { lastRequestTo, requestsTo, server } from "../test/server";
 import {
-  cashRegisterShown,
   CANDY_FLOSS_ID,
   CREPE_ID,
   keepOrderOnThePhone,
@@ -14,7 +13,6 @@ import {
   orderPending,
   orderRefusedOnce,
   orderSessionRefusedOnce,
-  orderTaken,
   standOpen,
   storedVolunteerToken,
   storeVolunteerToken,
@@ -47,29 +45,6 @@ import {
 
 const villageFairPage = volunteerCashRegisterPage(VILLAGE_FAIR_ID);
 const orderPath = takeAnOrderPath(VILLAGE_FAIR_ID);
-
-// A volunteer already in the cash register of the village fair, on a phone that may keep an order in progress.
-async function openTheCashRegister({
-  view = villageFairCashRegister,
-  kept,
-  answeringFirst = [],
-}: {
-  view?: CashRegisterView;
-  kept?: KeptOrder;
-  answeringFirst?: RequestHandler[];
-} = {}) {
-  storeVolunteerToken(VILLAGE_FAIR_ID);
-  if (kept !== undefined) keepOrderOnThePhone(VILLAGE_FAIR_ID, kept);
-  // Handlers given to one server.use call answer in their order, so the ones that must answer first come first.
-  server.use(
-    ...answeringFirst,
-    cashRegisterShown(VILLAGE_FAIR_ID, view),
-    orderTaken(view),
-  );
-  const rendered = renderAppAt(villageFairPage);
-  await findCashRegisterTitle("Village fair");
-  return rendered;
-}
 
 async function lastOrderSent(path: string = orderPath): Promise<unknown> {
   return lastRequestTo("POST", path).json();
