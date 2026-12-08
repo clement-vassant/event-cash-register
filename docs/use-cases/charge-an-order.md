@@ -2,7 +2,7 @@
 
 > Draft: this spec is proposed and not validated yet; nothing of it is implemented.
 
-**What it does.** At the counter, once the customer's order is composed, a volunteer charges it in cash (« Espèces ») or by card on the SumUp terminal (« Carte »). The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid and its payment method. In cash, the volunteer may tell the cash tendered and reads the change due (« À rendre : 1,50 € »). The cash register then starts a new order for the next customer.
+**What it does.** At the counter, once the customer's order is composed, a volunteer charges it in cash (« Espèces ») or by card on the SumUp terminal (« Carte »). The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid and its payment method. The sale only tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
@@ -48,25 +48,6 @@ Feature: Charge an order
       When the volunteer charges the order in cash
       Then a sale of 1,00 € paid in cash is recorded for « Fête du village »
 
-  Rule: The change due is the cash tendered minus the total
-
-    Background:
-      Given the order holds 2 « Limonade 25 cl », 1 « Crêpe » and 2 cups
-
-    Example: The customer pays with a 10 € bill
-      When the volunteer charges the order in cash with 10,00 € tendered
-      Then they read « À rendre : 1,50 € »
-
-    Example: The customer gives the exact amount
-      When the volunteer charges the order in cash at the exact amount
-      Then they read « Vente enregistrée »
-      And they read no « À rendre »
-
-    Example: The customer gives too little
-      When the volunteer charges the order in cash with 5,00 € tendered
-      Then the charge is refused as the cash tendered is below the total (`CashTenderedBelowTotal`)
-      And no sale is recorded
-
   Rule: A card payment is recorded only once the volunteer confirms the terminal accepted it
 
     Example: The volunteer reads the amount to type on the terminal
@@ -93,10 +74,10 @@ Feature: Charge an order
       Then they read « Vente enregistrée »
       And they read « Commande vide »
 
-    Example: The change due goes away with the next order
-      Given the volunteer just read « À rendre : 1,50 € »
+    Example: The confirmation goes away with the next order
+      Given the volunteer just read « Vente enregistrée »
       When they add « Crêpe » to a new order
-      Then they no longer read « À rendre : 1,50 € »
+      Then they no longer read « Vente enregistrée »
 
   Rule: Charging the same order twice records one sale
 
