@@ -18,7 +18,6 @@ import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
-import com.massbath.eventcashregister.domain.stand.WrongAccessCodes
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import java.time.Clock
@@ -55,10 +54,8 @@ class UseCaseConfiguration {
     @Bean
     fun enterTheCashRegister(
         stands: StandRepository,
-        wrongCodes: WrongAccessCodes,
         sessions: VolunteerSessions,
-        clock: Clock,
-    ) = EnterTheCashRegister(stands, wrongCodes, sessions, clock)
+    ) = EnterTheCashRegister(stands, sessions)
 
     @Bean
     fun showTheCashRegister(stands: StandRepository) = ShowTheCashRegister(stands)

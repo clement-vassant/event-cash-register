@@ -2,7 +2,6 @@ package com.massbath.eventcashregister.domain.stand
 
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
-import com.massbath.eventcashregister.domain.error.TooManyWrongAccessCodes
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
@@ -19,7 +18,6 @@ import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
-import java.time.Duration
 import java.time.Instant
 
 /**
@@ -64,24 +62,9 @@ data class OpenStand internal constructor(
 ) : Stand {
     override val availableActions: Set<StandAction> get() = setOf(StandAction.TAKE_AN_ORDER)
 
-    /**
-     * Lets a volunteer into the cash register if [typedCode] is the volunteer access code, and records it as wrong otherwise.
-     * Once too many wrong codes were typed within a minute, on [device] or for the whole event, even the right one is refused
-     * and not recorded, so that only the wrong codes themselves keep the cash register closed.
-     */
-    fun letInAVolunteer(
-        typedCode: String,
-        device: VolunteerDevice,
-        wrongCodes: WrongAccessCodes,
-        now: Instant,
-    ) {
-        val aMinuteAgo = now.minus(WRONG_CODES_WINDOW)
-        if (wrongCodes.countSince(id, device, aMinuteAgo) >= MAX_WRONG_CODES_PER_DEVICE) throw TooManyWrongAccessCodes()
-        if (wrongCodes.countSince(id, aMinuteAgo) >= MAX_WRONG_CODES_PER_EVENT) throw TooManyWrongAccessCodes()
-        if (!accessCode.isTypedAs(typedCode)) {
-            wrongCodes.record(id, device, now)
-            throw WrongVolunteerAccessCode()
-        }
+    /** Lets a volunteer into the cash register if [typedCode] is the volunteer access code. */
+    fun letInAVolunteer(typedCode: String) {
+        if (!accessCode.isTypedAs(typedCode)) throw WrongVolunteerAccessCode()
     }
 
     /** Prices an order at the frozen menu and cup deposit of the stand: nothing is recorded, the order stays on the phone. */
@@ -120,13 +103,5 @@ data class OpenStand internal constructor(
         val order = takeAnOrder(quantities, cups)
         if (order.isEmpty()) throw NothingToPay()
         return order.paidAs(saleId, id, paymentMethod, now)
-    }
-
-    private companion object {
-        val WRONG_CODES_WINDOW: Duration = Duration.ofMinutes(1)
-        const val MAX_WRONG_CODES_PER_DEVICE = 5
-
-        // The front draws the id of a phone: a new id at each try would get round the limit of a phone, not this one.
-        const val MAX_WRONG_CODES_PER_EVENT = 30
     }
 }

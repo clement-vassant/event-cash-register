@@ -35,7 +35,6 @@ import java.util.UUID
 
 data class EnterTheCashRegisterBody(
     val accessCode: String,
-    val deviceId: UUID,
 )
 
 data class VolunteerSessionResponse(
@@ -113,7 +112,7 @@ class CashRegisterController(
         @PathVariable eventId: UUID,
         @RequestBody body: EnterTheCashRegisterBody,
     ): VolunteerSessionResponse {
-        val session = enterTheCashRegister(eventId, body.accessCode, body.deviceId)
+        val session = enterTheCashRegister(eventId, body.accessCode)
         log.info("Volunteer entered the cash register of event {}, session until {}", eventId, session.expiresAt)
         return VolunteerSessionResponse(session.token, session.expiresAt)
     }

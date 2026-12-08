@@ -2,7 +2,7 @@
 
 **What it does.** A volunteer who scanned the QR code of an open stand lands on « Caisse bénévoles », which shows nothing of the event, only the « Code d'accès » field and « Entrer ». They type the volunteer access code of the event, and enter its cash register on their phone: the page shows the name of the event and, under « Carte », its menu in its order, each item with its name and price. The cash register shows neither the volunteer access code nor the cash float. Taking an order there, with the cup deposit of the stand, is [UC6. Take an order](take-an-order.md).
 
-`EnterTheCashRegister` reads the stand of the event (`Stand`) through `StandRepository.getOpen`, which refuses an unknown event (`EventNotFound`) and a `StandNotYetOpen`, the stand of an `EventInPreparation` (`EventNotOpen`), before looking at the code. It then asks the `OpenStand` to let the volunteer in (`letInAVolunteer`): the typed code stays a string, compared to the `VolunteerAccessCode` as typed (`isTypedAs`, in constant time), so a malformed code is a wrong code (`WrongVolunteerAccessCode`), never `InvalidVolunteerAccessCode`. Each wrong code is recorded through the port `WrongAccessCodes`, against the event and the phone it was typed on (`VolunteerDevice`, an id the phone draws once and keeps); once too many wrong codes were typed within a minute, even the right code is refused (`TooManyWrongAccessCodes`), and the codes typed while refused are not recorded, so only the wrong codes themselves keep the cash register closed. The right code opens a volunteer session (`VolunteerSessions`) for that event only, for 12 hours: the volunteer comes back to the cash register on that phone without typing the code again, even after closing the tab. Entering changes neither the stand nor the event: nothing is saved, so it never clashes with the organizer working at the same time.
+`EnterTheCashRegister` reads the stand of the event (`Stand`) through `StandRepository.getOpen`, which refuses an unknown event (`EventNotFound`) and a `StandNotYetOpen`, the stand of an `EventInPreparation` (`EventNotOpen`), before looking at the code. It then asks the `OpenStand` to let the volunteer in (`letInAVolunteer`): the typed code stays a string, compared to the `VolunteerAccessCode` as typed (`isTypedAs`, in constant time), so a malformed code is a wrong code (`WrongVolunteerAccessCode`), never `InvalidVolunteerAccessCode`. The stand only tells a right code from a wrong one: the limit on wrong codes is not a rule of the stand but a guard in front of the entry, in the infrastructure. That guard counts the wrong codes typed for the event within a minute, on each phone (an id the phone draws once, keeps, and sends with each code) and from all phones together; once too many were typed, it refuses the entry before the stand is asked, even with the right code (`TOO_MANY_WRONG_ACCESS_CODES`), and the tries all come back at once, a minute at most after the refusal. The right code opens a volunteer session (`VolunteerSessions`) for that event only, for 12 hours: the volunteer comes back to the cash register on that phone without typing the code again, even after closing the tab. Entering changes neither the stand nor the event: nothing is saved, so it never clashes with the organizer working at the same time.
 
 `ShowTheCashRegister` reads the cash register (`CashRegisterView`: the name of the event and its menu, plus its cup deposit, used by [Take an order](take-an-order.md)) for a volunteer session of that event. It loads the stand through the same `StandRepository.getOpen`, as the cash register exists only while the stand is open; the cash register is what the volunteer sees of the `OpenStand`, not an aggregate of its own, and carries its `availableActions` (`TAKE_AN_ORDER`).
 
@@ -71,13 +71,13 @@ Feature: Enter the cash register
       Then the entry is refused as not found (`EventNotFound`)
       And they read « Cette caisse n'existe pas. »
 
-  Rule: After 5 wrong codes within a minute, a phone is refused until the oldest one is a minute old
+  Rule: A phone gets 5 wrong codes a minute, counted from its first wrong code: after them it is refused until that minute ends
 
     Example: The right code is refused on a phone after 5 wrong ones
       Given the stand of « Fête du village » is open, with the volunteer access code 4821
       And 5 wrong codes were typed for it on Léa's phone within the last minute
       When Léa enters its cash register with 4821 on their phone
-      Then the entry is refused as too many wrong codes (`TooManyWrongAccessCodes`)
+      Then the entry is refused as too many wrong codes (`TOO_MANY_WRONG_ACCESS_CODES`)
       And they read « Trop d'essais. Réessayez dans une minute. »
 
     Example: Another phone still enters
@@ -86,19 +86,19 @@ Feature: Enter the cash register
       When Tom enters its cash register with 4821 on their phone
       Then they are in the cash register of « Fête du village »
 
-    Example: A minute later, the right code opens the cash register again
+    Example: A minute after the first wrong code, the right code opens the cash register again
       Given the stand of « Fête du village » is open, with the volunteer access code 4821
-      And 5 wrong codes were typed for it on Léa's phone, the oldest more than a minute ago
+      And 5 wrong codes were typed for it on Léa's phone, the first one a minute ago
       When Léa enters its cash register with 4821 on their phone
       Then they are in the cash register of « Fête du village »
 
-  Rule: After 30 wrong codes within a minute, from any phones, the cash register lets no new volunteer in until the oldest one is a minute old
+  Rule: A stand gets 30 wrong codes a minute from all phones together: after them it lets no new volunteer in until that minute ends
 
     Example: The right code is refused on every phone after 30 wrong ones
       Given the stand of « Fête du village » is open, with the volunteer access code 4821
       And 30 wrong codes were typed for it from several phones within the last minute
       When Tom enters its cash register with 4821 on their phone
-      Then the entry is refused as too many wrong codes (`TooManyWrongAccessCodes`)
+      Then the entry is refused as too many wrong codes (`TOO_MANY_WRONG_ACCESS_CODES`)
 
     Example: A volunteer already in keeps working
       Given a volunteer is in the cash register of « Fête du village »

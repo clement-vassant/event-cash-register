@@ -73,8 +73,9 @@ class LoggingIntegrationTest : IntegrationTest() {
         eventId: String,
         accessCode: String,
     ) = mockMvc.post("/api/cash-registers/$eventId/session") {
+        header("X-Device-Id", "3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13")
         contentType = MediaType.APPLICATION_JSON
-        content = """{"accessCode": "$accessCode", "deviceId": "3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13"}"""
+        content = """{"accessCode": "$accessCode"}"""
     }
 
     @Test
@@ -212,6 +213,22 @@ class LoggingIntegrationTest : IntegrationTest() {
         enterTheCashRegister(eventId, "915742").andExpect { status { isBadRequest() } }
 
         assertThat(output).contains("Refused with 400 [WRONG_VOLUNTEER_ACCESS_CODE]")
+        assertThat(output).doesNotContain("915742").doesNotContain("730629")
+    }
+
+    @Test
+    fun `should log an entry refused for too many wrong codes as a warning, without the code typed`(output: CapturedOutput) {
+        // Given
+        val eventId = givenAnOpenStand(logInAsOrganizer(), volunteerAccessCode = "730629")
+        repeat(5) { enterTheCashRegister(eventId, "915742").andExpect { status { isBadRequest() } } }
+
+        // When
+        enterTheCashRegister(eventId, "730629").andExpect { status { isTooManyRequests() } }
+
+        // Then
+        val refusalLines = output.lines().filter { it.contains("Refused with 429 [TOO_MANY_WRONG_ACCESS_CODES]") }
+        assertThat(refusalLines).hasSize(1)
+        assertThat(refusalLines.single()).contains("WARN")
         assertThat(output).doesNotContain("915742").doesNotContain("730629")
     }
 
