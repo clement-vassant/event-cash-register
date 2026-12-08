@@ -41,7 +41,7 @@ fun linkTo(
  * The link of [action] when the aggregate offers it, nothing otherwise: each response lists its relations in a class of
  * its own, so that the API description, and the types of the front, name every relation it may carry.
  */
-fun <A : Enum<A>> Set<A>.linkIf(
+fun <A : Enum<A>> Set<A>.ifPresent(
     action: A,
     linkOf: () -> Link,
 ): Link? = if (action in this) linkOf() else null

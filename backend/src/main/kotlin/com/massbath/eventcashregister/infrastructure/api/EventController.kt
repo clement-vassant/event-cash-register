@@ -15,7 +15,7 @@ import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
-import com.massbath.eventcashregister.infrastructure.api.hateoas.linkIf
+import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
@@ -157,9 +157,9 @@ class EventController(
             links =
                 EventLinks(
                     self = linkTo(EventController::show, id),
-                    addAMenuItem = actions.linkIf(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) },
-                    setTheCupDeposit = actions.linkIf(EventAction.SET_THE_CUP_DEPOSIT) { linkTo(CupDepositController::set, id) },
-                    openTheStand = actions.linkIf(EventAction.OPEN_THE_STAND) { linkTo(StandOpeningController::open, id) },
+                    addAMenuItem = actions.ifPresent(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) },
+                    setTheCupDeposit = actions.ifPresent(EventAction.SET_THE_CUP_DEPOSIT) { linkTo(CupDepositController::set, id) },
+                    openTheStand = actions.ifPresent(EventAction.OPEN_THE_STAND) { linkTo(StandOpeningController::open, id) },
                 ),
         )
 
@@ -171,8 +171,8 @@ class EventController(
             priceCents = priceCents,
             links =
                 MenuItemLinks(
-                    reviseAMenuItem = actions.linkIf(EventAction.REVISE_A_MENU_ITEM) { linkTo(MenuController::revise, eventId, id) },
-                    removeAMenuItem = actions.linkIf(EventAction.REMOVE_A_MENU_ITEM) { linkTo(MenuController::remove, eventId, id) },
+                    reviseAMenuItem = actions.ifPresent(EventAction.REVISE_A_MENU_ITEM) { linkTo(MenuController::revise, eventId, id) },
+                    removeAMenuItem = actions.ifPresent(EventAction.REMOVE_A_MENU_ITEM) { linkTo(MenuController::remove, eventId, id) },
                 ),
         )
 }

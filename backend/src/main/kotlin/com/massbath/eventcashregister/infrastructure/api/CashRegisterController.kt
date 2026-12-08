@@ -24,7 +24,7 @@ import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_IN_C
 import com.massbath.eventcashregister.domain.stand.StandAction.TAKE_AN_ORDER
 import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
-import com.massbath.eventcashregister.infrastructure.api.hateoas.linkIf
+import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.security.SecurityConfiguration
 import org.slf4j.LoggerFactory
@@ -187,8 +187,8 @@ class CashRegisterController(
             cupDepositTotalCents,
             totalCents,
             OrderLinks(
-                payAnOrderInCash = actions.linkIf(PAY_AN_ORDER_IN_CASH) { linkTo(CashRegisterController::payAnOrderInCash, eventId) },
-                payAnOrderByCard = actions.linkIf(PAY_AN_ORDER_BY_CARD) { linkTo(CashRegisterController::payAnOrderByCard, eventId) },
+                payAnOrderInCash = actions.ifPresent(PAY_AN_ORDER_IN_CASH) { linkTo(CashRegisterController::payAnOrderInCash, eventId) },
+                payAnOrderByCard = actions.ifPresent(PAY_AN_ORDER_BY_CARD) { linkTo(CashRegisterController::payAnOrderByCard, eventId) },
             ),
         )
 
@@ -199,7 +199,7 @@ class CashRegisterController(
             lendsCups,
             cupDepositCents,
             CashRegisterLinks(
-                takeAnOrder = actions.linkIf(TAKE_AN_ORDER) { linkTo(CashRegisterController::takeAnOrder, eventId) },
+                takeAnOrder = actions.ifPresent(TAKE_AN_ORDER) { linkTo(CashRegisterController::takeAnOrder, eventId) },
             ),
         )
 
