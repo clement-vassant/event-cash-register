@@ -1,8 +1,8 @@
-# UC7. Pay an order (`PayAnOrder`)
+# UC7. Pay an order (`PayAnOrderInCash`, `PayAnOrderByCard`)
 
-> Draft: the back end is implemented, the screen is not yet.
+> Draft: being implemented.
 
-**What it does.** At the counter, once the customer's order is composed, a volunteer has it paid in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was paid at, which no screen shows yet. The payment method is only a piece of information of the sale, no rule depends on it: it tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
+**What it does.** At the counter, once the customer's order is composed, a volunteer has it paid in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was paid at, which no screen shows yet. Each payment method is its own action of the priced order (`PAY_AN_ORDER_IN_CASH`, `PAY_AN_ORDER_BY_CARD`), with its own link: the screen shows « Espèces » or « Carte » only when its link is there, so that a stand without a payment terminal will offer cash only (the setting itself comes with its own use case; until then both are offered). The sale tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
@@ -42,6 +42,11 @@ Feature: Pay an order
       Given the order holds 1 « Crêpe »
       When the volunteer takes one « Crêpe » off the order
       Then they read neither « Espèces » nor « Carte »
+
+    Example: An order that holds something offers cash and card
+      Given the order is empty
+      When the volunteer adds « Crêpe » to the order
+      Then they read « Espèces » and « Carte »
 
     Example: An empty order is refused
       When an empty order is paid in cash for « Fête du village »
