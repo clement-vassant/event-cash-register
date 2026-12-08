@@ -1,15 +1,18 @@
 import type { Page } from '@playwright/test';
 import { CashRegisterOrder, type OrderLine } from '../screens/CashRegisterOrder';
+import { CashRegisterPayment, type SaleAnswer } from '../screens/CashRegisterPayment';
 import { VolunteerCashRegisterScreen, type CashRegisterMenuItem } from '../screens/VolunteerCashRegisterScreen';
 
 /** A volunteer at the stand, on their phone. Never logged in as the organizer. */
 export class Volunteer {
   private readonly cashRegisterScreen: VolunteerCashRegisterScreen;
   private readonly order: CashRegisterOrder;
+  private readonly payment: CashRegisterPayment;
 
   constructor(page: Page) {
     this.cashRegisterScreen = new VolunteerCashRegisterScreen(page);
     this.order = new CashRegisterOrder(page);
+    this.payment = new CashRegisterPayment(page);
   }
 
   // --- Given ---------------------------------------------------------------
@@ -70,7 +73,78 @@ export class Volunteer {
     await this.order.cancelClear();
   }
 
+  /** « Espèces ». */
+  async hasTheOrderPaidInCash(): Promise<void> {
+    await this.payment.payInCash();
+  }
+
+  /** « Carte »: the amount to type on the payment terminal shows, nothing is recorded yet. */
+  async choosesTheCardForTheOrder(): Promise<void> {
+    await this.payment.chooseCard();
+  }
+
+  /** « Paiement accepté », once the terminal accepted the payment. */
+  async confirmsThePaymentWasAccepted(): Promise<void> {
+    await this.payment.confirmCardAccepted();
+  }
+
+  /** « Annuler » on the card step, as when the terminal refused the card. */
+  async cancelsTheCardPayment(): Promise<void> {
+    await this.payment.cancelCard();
+  }
+
+  /** « Réessayer », after the answer of a payment was lost. */
+  async hasTheOrderPaidAgain(): Promise<void> {
+    await this.payment.retry();
+  }
+
+  /** The phone loses the network right after its next payment reached the server: the sale is recorded, its answer lost. */
+  async losesTheAnswerOfTheNextPayment(): Promise<void> {
+    await this.payment.loseTheNextAnswer();
+  }
+
   // --- Then ----------------------------------------------------------------
+
+  /** `amount` as the card step reads it: `8,50 €`. */
+  readsTheAmountToTypeOnThePaymentTerminal(amount: string): Promise<void> {
+    return this.payment.expectAmountToTypeOnTheTerminal(amount);
+  }
+
+  /** « Espèces » and « Carte », and no card step. */
+  async isOfferedCashAndCard(): Promise<void> {
+    await this.payment.expectPaymentsOffered();
+  }
+
+  /** Neither « Espèces » nor « Carte », once the order is priced. */
+  async isOfferedNoPayment(): Promise<void> {
+    await this.payment.expectNoPaymentOffered();
+  }
+
+  async noLongerReadsThatTheSaleIsRecorded(): Promise<void> {
+    await this.payment.expectNoSaleRecordedNotice();
+  }
+
+  async readsThatTheSaleIsRecorded(): Promise<void> {
+    await this.payment.expectSaleRecordedNotice();
+  }
+
+  async isToldTheSaleMayNotBeRecorded(): Promise<void> {
+    await this.payment.expectSaleMaybeNotRecorded();
+  }
+
+  /** The API recorded the last payment of this phone as a sale of `totalCents`, paid by `paymentMethod`. */
+  hasRecordedASale(sale: { totalCents: number; paymentMethod: 'CASH' | 'CARD' }): Promise<SaleAnswer> {
+    return this.payment.expectSaleRecorded(sale);
+  }
+
+  hasRecordedNoSale(): void {
+    this.payment.expectNoSaleSent();
+  }
+
+  /** The payment whose answer was lost and its retry recorded a single sale. */
+  async hasRecordedOnlyOneSale(sale: { totalCents: number; paymentMethod: 'CASH' | 'CARD' }): Promise<void> {
+    await this.payment.expectOnlyOneSaleRecordedAcrossTheRetry(sale);
+  }
 
   /** `amount` as the line reads it, priced by the API: `4,00 €`. */
   async seesTheOrderHolds(line: OrderLine & { amount?: string }): Promise<void> {
