@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.api
 
 import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_TOKEN_SECRET
+import com.massbath.eventcashregister.testing.TestClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.http.HttpHeaders
@@ -10,11 +11,13 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
+import java.net.URI
 import java.time.Duration
 import java.util.Base64
 import java.util.UUID
 
 private const val UNKNOWN_ID = "00000000-0000-0000-0000-000000000000"
+private const val DEVICE_ID_HEADER = "X-Device-Id"
 
 class CashRegisterIntegrationTest : IntegrationTest() {
     private val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
@@ -73,9 +76,41 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         phone: UUID = leasPhone,
     ): ResultActionsDsl =
         mockMvc.post("/api/cash-registers/$eventId/session") {
+            header(DEVICE_ID_HEADER, phone)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"accessCode": "$accessCode", "deviceId": "$phone"}"""
+            content = """{"accessCode": "$accessCode"}"""
         }
+
+    /** A request to enter that names no phone, or names it with [deviceId], which is no phone id. */
+    private fun enterWithoutAPhoneId(
+        eventId: String,
+        accessCode: String,
+        deviceId: String? = null,
+    ): ResultActionsDsl =
+        mockMvc.post("/api/cash-registers/$eventId/session") {
+            deviceId?.let { header(DEVICE_ID_HEADER, it) }
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"accessCode": "$accessCode"}"""
+        }
+
+    // Refused before the code is looked at: nobody gets in, and the problem lists no business error.
+    private fun ResultActionsDsl.isRefusedAsABadRequest(): ResultActionsDsl =
+        andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+            jsonPath("$.title") { value("Bad Request") }
+            jsonPath("$.status") { value(400) }
+            jsonPath("$.errors") { doesNotExist() }
+            jsonPath("$.token") { doesNotExist() }
+        }
+
+    private fun ResultActionsDsl.isRefusedForTooManyWrongCodes(): ResultActionsDsl =
+        andExpectProblem(
+            429,
+            "Too many wrong access codes",
+            "Too many wrong access codes were typed: try again in a minute.",
+            "TOO_MANY_WRONG_ACCESS_CODES",
+        )
 
     /** Returns the volunteer session token. */
     private fun givenAVolunteerIn(
@@ -301,12 +336,17 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         repeat(5) { enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
 
         // When / Then
-        enter(stand.id, "4821", leasPhone).andExpectProblem(
-            429,
-            "Too many wrong access codes",
-            "Too many wrong access codes were typed: try again in a minute.",
-            "TOO_MANY_WRONG_ACCESS_CODES",
-        )
+        enter(stand.id, "4821", leasPhone).isRefusedForTooManyWrongCodes()
+    }
+
+    @Test
+    fun `should still let a phone in after 4 wrong codes within the minute`() {
+        // Given
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(4) { enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
+
+        // When / Then
+        enter(stand.id, "4821", leasPhone).andExpect { status { isOk() } }
     }
 
     @Test
@@ -320,14 +360,107 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse a request to enter without the phone it comes from`() {
+    fun `should let the phone in again a minute after the first of its 5 wrong codes`() {
+        // Given 5 wrong codes typed from 8:00:00, 10 seconds apart
         val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(5) { typed ->
+            if (typed > 0) clock.advanceBy(Duration.ofSeconds(10))
+            enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } }
+        }
 
-        mockMvc
-            .post("/api/cash-registers/${stand.id}/session") {
+        // When at 8:01:00
+        clock.setTo(TestClock.START.plus(Duration.ofMinutes(1)))
+
+        // Then
+        enter(stand.id, "4821", leasPhone).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `should not count the codes typed while the phone is refused, so it gets in a minute after the first wrong one`() {
+        // Given 5 wrong codes at 8:00:00, then 5 more typed at 8:00:30 while the phone is refused
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(5) { enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
+        clock.advanceBy(Duration.ofSeconds(30))
+        repeat(5) { enter(stand.id, "1234", leasPhone).isRefusedForTooManyWrongCodes() }
+
+        // When at 8:01:00
+        clock.setTo(TestClock.START.plus(Duration.ofMinutes(1)))
+
+        // Then
+        enter(stand.id, "4821", leasPhone).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `should not count against a stand the wrong codes typed for another stand`() {
+        // Given Léa typed 5 wrong codes for the summer festival
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
+        repeat(5) { enter(summerFestival.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
+
+        // When / Then
+        enter(villageFair.id, "4821", leasPhone).andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `should count a request to enter that cannot be read as a wrong code`() {
+        // Given
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(5) {
+            mockMvc
+                .post("/api/cash-registers/${stand.id}/session") {
+                    header(DEVICE_ID_HEADER, leasPhone)
+                    contentType = MediaType.APPLICATION_JSON
+                    content = """{"accessCode": """
+                }.andExpect { status { isBadRequest() } }
+        }
+
+        // When / Then
+        enter(stand.id, "4821", leasPhone).isRefusedForTooManyWrongCodes()
+    }
+
+    @Test
+    fun `should refuse an entry asked through an encoded path once the limit is reached`() {
+        // Given
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(5) { enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
+
+        // When the path is written "sessio%6E", which the controller still reads as "session"
+        val entry =
+            mockMvc.post(URI.create("/api/cash-registers/${stand.id}/sessio%6E")) {
+                header(DEVICE_ID_HEADER, leasPhone)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"accessCode": "4821"}"""
-            }.andExpect { status { isBadRequest() } }
+            }
+
+        // Then
+        entry.andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `should refuse the right code on every phone after 30 wrong codes within the minute from several phones`() {
+        // Given 30 wrong codes typed from 6 phones
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(6) {
+            val phone = UUID.randomUUID()
+            repeat(5) { enter(stand.id, "1234", phone).andExpect { status { isBadRequest() } } }
+        }
+
+        // When / Then
+        enter(stand.id, "4821", tomsPhone).isRefusedForTooManyWrongCodes()
+    }
+
+    @Test
+    fun `should refuse a request to enter that does not name the phone it comes from, and let nobody in`() {
+        val stand = givenAStand(volunteerAccessCode = "4821")
+
+        enterWithoutAPhoneId(stand.id, "4821").isRefusedAsABadRequest()
+    }
+
+    @Test
+    fun `should refuse a request to enter from a phone whose id is not a UUID, and let nobody in`() {
+        val stand = givenAStand(volunteerAccessCode = "4821")
+
+        enterWithoutAPhoneId(stand.id, "4821", deviceId = "leas-phone").isRefusedAsABadRequest()
     }
 
     // GET /api/cash-registers/{eventId}

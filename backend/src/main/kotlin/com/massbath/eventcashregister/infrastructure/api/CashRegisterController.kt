@@ -4,7 +4,6 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
-import com.massbath.eventcashregister.application.checkout.EnterTheCashRegisterRequest
 import com.massbath.eventcashregister.application.checkout.OrderView
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
@@ -19,7 +18,6 @@ import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction
-import com.massbath.eventcashregister.domain.stand.VolunteerDevice
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
@@ -39,15 +37,7 @@ import java.util.UUID
 
 data class EnterTheCashRegisterBody(
     val accessCode: String,
-    val deviceId: UUID,
-) {
-    fun toRequest(eventId: UUID): EnterTheCashRegisterRequest =
-        EnterTheCashRegisterRequest(
-            EventId(eventId),
-            accessCode,
-            VolunteerDevice(deviceId),
-        )
-}
+)
 
 data class VolunteerSessionResponse(
     val token: String,
@@ -129,7 +119,7 @@ class CashRegisterController(
         @PathVariable eventId: UUID,
         @RequestBody body: EnterTheCashRegisterBody,
     ): VolunteerSessionResponse {
-        val session = enterTheCashRegister(body.toRequest(eventId))
+        val session = enterTheCashRegister(EventId(eventId), body.accessCode)
         log.info("Volunteer entered the cash register of event {}, session until {}", eventId, session.expiresAt)
         return VolunteerSessionResponse(session.token, session.expiresAt)
     }

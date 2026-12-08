@@ -16,7 +16,7 @@ Toutes les erreurs suivent les *problem details* de la RFC 9457 (`application/pr
 
 Chaque réponse porte un en-tête `X-Request-Id`, l'identifiant de la requête dans les logs du serveur. L'appelant peut donner le sien dans le même en-tête (lettres, chiffres, `.`, `_` et `-`, 64 caractères au plus), sinon le serveur en tire un.
 
-Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel, 429 pour une action tentée trop souvent (refusée un moment, quel que soit le résultat d'un essai de plus). Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
+Chaque refus métier porte la liste `errors` de ses codes, que le front lit pour savoir quel refus il reçoit. Son statut vient de sa catégorie : 400 pour une règle métier non respectée, 404 pour un élément introuvable, 409 pour un conflit avec l'état actuel. Le `title` reprend le nom du refus (`EVENT_NOT_FOUND` donne « Event not found ») et le `detail` l'explique. Quand un formulaire a plusieurs erreurs de saisie, elles viennent toutes à la fois, sous le titre « Request rejected » et le détail « Every listed error must be fixed. ». Exemple :
 
 ```json
 {"title": "Event not found", "status": 404, "detail": "No event has the id 00000000-0000-0000-0000-000000000000.", "instance": "/api/events/00000000-0000-0000-0000-000000000000", "errors": ["EVENT_NOT_FOUND"]}
@@ -198,25 +198,33 @@ Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévol
 
 ### `POST /api/cash-registers/{eventId}/session` : entrer dans la caisse
 
-Sans jeton.
+Sans jeton, avec l'en-tête `X-Device-Id`, qui identifie le téléphone : un UUID que le front tire une fois par navigateur et garde dans son `localStorage`.
 
-```json
-{"accessCode": "4821", "deviceId": "3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13"}
+```http
+X-Device-Id: 3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13
 ```
 
-`accessCode` est le code tel que tapé, zéro initial compris, sans contrôle de format : un code mal formé est un code faux. `deviceId` identifie le téléphone (`VolunteerDevice`), un UUID que le front tire une fois par navigateur et garde dans son `localStorage`.
+```json
+{"accessCode": "4821"}
+```
+
+`accessCode` est le code tel que tapé, zéro initial compris, sans contrôle de format : un code mal formé est un code faux.
 
 - 200 `{"token": "<jwt>", "expiresAt": "2027-06-14T20:00:00Z"}` (expiration à la seconde, donnée à titre indicatif : le front ne la lit pas, seul le 401 de la caisse fait foi). Entrer ne modifie pas l'événement.
 - Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : un événement en préparation est refusé sans que le code soit regardé.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
+| `TOO_MANY_WRONG_ACCESS_CODES` | 429 | Too many wrong access codes | la limite des codes faux est atteinte : 5 dans la minute pour cet événement sur ce `X-Device-Id`, ou 30 pour cet événement, tous téléphones confondus ; même le bon code est refusé, une minute au plus |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
-| `TOO_MANY_WRONG_ACCESS_CODES` | 429 | Too many wrong access codes | 5 codes faux ou plus dans la dernière minute pour cet événement sur ce `deviceId`, ou 30 ou plus pour cet événement, tous téléphones confondus ; même le bon code est refusé, jusqu'à ce que le plus ancien de ces codes faux ait une minute |
 | `WRONG_VOLUNTEER_ACCESS_CODE` | 400 | Wrong volunteer access code | le code n'est pas celui de l'événement, y compris un code mal formé ou celui d'une autre buvette |
 
-Un code faux répond 400, et non 401, que le front lit comme une session expirée. Chaque code faux est noté avec son événement et son `deviceId` ; un essai refusé par `TOO_MANY_WRONG_ACCESS_CODES` n'est pas noté. Le compte vit en mémoire du serveur : un redémarrage le remet à zéro. Un corps sans `accessCode` ou sans `deviceId`, un `deviceId` qui n'est pas un UUID, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
+Un code faux répond 400, et non 401, que le front lit comme une session expirée.
+
+`TOO_MANY_WRONG_ACCESS_CODES` n'est pas un refus métier mais une limite de débit, posée par un filtre devant la route (`WrongAccessCodeLimitFilter`) : il répond avant que le code soit regardé, avec le même format de problem detail (`detail` : « Too many wrong access codes were typed: try again in a minute. »). Il prend un essai avant de laisser passer la requête et le rend si la réponse n'est pas un 400 : il compte donc un code faux pour chaque réponse 400 de cette route, c'est-à-dire un code faux, mais aussi un corps sans `accessCode` ou un JSON mal formé (le problem detail 400 « Bad Request » de Spring, sans liste `errors`). Un essai refusé par la limite n'est pas compté, pas plus qu'un 404 ou un 409. Les essais reviennent tous d'un coup à la fin de la minute en cours, comptée depuis le premier essai : un refus dure une minute au plus. Le compte vit en mémoire du serveur : un redémarrage le remet à zéro.
+
+Sans en-tête `X-Device-Id`, ou si sa valeur n'est pas un UUID, la route répond 400 « Bad Request » (`detail` : « The X-Device-Id header must carry the id of the phone. »), sans liste `errors`, sans regarder le code ni compter de code faux.
 
 ### `GET /api/cash-registers/{eventId}` : afficher la caisse
 

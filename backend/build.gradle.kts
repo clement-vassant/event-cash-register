@@ -25,6 +25,7 @@ repositories {
 val jmoleculesVersion = "2025.0.3"
 val archunitVersion = "1.5.1"
 val jooqVersion = "3.21.9"
+val bucket4jVersion = "8.23.0"
 
 dependencyManagement {
     imports {
@@ -44,6 +45,8 @@ dependencies {
     implementation("tools.jackson.module:jackson-module-kotlin")
     implementation("org.jmolecules:jmolecules-ddd")
     implementation("org.jmolecules:jmolecules-hexagonal-architecture")
+    implementation("com.bucket4j:bucket4j_jdk17-core:$bucket4jVersion")
+    implementation("com.github.ben-manes.caffeine:caffeine")
     runtimeOnly("org.postgresql:postgresql")
 
     jooqCodegen("org.jooq:jooq-meta-extensions:$jooqVersion")
