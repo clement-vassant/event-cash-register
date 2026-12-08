@@ -9,16 +9,17 @@ type Props = {
   count: number
   addLabel: string
   removeLabel: string
+  disabled: boolean
   onAdd: () => void
   onRemove: () => void
 }
 
 // « − » disappears at 0 but keeps its place, so that « + » never moves under the volunteer's thumb.
-export function Counter({ count, addLabel, removeLabel, onAdd, onRemove }: Props) {
+export function Counter({ count, addLabel, removeLabel, disabled, onAdd, onRemove }: Props) {
   return (
     <Stack direction="row" sx={{ alignItems: 'center', flexShrink: 0 }}>
       {count > 0 ? (
-        <IconButton aria-label={removeLabel} onClick={onRemove}>
+        <IconButton aria-label={removeLabel} disabled={disabled} onClick={onRemove}>
           <Remove aria-hidden />
         </IconButton>
       ) : (
@@ -27,7 +28,7 @@ export function Counter({ count, addLabel, removeLabel, onAdd, onRemove }: Props
         </IconButton>
       )}
       <Typography sx={{ minWidth: '2ch', textAlign: 'center', fontWeight: 500 }}>{count}</Typography>
-      <IconButton aria-label={addLabel} onClick={onAdd}>
+      <IconButton aria-label={addLabel} disabled={disabled} onClick={onAdd}>
         <Add aria-hidden />
       </IconButton>
     </Stack>

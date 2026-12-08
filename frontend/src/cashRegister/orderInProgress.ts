@@ -9,6 +9,22 @@ export function keepOrder(eventId: string, order: Order) {
   localStorage.setItem(orderKey(eventId), JSON.stringify(order))
 }
 
+// Written before the payment is sent: the tab may close during the call, and paying the same order again
+// must send the same id for the back to record one sale only.
+export function keepSale(eventId: string, order: Order, saleId: string) {
+  localStorage.setItem(orderKey(eventId), JSON.stringify({ ...order, sale: { id: saleId } }))
+}
+
+export function keptSaleId(eventId: string): string | undefined {
+  try {
+    const { sale } = JSON.parse(localStorage.getItem(orderKey(eventId)) ?? '{}') as { sale?: { id?: unknown } }
+    if (typeof sale?.id === 'string' && sale.id !== '') return sale.id
+  } catch {
+    // An unreadable entry holds no sale.
+  }
+  return undefined
+}
+
 export function forgetOrder(eventId: string) {
   localStorage.removeItem(orderKey(eventId))
 }
