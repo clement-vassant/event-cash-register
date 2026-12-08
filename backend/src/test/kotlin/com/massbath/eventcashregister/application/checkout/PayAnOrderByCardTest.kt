@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.application.checkout
 
+import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixtures.anOrderOf
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
@@ -55,12 +56,12 @@ class PayAnOrderByCardTest {
         saleId: SaleId,
         vararg quantities: Pair<MenuItemId, Int>,
         cups: Int = 0,
-    ): SaleView = payAnOrderByCard(id.value, saleId.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups)
+    ): SaleView = payAnOrderByCard(anOrderOf(id, saleId, *quantities, cups = cups))
 
     private fun OpenEvent.payInCash(
         saleId: SaleId,
         vararg quantities: Pair<MenuItemId, Int>,
-    ): SaleView = payAnOrderInCash(id.value, saleId.value, quantities.associate { (item, quantity) -> item.value to quantity }, 0)
+    ): SaleView = payAnOrderInCash(anOrderOf(id, saleId, *quantities))
 
     // Rule: Paying records the order as a sale, at the prices paid
 

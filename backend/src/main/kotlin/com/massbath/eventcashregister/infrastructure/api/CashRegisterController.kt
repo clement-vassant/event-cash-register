@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.OrderView
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
+import com.massbath.eventcashregister.application.checkout.PayAnOrderRequest
 import com.massbath.eventcashregister.application.checkout.SaleView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
@@ -124,14 +125,14 @@ class CashRegisterController(
     fun payAnOrderInCash(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderInCash(eventId, body.saleId, body.quantities, body.cups).toPaidResponse(eventId)
+    ): SaleResponse = payAnOrderInCash(PayAnOrderRequest(eventId, body.saleId, body.quantities, body.cups)).toPaidResponse(eventId)
 
     @PostMapping("/{eventId}/sales/card")
     @ResponseStatus(HttpStatus.CREATED)
     fun payAnOrderByCard(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse = payAnOrderByCard(eventId, body.saleId, body.quantities, body.cups).toPaidResponse(eventId)
+    ): SaleResponse = payAnOrderByCard(PayAnOrderRequest(eventId, body.saleId, body.quantities, body.cups)).toPaidResponse(eventId)
 
     private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
         log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)

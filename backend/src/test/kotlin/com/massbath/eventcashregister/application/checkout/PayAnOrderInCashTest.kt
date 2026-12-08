@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.application.checkout
 
+import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixtures.anOrderOf
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.error.InvalidCupCount
@@ -10,6 +11,7 @@ import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
@@ -59,7 +61,7 @@ class PayAnOrderInCashTest {
         saleId: SaleId,
         vararg quantities: Pair<MenuItemId, Int>,
         cups: Int = 0,
-    ): SaleView = payAnOrderInCash(id.value, saleId.value, quantities.associate { (item, quantity) -> item.value to quantity }, cups)
+    ): SaleView = payAnOrderInCash(anOrderOf(id, saleId, *quantities, cups = cups))
 
     // Rule: Paying records the order as a sale, at the prices paid
 
@@ -273,7 +275,7 @@ class PayAnOrderInCashTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { payAnOrderInCash(event.id.value, aSaleId().value, mapOf(lemonadeId.value to 1), 0) }
+        val refusal = refusalOf { payAnOrderInCash(anOrderOf(event.id, aSaleId(), lemonadeId to 1)) }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -283,10 +285,10 @@ class PayAnOrderInCashTest {
     @Test
     fun `should refuse to pay an order for an unknown event`() {
         // Given
-        val unknownEvent = UUID.fromString("00000000-0000-0000-0000-000000000000")
+        val unknownEvent = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         // When
-        val refusal = refusalOf { payAnOrderInCash(unknownEvent, aSaleId().value, mapOf(lemonadeId.value to 1), 0) }
+        val refusal = refusalOf { payAnOrderInCash(anOrderOf(unknownEvent, aSaleId(), lemonadeId to 1)) }
 
         // Then
         refusal shouldBe EventNotFound::class

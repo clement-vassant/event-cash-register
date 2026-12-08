@@ -7,7 +7,6 @@ import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
 import org.jmolecules.architecture.hexagonal.PrimaryPort
 import java.time.Clock
-import java.util.UUID
 
 @PrimaryPort
 class PayAnOrderInCash(
@@ -15,14 +14,15 @@ class PayAnOrderInCash(
     private val sales: SaleRepository,
     private val clock: Clock,
 ) {
-    operator fun invoke(
-        eventId: UUID,
-        saleId: UUID,
-        quantities: Map<UUID, Int>,
-        cups: Int,
-    ): SaleView {
-        val stand = stands.getOpen(EventId(eventId))
-        val sale = stand.payAnOrderInCash(SaleId(saleId), quantities.mapKeys { (id, _) -> MenuItemId(id) }, cups, clock.instant())
+    operator fun invoke(request: PayAnOrderRequest): SaleView {
+        val stand = stands.getOpen(EventId(request.eventId))
+        val sale =
+            stand.payAnOrderInCash(
+                SaleId(request.saleId),
+                request.quantities.mapKeys { (id, _) -> MenuItemId(id) },
+                request.cups,
+                clock.instant(),
+            )
         sales.save(sale)
         return SaleView.from(sale)
     }
