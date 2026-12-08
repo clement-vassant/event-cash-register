@@ -11,6 +11,7 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import tools.jackson.databind.json.JsonMapper
+import java.net.URI
 import java.time.Duration
 import java.util.Base64
 import java.util.UUID
@@ -415,6 +416,24 @@ class CashRegisterIntegrationTest : IntegrationTest() {
 
         // When / Then
         enter(stand.id, "4821", leasPhone).isRefusedForTooManyWrongCodes()
+    }
+
+    @Test
+    fun `should refuse an entry asked through an encoded path once the limit is reached`() {
+        // Given
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        repeat(5) { enter(stand.id, "1234", leasPhone).andExpect { status { isBadRequest() } } }
+
+        // When the path is written "sessio%6E", which the controller still reads as "session"
+        val entry =
+            mockMvc.post(URI.create("/api/cash-registers/${stand.id}/sessio%6E")) {
+                header(DEVICE_ID_HEADER, leasPhone)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"accessCode": "4821"}"""
+            }
+
+        // Then
+        entry.andExpect { status { isTooManyRequests() } }
     }
 
     @Test

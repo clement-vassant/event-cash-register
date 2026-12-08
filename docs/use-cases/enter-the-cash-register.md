@@ -71,7 +71,7 @@ Feature: Enter the cash register
       Then the entry is refused as not found (`EventNotFound`)
       And they read « Cette caisse n'existe pas. »
 
-  Rule: A phone gets 5 wrong codes a minute, counted from its first wrong code: after them it is refused until that minute ends
+  Rule: A phone gets 5 wrong codes a minute: after them it is refused until that minute ends, a minute at most
 
     Example: The right code is refused on a phone after 5 wrong ones
       Given the stand of « Fête du village » is open, with the volunteer access code 4821
@@ -86,13 +86,13 @@ Feature: Enter the cash register
       When Tom enters its cash register with 4821 on their phone
       Then they are in the cash register of « Fête du village »
 
-    Example: A minute after the first wrong code, the right code opens the cash register again
+    Example: A minute after its first try, the right code opens the cash register again
       Given the stand of « Fête du village » is open, with the volunteer access code 4821
-      And 5 wrong codes were typed for it on Léa's phone, the first one a minute ago
+      And 5 wrong codes were typed for it on Léa's phone, the first one a minute ago, its first try
       When Léa enters its cash register with 4821 on their phone
       Then they are in the cash register of « Fête du village »
 
-  Rule: A stand gets 30 wrong codes a minute from all phones together: after them it lets no new volunteer in until that minute ends
+  Rule: A stand gets 30 wrong codes a minute from all phones together: after them it lets no new volunteer in until that minute ends, a minute at most
 
     Example: The right code is refused on every phone after 30 wrong ones
       Given the stand of « Fête du village » is open, with the volunteer access code 4821

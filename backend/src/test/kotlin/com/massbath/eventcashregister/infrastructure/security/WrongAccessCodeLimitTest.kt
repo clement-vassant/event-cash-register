@@ -16,7 +16,7 @@ class WrongAccessCodeLimitTest {
     private val leasPhone = UUID.fromString("3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13")
     private val tomsPhone = UUID.fromString("b81e4d07-2c6a-4f39-9e5d-7a0c3b6f1e28")
 
-    /** Wrong codes counted for [event] on [phone], one every [interval] from now on; the clock ends on the last one. */
+    /** Wrong codes typed for [event] on [phone], one every [interval] from now on: tries taken and never given back. */
     private fun givenWrongCodes(
         count: Int,
         event: UUID,
@@ -24,229 +24,193 @@ class WrongAccessCodeLimitTest {
         interval: Duration = Duration.ZERO,
     ) = repeat(count) { typed ->
         if (typed > 0) clock.advanceBy(interval)
-        limit.countAWrongCode(event, phone)
+        limit.allowsATry(event, phone)
     }
 
-    /** Wrong codes counted for [event], each on a phone of its own, one every [interval] from now on. */
+    /** Wrong codes typed for [event], each on a phone of its own, one every [interval] from now on. */
     private fun givenWrongCodesFromAsManyPhones(
         count: Int,
         event: UUID,
         interval: Duration = Duration.ZERO,
     ) = repeat(count) { typed ->
         if (typed > 0) clock.advanceBy(interval)
-        limit.countAWrongCode(event, UUID.randomUUID())
+        limit.allowsATry(event, UUID.randomUUID())
     }
 
     private fun at(time: Duration) = clock.setTo(TestClock.START.plus(time))
 
-    // 5 wrong codes per minute for one phone on one event
+    // 5 wrong codes a minute for one phone on one event
 
     @Test
-    fun `should not be reached for a phone that typed no wrong code`() {
-        assertThat(limit.isReached(villageFair, leasPhone)).isFalse()
+    fun `should allow a try on a phone that typed no wrong code`() {
+        assertThat(limit.allowsATry(villageFair, leasPhone)).isTrue()
     }
 
     @Test
-    fun `should be reached for a phone after 5 wrong codes for an event`() {
+    fun `should refuse a try on a phone that typed 5 wrong codes within the minute`() {
         // Given
-        givenWrongCodes(5, villageFair, leasPhone)
+        givenWrongCodes(5, villageFair, leasPhone, interval = Duration.ofSeconds(10))
 
         // When
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = limit.allowsATry(villageFair, leasPhone)
 
         // Then
-        assertThat(reached).isTrue()
+        assertThat(allowed).isFalse()
     }
 
     @Test
-    fun `should not be reached for a phone after 4 wrong codes for an event`() {
+    fun `should still allow a try on a phone that typed 4 wrong codes within the minute`() {
         givenWrongCodes(4, villageFair, leasPhone)
 
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = limit.allowsATry(villageFair, leasPhone)
 
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should not be reached for another phone`() {
+    fun `should not count the tries given back, as they were no wrong code`() {
+        // Given 10 right codes typed on the same phone
+        repeat(10) {
+            limit.allowsATry(villageFair, leasPhone)
+            limit.givenBack(villageFair, leasPhone)
+        }
+
+        // When
+        val allowed = limit.allowsATry(villageFair, leasPhone)
+
+        // Then
+        assertThat(allowed).isTrue()
+    }
+
+    @Test
+    fun `should allow a try on another phone while a phone is refused`() {
         givenWrongCodes(5, villageFair, leasPhone)
 
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should not be reached for the same phone on another event`() {
+    fun `should not count against an event the wrong codes a phone typed for another event`() {
         givenWrongCodes(5, summerFestival, leasPhone)
 
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = limit.allowsATry(villageFair, leasPhone)
 
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should still be reached a second before the first of the 5 wrong codes of a phone is a minute old`() {
+    fun `should still refuse the phone a second before its minute ends`() {
         // Given 5 wrong codes, 10 seconds apart, the first at 8:00:00
         givenWrongCodes(5, villageFair, leasPhone, interval = Duration.ofSeconds(10))
 
         // When at 8:00:59
         at(Duration.ofSeconds(59))
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = limit.allowsATry(villageFair, leasPhone)
 
         // Then
-        assertThat(reached).isTrue()
+        assertThat(allowed).isFalse()
     }
 
     @Test
-    fun `should no longer be reached once the first of the 5 wrong codes of a phone is a minute old`() {
+    fun `should give the phone its 5 tries back at once when its minute ends`() {
         // Given 5 wrong codes, 10 seconds apart, the first at 8:00:00
         givenWrongCodes(5, villageFair, leasPhone, interval = Duration.ofSeconds(10))
 
         // When at 8:01:00
         at(Duration.ofMinutes(1))
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = (1..6).map { limit.allowsATry(villageFair, leasPhone) }
 
         // Then
-        assertThat(reached).isFalse()
+        assertThat(allowed).containsExactly(true, true, true, true, true, false)
     }
 
     @Test
-    fun `should give a phone its 5 tries back all at once after the minute`() {
-        // Given 5 wrong codes, 10 seconds apart, the first at 8:00:00
-        givenWrongCodes(5, villageFair, leasPhone, interval = Duration.ofSeconds(10))
-
-        // When at 8:01:00, 4 more wrong codes, then a fifth
-        at(Duration.ofMinutes(1))
-        givenWrongCodes(4, villageFair, leasPhone)
-        val reachedAfterFourMore = limit.isReached(villageFair, leasPhone)
-        limit.countAWrongCode(villageFair, leasPhone)
-        val reachedAfterFiveMore = limit.isReached(villageFair, leasPhone)
-
-        // Then
-        assertThat(reachedAfterFourMore).isFalse()
-        assertThat(reachedAfterFiveMore).isTrue()
-    }
-
-    @Test
-    fun `should start the minute of a phone at its first wrong code, not when the limit was first asked`() {
-        // Given the limit asked at 8:00:00, then 5 wrong codes at 8:00:30
-        limit.isReached(villageFair, leasPhone)
-        at(Duration.ofSeconds(30))
-        givenWrongCodes(5, villageFair, leasPhone)
-
-        // When at 8:01:29, then at 8:01:30
-        at(Duration.ofSeconds(89))
-        val reachedBeforeTheMinute = limit.isReached(villageFair, leasPhone)
-        at(Duration.ofSeconds(90))
-        val reachedAfterTheMinute = limit.isReached(villageFair, leasPhone)
-
-        // Then
-        assertThat(reachedBeforeTheMinute).isTrue()
-        assertThat(reachedAfterTheMinute).isFalse()
-    }
-
-    @Test
-    fun `should not prolong the minute of a phone with the wrong codes counted while the limit is reached`() {
-        // Given 5 wrong codes at 8:00:00, then 5 more at 8:00:30 while the limit is reached
+    fun `should not prolong the refusal of a phone with the codes it types while refused`() {
+        // Given 5 wrong codes at 8:00:00, then 5 more at 8:00:30 while the phone is refused
         givenWrongCodes(5, villageFair, leasPhone)
         at(Duration.ofSeconds(30))
         givenWrongCodes(5, villageFair, leasPhone)
 
         // When at 8:01:00
         at(Duration.ofMinutes(1))
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = (1..5).map { limit.allowsATry(villageFair, leasPhone) }
 
         // Then
-        assertThat(reached).isFalse()
+        assertThat(allowed).containsOnly(true)
     }
 
-    @Test
-    fun `should not take from the next minute the wrong codes counted while the limit is reached`() {
-        // Given 5 wrong codes at 8:00:00, then 5 more at 8:00:30 while the limit is reached
-        givenWrongCodes(5, villageFair, leasPhone)
-        at(Duration.ofSeconds(30))
-        givenWrongCodes(5, villageFair, leasPhone)
-
-        // When at 8:01:00, 4 more wrong codes
-        at(Duration.ofMinutes(1))
-        givenWrongCodes(4, villageFair, leasPhone)
-        val reached = limit.isReached(villageFair, leasPhone)
-
-        // Then
-        assertThat(reached).isFalse()
-    }
-
-    // 30 wrong codes per minute for one event, from any phones
+    // 30 wrong codes a minute for one event, from any phones
 
     @Test
-    fun `should be reached for every phone, even a new one, after 30 wrong codes for an event from 30 phones`() {
+    fun `should refuse a try on a new phone after 30 wrong codes for the event from as many phones`() {
         // Given
         givenWrongCodesFromAsManyPhones(30, villageFair)
 
         // When
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
         // Then
-        assertThat(reached).isTrue()
+        assertThat(allowed).isFalse()
     }
 
     @Test
-    fun `should not be reached after 29 wrong codes for an event from 29 phones`() {
+    fun `should still allow a try after 29 wrong codes for the event from as many phones`() {
         givenWrongCodesFromAsManyPhones(29, villageFair)
 
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should not be reached for another event after 30 wrong codes for an event`() {
+    fun `should not count against an event the wrong codes typed for another event`() {
         givenWrongCodesFromAsManyPhones(30, summerFestival)
 
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should still be reached a second before the first of the 30 wrong codes of an event is a minute old`() {
+    fun `should still refuse every phone a second before the minute of the event ends`() {
         // Given 30 wrong codes, a second apart, the first at 8:00:00
         givenWrongCodesFromAsManyPhones(30, villageFair, interval = Duration.ofSeconds(1))
 
         // When at 8:00:59
         at(Duration.ofSeconds(59))
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
         // Then
-        assertThat(reached).isTrue()
+        assertThat(allowed).isFalse()
     }
 
     @Test
-    fun `should no longer be reached once the first of the 30 wrong codes of an event is a minute old`() {
+    fun `should allow tries for the event again when its minute ends`() {
         // Given 30 wrong codes, a second apart, the first at 8:00:00
         givenWrongCodesFromAsManyPhones(30, villageFair, interval = Duration.ofSeconds(1))
 
         // When at 8:01:00
         at(Duration.ofMinutes(1))
-        val reached = limit.isReached(villageFair, tomsPhone)
+        val allowed = limit.allowsATry(villageFair, tomsPhone)
 
         // Then
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 
     @Test
-    fun `should not prolong the minute of an event with the wrong codes counted while the limit is reached`() {
-        // Given 30 wrong codes at 8:00:00, then 5 more from another phone at 8:00:30 while the limit is reached
+    fun `should not take from a phone the tries refused because of the event`() {
+        // Given 30 wrong codes for the event at 8:00:00, then 5 codes typed on Léa's phone at 8:00:30 while the event is refused
         givenWrongCodesFromAsManyPhones(30, villageFair)
         at(Duration.ofSeconds(30))
         givenWrongCodes(5, villageFair, leasPhone)
 
-        // When at 8:01:00
+        // When at 8:01:00, as the minute of the event ends but not yet the one of Léa's phone
         at(Duration.ofMinutes(1))
-        val reached = limit.isReached(villageFair, leasPhone)
+        val allowed = limit.allowsATry(villageFair, leasPhone)
 
         // Then
-        assertThat(reached).isFalse()
+        assertThat(allowed).isTrue()
     }
 }

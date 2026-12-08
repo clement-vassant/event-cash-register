@@ -11,7 +11,7 @@ import java.util.UUID
 /**
  * Makes guessing a volunteer access code take too long to be worth it: 5 wrong codes a minute for a phone on an event,
  * and 30 a minute for an event whatever the phones, as a phone is only an id its browser draws and may draw again.
- * The tries of a minute come back all at once, a minute after the first wrong code of that minute.
+ * The tries of a minute come back all at once when it ends, so being refused lasts a minute at most.
  *
  * Kept in memory: a restart forgets the wrong codes, which only lets a phone try again a little sooner.
  */
@@ -38,21 +38,30 @@ class WrongAccessCodeLimit(
             override fun isWallClockBased(): Boolean = true
         }
 
-    // Only reads: a bucket starts with the first wrong code counted, and so does its minute.
-    fun isReached(
+    /**
+     * Takes a try before the code is checked, so that codes typed at the very same time cannot all get past the limit;
+     * a try that was no wrong code is to be [givenBack].
+     */
+    fun allowsATry(
         eventId: UUID,
         deviceId: UUID,
-    ): Boolean =
-        listOf(Counted(eventId, deviceId), Counted(eventId, null))
-            .mapNotNull { buckets.getIfPresent(it) }
-            .any { it.availableTokens == 0L }
+    ): Boolean {
+        val ofTheDevice = bucketOf(Counted(eventId, deviceId), MAX_WRONG_CODES_PER_DEVICE)
+        if (!ofTheDevice.tryConsume(1)) return false
+        val ofTheEvent = bucketOf(Counted(eventId, null), MAX_WRONG_CODES_PER_EVENT)
+        if (!ofTheEvent.tryConsume(1)) {
+            ofTheDevice.addTokens(1)
+            return false
+        }
+        return true
+    }
 
-    fun countAWrongCode(
+    fun givenBack(
         eventId: UUID,
         deviceId: UUID,
     ) {
-        bucketOf(Counted(eventId, deviceId), MAX_WRONG_CODES_PER_DEVICE).tryConsume(1)
-        bucketOf(Counted(eventId, null), MAX_WRONG_CODES_PER_EVENT).tryConsume(1)
+        bucketOf(Counted(eventId, deviceId), MAX_WRONG_CODES_PER_DEVICE).addTokens(1)
+        bucketOf(Counted(eventId, null), MAX_WRONG_CODES_PER_EVENT).addTokens(1)
     }
 
     private fun bucketOf(
