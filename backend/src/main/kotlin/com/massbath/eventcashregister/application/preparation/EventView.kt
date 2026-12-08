@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.application.preparation
 
+import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventInPreparation
@@ -61,7 +62,7 @@ enum class EventStatus { IN_PREPARATION, OPEN }
 data class MenuItemView(
     val id: UUID,
     val name: String,
-    val category: String,
+    val category: Category,
     val priceCents: Long,
     val actions: Set<EventAction>,
 ) {
@@ -70,6 +71,6 @@ data class MenuItemView(
             id: MenuItemId,
             item: MenuItem,
             actions: Set<EventAction>,
-        ): MenuItemView = MenuItemView(id.value, item.name.value, item.category.name, item.price.amount.cents, actions)
+        ): MenuItemView = MenuItemView(id.value, item.name.value, item.category, item.price.amount.cents, actions)
     }
 }

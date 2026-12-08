@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["show_1"];
+        get: operations["cashRegisterShow"];
         put?: never;
         post?: never;
         delete?: never;
@@ -29,7 +29,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["takeAnOrder"];
+        post: operations["cashRegisterTakeAnOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -45,7 +45,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["payAnOrderByCard"];
+        post: operations["cashRegisterPayAnOrderByCard"];
         delete?: never;
         options?: never;
         head?: never;
@@ -61,7 +61,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["payAnOrderInCash"];
+        post: operations["cashRegisterPayAnOrderInCash"];
         delete?: never;
         options?: never;
         head?: never;
@@ -77,7 +77,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["enter"];
+        post: operations["cashRegisterEnter"];
         delete?: never;
         options?: never;
         head?: never;
@@ -91,9 +91,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list"];
+        get: operations["eventList"];
         put?: never;
-        post: operations["prepare"];
+        post: operations["eventPrepare"];
         delete?: never;
         options?: never;
         head?: never;
@@ -108,7 +108,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["set"];
+        put: operations["cupDepositSet"];
         post?: never;
         delete?: never;
         options?: never;
@@ -125,7 +125,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["add"];
+        post: operations["menuAdd"];
         delete?: never;
         options?: never;
         head?: never;
@@ -140,9 +140,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["revise"];
+        put: operations["menuRevise"];
         post?: never;
-        delete: operations["remove"];
+        delete: operations["menuRemove"];
         options?: never;
         head?: never;
         patch?: never;
@@ -157,7 +157,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["open"];
+        post: operations["standOpeningOpen"];
         delete?: never;
         options?: never;
         head?: never;
@@ -171,7 +171,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["show"];
+        get: operations["eventShow"];
         put?: never;
         post?: never;
         delete?: never;
@@ -189,7 +189,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["logIn"];
+        post: operations["organizerSessionLogIn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -419,7 +419,7 @@ export type TakeAnOrderBody = components['schemas']['TakeAnOrderBody'];
 export type VolunteerSessionResponse = components['schemas']['VolunteerSessionResponse'];
 export type $defs = Record<string, never>;
 export interface operations {
-    show_1: {
+    cashRegisterShow: {
         parameters: {
             query?: never;
             header?: never;
@@ -450,7 +450,7 @@ export interface operations {
             };
         };
     };
-    takeAnOrder: {
+    cashRegisterTakeAnOrder: {
         parameters: {
             query?: never;
             header?: never;
@@ -485,7 +485,7 @@ export interface operations {
             };
         };
     };
-    payAnOrderByCard: {
+    cashRegisterPayAnOrderByCard: {
         parameters: {
             query?: never;
             header?: never;
@@ -520,7 +520,7 @@ export interface operations {
             };
         };
     };
-    payAnOrderInCash: {
+    cashRegisterPayAnOrderInCash: {
         parameters: {
             query?: never;
             header?: never;
@@ -555,7 +555,7 @@ export interface operations {
             };
         };
     };
-    enter: {
+    cashRegisterEnter: {
         parameters: {
             query?: never;
             header?: never;
@@ -590,7 +590,7 @@ export interface operations {
             };
         };
     };
-    list: {
+    eventList: {
         parameters: {
             query?: never;
             header?: never;
@@ -619,7 +619,7 @@ export interface operations {
             };
         };
     };
-    prepare: {
+    eventPrepare: {
         parameters: {
             query?: never;
             header?: never;
@@ -652,7 +652,7 @@ export interface operations {
             };
         };
     };
-    set: {
+    cupDepositSet: {
         parameters: {
             query?: never;
             header?: never;
@@ -685,7 +685,7 @@ export interface operations {
             };
         };
     };
-    add: {
+    menuAdd: {
         parameters: {
             query?: never;
             header?: never;
@@ -720,7 +720,7 @@ export interface operations {
             };
         };
     };
-    revise: {
+    menuRevise: {
         parameters: {
             query?: never;
             header?: never;
@@ -754,7 +754,7 @@ export interface operations {
             };
         };
     };
-    remove: {
+    menuRemove: {
         parameters: {
             query?: never;
             header?: never;
@@ -784,7 +784,7 @@ export interface operations {
             };
         };
     };
-    open: {
+    standOpeningOpen: {
         parameters: {
             query?: never;
             header?: never;
@@ -813,7 +813,7 @@ export interface operations {
             };
         };
     };
-    show: {
+    eventShow: {
         parameters: {
             query?: never;
             header?: never;
@@ -844,7 +844,7 @@ export interface operations {
             };
         };
     };
-    logIn: {
+    organizerSessionLogIn: {
         parameters: {
             query?: never;
             header?: never;

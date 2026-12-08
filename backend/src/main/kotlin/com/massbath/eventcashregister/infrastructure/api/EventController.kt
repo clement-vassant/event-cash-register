@@ -62,7 +62,6 @@ data class EventResponse(
     @get:JsonProperty("_links") val links: EventLinks,
 )
 
-// An action the event does not offer has no link: the relation is left out, never null.
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class EventLinks(
     val self: Link,
@@ -168,7 +167,7 @@ class EventController(
         MenuItemResponse(
             id = id,
             name = name,
-            category = Category.valueOf(category),
+            category = category,
             priceCents = priceCents,
             links =
                 MenuItemLinks(

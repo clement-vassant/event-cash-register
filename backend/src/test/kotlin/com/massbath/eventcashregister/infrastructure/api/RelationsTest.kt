@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.stand.StandAction
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import kotlin.reflect.KClass
 import kotlin.reflect.full.memberProperties
 
 /**
@@ -11,15 +12,17 @@ import kotlin.reflect.full.memberProperties
  * aggregate that no such class names would never reach the front.
  */
 class RelationsTest {
-    private val linksOfTheResponses = listOf(EventLinks::class, MenuItemLinks::class, CashRegisterLinks::class, OrderLinks::class)
+    @Test
+    fun `every action of an event has its relation on the event or on its menu items`() {
+        assertThat(relationsOf(EventLinks::class, MenuItemLinks::class)).containsAll(EventAction.entries.map { it.relation() })
+    }
 
     @Test
-    fun `every action of an aggregate has its relation in a response`() {
-        val relations = linksOfTheResponses.flatMap { links -> links.memberProperties.map { it.name } }
-        val actions = EventAction.entries + StandAction.entries
-
-        assertThat(relations).containsAll(actions.map { it.relation() })
+    fun `every action of a stand has its relation on the cash register or on the order total`() {
+        assertThat(relationsOf(CashRegisterLinks::class, OrderLinks::class)).containsAll(StandAction.entries.map { it.relation() })
     }
+
+    private fun relationsOf(vararg links: KClass<*>): List<String> = links.flatMap { it.memberProperties.map { property -> property.name } }
 
     // ADD_A_MENU_ITEM is the relation addAMenuItem, the name of the use case it stands for.
     private fun Enum<*>.relation(): String =

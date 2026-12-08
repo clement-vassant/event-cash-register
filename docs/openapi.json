@@ -12,7 +12,7 @@
   "paths": {
     "/api/cash-registers/{eventId}": {
       "get": {
-        "operationId": "show_1",
+        "operationId": "cashRegisterShow",
         "parameters": [
           {
             "in": "path",
@@ -53,7 +53,7 @@
     },
     "/api/cash-registers/{eventId}/order-total": {
       "post": {
-        "operationId": "takeAnOrder",
+        "operationId": "cashRegisterTakeAnOrder",
         "parameters": [
           {
             "in": "path",
@@ -104,7 +104,7 @@
     },
     "/api/cash-registers/{eventId}/sales/card": {
       "post": {
-        "operationId": "payAnOrderByCard",
+        "operationId": "cashRegisterPayAnOrderByCard",
         "parameters": [
           {
             "in": "path",
@@ -155,7 +155,7 @@
     },
     "/api/cash-registers/{eventId}/sales/cash": {
       "post": {
-        "operationId": "payAnOrderInCash",
+        "operationId": "cashRegisterPayAnOrderInCash",
         "parameters": [
           {
             "in": "path",
@@ -206,7 +206,7 @@
     },
     "/api/cash-registers/{eventId}/session": {
       "post": {
-        "operationId": "enter",
+        "operationId": "cashRegisterEnter",
         "parameters": [
           {
             "in": "path",
@@ -257,7 +257,7 @@
     },
     "/api/events": {
       "get": {
-        "operationId": "list",
+        "operationId": "eventList",
         "responses": {
           "200": {
             "content": {
@@ -285,7 +285,7 @@
         ]
       },
       "post": {
-        "operationId": "prepare",
+        "operationId": "eventPrepare",
         "requestBody": {
           "content": {
             "application/json": {
@@ -325,7 +325,7 @@
     },
     "/api/events/{eventId}/cup-deposit": {
       "put": {
-        "operationId": "set",
+        "operationId": "cupDepositSet",
         "parameters": [
           {
             "in": "path",
@@ -370,7 +370,7 @@
     },
     "/api/events/{eventId}/menu/items": {
       "post": {
-        "operationId": "add",
+        "operationId": "menuAdd",
         "parameters": [
           {
             "in": "path",
@@ -421,7 +421,7 @@
     },
     "/api/events/{eventId}/menu/items/{itemId}": {
       "delete": {
-        "operationId": "remove",
+        "operationId": "menuRemove",
         "parameters": [
           {
             "in": "path",
@@ -463,7 +463,7 @@
         ]
       },
       "put": {
-        "operationId": "revise",
+        "operationId": "menuRevise",
         "parameters": [
           {
             "in": "path",
@@ -517,7 +517,7 @@
     },
     "/api/events/{eventId}/opening": {
       "post": {
-        "operationId": "open",
+        "operationId": "standOpeningOpen",
         "parameters": [
           {
             "in": "path",
@@ -552,7 +552,7 @@
     },
     "/api/events/{id}": {
       "get": {
-        "operationId": "show",
+        "operationId": "eventShow",
         "parameters": [
           {
             "in": "path",
@@ -593,7 +593,7 @@
     },
     "/api/organizer/session": {
       "post": {
-        "operationId": "logIn",
+        "operationId": "organizerSessionLogIn",
         "requestBody": {
           "content": {
             "application/json": {

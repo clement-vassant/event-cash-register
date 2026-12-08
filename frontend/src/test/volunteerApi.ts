@@ -1,4 +1,5 @@
 import { delay, http, HttpResponse } from "msw";
+import type * as schema from "../api/schema";
 
 // Fakes of the volunteer cash register API, mirroring CashRegisterIntegrationTest of the back.
 // Both routes are entry points: the front builds them from the event id of the QR code, without any link.
@@ -24,7 +25,7 @@ export const showTheCashRegisterPath = (eventId: string) =>
 export const takeAnOrderPath = (eventId: string) =>
   `/api/cash-registers/${eventId}/order-total`;
 
-export type Link = { href: string; method: "POST" };
+export type Link = schema.Link;
 
 // Not entry points either: the front follows the payAnOrderInCash and payAnOrderByCard links of the priced order.
 export const payAnOrderInCashPath = (eventId: string) =>
@@ -33,7 +34,7 @@ export const payAnOrderByCardPath = (eventId: string) =>
   `/api/cash-registers/${eventId}/sales/card`;
 
 // The payments a stand offers for an order that holds something: one link per payment method.
-export type PaymentLinks = { payAnOrderInCash?: Link; payAnOrderByCard?: Link };
+export type PaymentLinks = schema.OrderLinks;
 
 export const cashAndCard = (
   eventId: string = VILLAGE_FAIR_ID,
@@ -51,13 +52,7 @@ export const cardOnly = (eventId: string = VILLAGE_FAIR_ID): PaymentLinks => ({
   payAnOrderByCard: cashAndCard(eventId).payAnOrderByCard,
 });
 
-export type CashRegisterView = {
-  eventName: string;
-  menu: { id: string; name: string; priceCents: number }[];
-  lendsCups: boolean;
-  cupDepositCents: number;
-  _links: { takeAnOrder?: Link };
-};
+export type CashRegisterView = schema.CashRegisterResponse;
 
 export const LEMONADE_ID = "3c9a1f52-7d4e-4b8a-9f61-2e5d7c8b4a10";
 export const CREPE_ID = "b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30";

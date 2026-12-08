@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.application.preparation
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.error.EventNotFound
+import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.OPEN_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
@@ -63,7 +64,7 @@ class ShowAnEventTest {
         assertThat(view)
             .hasMenuItem(crepeId)
             .named("Crêpe")
-            .inCategory("FOOD")
+            .inCategory(Category.FOOD)
             .pricedAtCents(300)
     }
 

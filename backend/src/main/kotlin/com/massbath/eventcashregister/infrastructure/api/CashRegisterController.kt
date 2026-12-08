@@ -64,7 +64,6 @@ data class CashRegisterResponse(
     @get:JsonProperty("_links") val links: CashRegisterLinks,
 )
 
-// An action the stand does not offer has no link: the relation is left out, never null.
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class CashRegisterLinks(
     val takeAnOrder: Link?,

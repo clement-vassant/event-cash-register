@@ -12,6 +12,7 @@ import io.swagger.v3.oas.models.media.StringSchema
 import io.swagger.v3.oas.models.responses.ApiResponse
 import io.swagger.v3.oas.models.servers.Server
 import org.springdoc.core.customizers.OpenApiCustomizer
+import org.springdoc.core.customizers.OperationCustomizer
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 
@@ -27,6 +28,18 @@ class OpenApiConfiguration {
         OpenAPI()
             .info(Info().title("Event cash register API").version("v1"))
             .servers(listOf(Server().url("/")))
+
+    // Named after the controller and its method (EventController.show is eventShow): springdoc would otherwise number
+    // the methods sharing a name (show, show_1) in the order it finds the controllers, which may vary between builds.
+    @Bean
+    fun nameOperationsAfterTheirController(): OperationCustomizer =
+        OperationCustomizer { operation, handler ->
+            val controller =
+                handler.beanType.simpleName
+                    .removeSuffix("Controller")
+                    .replaceFirstChar(Char::lowercaseChar)
+            operation.operationId(controller + handler.method.name.replaceFirstChar(Char::uppercaseChar))
+        }
 
     @Bean
     fun describeTheAnswersAsSent(): OpenApiCustomizer =
