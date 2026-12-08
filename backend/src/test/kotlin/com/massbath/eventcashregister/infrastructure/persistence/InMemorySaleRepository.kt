@@ -16,16 +16,8 @@ class InMemorySaleRepository : SaleRepository {
             sales[sale.id] = sale
             return
         }
-        if (!recorded.isSameOrderPaidAs(sale)) throw SaleAlreadyRecorded()
+        if (!recorded.isSamePaymentAs(sale)) throw SaleAlreadyRecorded()
     }
-
-    // The same order paid again, whenever: the time of the first payment is the one kept.
-    private fun Sale.isSameOrderPaidAs(other: Sale): Boolean =
-        eventId == other.eventId &&
-            lines == other.lines &&
-            cups == other.cups &&
-            cupDeposit == other.cupDeposit &&
-            paymentMethod == other.paymentMethod
 
     /** Every recorded sale, in the order they were paid: what the tests check once the use case has run. */
     @Synchronized

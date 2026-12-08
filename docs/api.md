@@ -298,6 +298,6 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `NOTHING_TO_PAY` | 400 | Nothing to pay | une commande sans article ni gobelet |
-| `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande, ou un autre moyen de paiement, déjà payé sous ce `saleId` |
+| `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande, un autre moyen de paiement ou un autre événement, déjà payé sous ce `saleId` |
 
 Sans session bénévole de cet événement, chaque route répond 401 « Volunteer session required », comme `order-total`.

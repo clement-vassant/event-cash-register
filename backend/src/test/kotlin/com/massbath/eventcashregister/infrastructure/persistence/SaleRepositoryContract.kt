@@ -154,6 +154,23 @@ interface SaleRepositoryContract {
     }
 
     @Test
+    fun `should refuse the same order saved under a sale id already recorded for another event`() {
+        // Given
+        val villageFair = givenAnOpenEvent()
+        val summerFestival = givenAnOpenEvent()
+        val saleId = SaleId(UUID.randomUUID())
+        sales.save(aSale(villageFair, saleId))
+
+        // When
+        val refusal = refusalOf { sales.save(aSale(summerFestival, saleId)) }
+
+        // Then
+        refusal shouldBe SaleAlreadyRecorded::class
+        assertThat(recordedSalesOf(villageFair)).hasOnlySale(saleId).ofEvent(villageFair).totalingCents(850)
+        assertThat(recordedSalesOf(summerFestival)).hasNoSale()
+    }
+
+    @Test
     fun `should record the same sale saved twice at once only once, without error`() {
         // Given
         val event = givenAnOpenEvent()
