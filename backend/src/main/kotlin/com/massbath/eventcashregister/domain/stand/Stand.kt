@@ -119,7 +119,7 @@ data class OpenStand internal constructor(
     ): Sale {
         val order = takeAnOrder(quantities, cups)
         if (order.isEmpty()) throw NothingToPay()
-        return Sale.of(saleId, id, order.lines.map(OrderLine::toSaleLine), order.cups, order.cupDeposit, paymentMethod, now)
+        return order.paidAs(saleId, id, paymentMethod, now)
     }
 
     private companion object {
