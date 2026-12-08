@@ -1,7 +1,8 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
-import com.massbath.eventcashregister.application.checkout.PayAnOrder
+import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
+import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
@@ -66,9 +67,16 @@ class UseCaseConfiguration {
     fun takeAnOrder(stands: StandRepository) = TakeAnOrder(stands)
 
     @Bean
-    fun payAnOrder(
+    fun payAnOrderInCash(
         stands: StandRepository,
         sales: SaleRepository,
         clock: Clock,
-    ) = PayAnOrder(stands, sales, clock)
+    ) = PayAnOrderInCash(stands, sales, clock)
+
+    @Bean
+    fun payAnOrderByCard(
+        stands: StandRepository,
+        sales: SaleRepository,
+        clock: Clock,
+    ) = PayAnOrderByCard(stands, sales, clock)
 }

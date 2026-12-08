@@ -22,7 +22,8 @@ data class Order private constructor(
 
     val total: Money get() = lines.fold(cupDepositTotal) { total, line -> total + line.amount }
 
-    val availableActions: Set<StandAction> get() = if (isEmpty()) emptySet() else setOf(StandAction.PAY_AN_ORDER)
+    val availableActions: Set<StandAction>
+        get() = if (isEmpty()) emptySet() else setOf(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
 
     /** Neither an item nor a cup: there is nothing to pay. */
     fun isEmpty(): Boolean = lines.isEmpty() && !cups.isAny()

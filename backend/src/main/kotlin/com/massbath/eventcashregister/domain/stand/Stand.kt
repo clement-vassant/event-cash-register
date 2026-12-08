@@ -94,8 +94,23 @@ data class OpenStand internal constructor(
         return Order.of(menu, quantities, cupCount, cupDeposit)
     }
 
-    /** Prices the order as [takeAnOrder] does, then records it as a sale of the event, paid at [now]. */
-    fun payAnOrder(
+    /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid in cash at [now]. */
+    fun payAnOrderInCash(
+        saleId: SaleId,
+        quantities: Map<MenuItemId, Int>,
+        cups: Int,
+        now: Instant,
+    ): Sale = pay(saleId, quantities, cups, PaymentMethod.CASH, now)
+
+    /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid by card at [now]. */
+    fun payAnOrderByCard(
+        saleId: SaleId,
+        quantities: Map<MenuItemId, Int>,
+        cups: Int,
+        now: Instant,
+    ): Sale = pay(saleId, quantities, cups, PaymentMethod.CARD, now)
+
+    private fun pay(
         saleId: SaleId,
         quantities: Map<MenuItemId, Int>,
         cups: Int,

@@ -104,8 +104,9 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         cups: Int = 0,
     ): String = """{"quantities": {${quantities.joinToString { (id, quantity) -> "\"$id\": $quantity" }}}, "cups": $cups}"""
 
-    /** The link payAnOrder of an order of [quantities] and [cups], as the front receives it with the total. */
-    private fun payAnOrderLinkOf(
+    /** The link [relation] of an order of [quantities] and [cups], as the front receives it with the total. */
+    private fun orderTotalLinkOf(
+        relation: String,
         stand: Stand,
         token: String,
         vararg quantities: Pair<String, Int>,
@@ -114,17 +115,30 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         follow(takeAnOrderLinkOf(stand, token), token, order(*quantities, cups = cups))
             .andExpect { status { isOk() } }
             .body()
-            .link("payAnOrder")
+            .link(relation)
+
+    private fun payAnOrderInCashLinkOf(
+        stand: Stand,
+        token: String,
+        vararg quantities: Pair<String, Int>,
+        cups: Int = 0,
+    ): Link = orderTotalLinkOf("payAnOrderInCash", stand, token, *quantities, cups = cups)
+
+    private fun payAnOrderByCardLinkOf(
+        stand: Stand,
+        token: String,
+        vararg quantities: Pair<String, Int>,
+        cups: Int = 0,
+    ): Link = orderTotalLinkOf("payAnOrderByCard", stand, token, *quantities, cups = cups)
 
     private fun payment(
         saleId: UUID,
         vararg quantities: Pair<String, Int>,
         cups: Int = 0,
-        paymentMethod: String = "CASH",
     ): String =
         """
         {"saleId": "$saleId", "quantities": {${quantities.joinToString { (id, quantity) -> "\"$id\": $quantity" }}},
-         "cups": $cups, "paymentMethod": "$paymentMethod"}
+         "cups": $cups}
         """
 
     private fun ResultActionsDsl.isTheSale(
@@ -521,7 +535,8 @@ class CashRegisterIntegrationTest : IntegrationTest() {
                       "cupDepositTotalCents": 200,
                       "totalCents": 850,
                       "_links": {
-                        "payAnOrder": { "href": "/api/cash-registers/${stand.id}/sales", "method": "POST" }
+                        "payAnOrderInCash": { "href": "/api/cash-registers/${stand.id}/sales/cash", "method": "POST" },
+                        "payAnOrderByCard": { "href": "/api/cash-registers/${stand.id}/sales/card", "method": "POST" }
                       }
                     }
                     """,
@@ -631,10 +646,10 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         follow(link, summerFestivalToken, order(lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
     }
 
-    // Link payAnOrder of the order total: an empty order cannot be paid
+    // Links payAnOrderInCash and payAnOrderByCard of the order total: an empty order cannot be paid
 
     @Test
-    fun `should offer to pay an order of cups without any item`() {
+    fun `should offer to pay in cash and by card an order of cups without any item`() {
         // Given
         val stand = givenAStand(cupDepositCents = 100)
         val token = givenAVolunteerIn(stand.id)
@@ -645,13 +660,15 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         // Then
         total.andExpect {
             status { isOk() }
-            jsonPath("$._links.payAnOrder.href") { value("/api/cash-registers/${stand.id}/sales") }
-            jsonPath("$._links.payAnOrder.method") { value("POST") }
+            jsonPath("$._links.payAnOrderInCash.href") { value("/api/cash-registers/${stand.id}/sales/cash") }
+            jsonPath("$._links.payAnOrderInCash.method") { value("POST") }
+            jsonPath("$._links.payAnOrderByCard.href") { value("/api/cash-registers/${stand.id}/sales/card") }
+            jsonPath("$._links.payAnOrderByCard.method") { value("POST") }
         }
     }
 
     @Test
-    fun `should offer no payment for an empty order`() {
+    fun `should offer neither cash nor card for an empty order`() {
         // Given
         val stand = givenAStand(cupDepositCents = 100)
         val token = givenAVolunteerIn(stand.id)
@@ -663,11 +680,12 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         total.andExpect {
             status { isOk() }
             jsonPath("$.totalCents") { value(0) }
-            jsonPath("$._links.payAnOrder") { doesNotExist() }
+            jsonPath("$._links.payAnOrderInCash") { doesNotExist() }
+            jsonPath("$._links.payAnOrderByCard") { doesNotExist() }
         }
     }
 
-    // POST /api/cash-registers/{eventId}/sales, followed from the link payAnOrder of the order total
+    // POST /api/cash-registers/{eventId}/sales/cash, followed from the link payAnOrderInCash of the order total
 
     @Test
     fun `should record an order paid in cash and answer the sale with its id, total and payment method`() {
@@ -675,45 +693,45 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val stand = givenAStand(items = listOf(lemonade, crepe), cupDepositCents = 100)
         val (lemonadeId, crepeId) = stand.menuItemIds
         val token = givenAVolunteerIn(stand.id)
-        val payAnOrder = payAnOrderLinkOf(stand, token, lemonadeId to 2, crepeId to 1, cups = 2)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, token, lemonadeId to 2, crepeId to 1, cups = 2)
         val saleId = UUID.randomUUID()
 
         // When
-        val sale = follow(payAnOrder, token, payment(saleId, lemonadeId to 2, crepeId to 1, cups = 2, paymentMethod = "CASH"))
+        val sale = follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2, crepeId to 1, cups = 2))
 
         // Then
         sale.isTheSale(saleId, totalCents = 850, paymentMethod = "CASH")
     }
 
     @Test
-    fun `should answer the same sale when the same order is paid again after the answer was lost`() {
+    fun `should answer the same sale when the same order is paid in cash again after the answer was lost`() {
         // Given
         val stand = givenAStand(items = listOf(lemonade, crepe))
         val (lemonadeId) = stand.menuItemIds
         val token = givenAVolunteerIn(stand.id)
-        val payAnOrder = payAnOrderLinkOf(stand, token, lemonadeId to 2)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, token, lemonadeId to 2)
         val saleId = UUID.randomUUID()
-        follow(payAnOrder, token, payment(saleId, lemonadeId to 2, paymentMethod = "CARD")).andExpect { status { isCreated() } }
+        follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2)).andExpect { status { isCreated() } }
 
         // When
-        val replay = follow(payAnOrder, token, payment(saleId, lemonadeId to 2, paymentMethod = "CARD"))
+        val replay = follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2))
 
         // Then
-        replay.isTheSale(saleId, totalCents = 400, paymentMethod = "CARD")
+        replay.isTheSale(saleId, totalCents = 400, paymentMethod = "CASH")
     }
 
     @Test
-    fun `should refuse another order paid under a sale id already recorded, with its error code`() {
+    fun `should refuse another order paid in cash under a sale id already recorded, with its error code`() {
         // Given
         val stand = givenAStand(items = listOf(lemonade, crepe))
         val (lemonadeId, crepeId) = stand.menuItemIds
         val token = givenAVolunteerIn(stand.id)
-        val payAnOrder = payAnOrderLinkOf(stand, token, lemonadeId to 2)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, token, lemonadeId to 2)
         val saleId = UUID.randomUUID()
-        follow(payAnOrder, token, payment(saleId, lemonadeId to 2)).andExpect { status { isCreated() } }
+        follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2)).andExpect { status { isCreated() } }
 
         // When / Then
-        follow(payAnOrder, token, payment(saleId, crepeId to 1)).andExpectProblem(
+        follow(payAnOrderInCash, token, payment(saleId, crepeId to 1)).andExpectProblem(
             409,
             "Sale already recorded",
             "Another order was already paid under this sale id.",
@@ -722,15 +740,15 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse to pay an empty order, with its error code`() {
+    fun `should refuse to pay an empty order in cash, with its error code`() {
         // Given the link to pay of an order of the same stand, as an empty order offers none
         val stand = givenAStand()
         val (lemonadeId) = stand.menuItemIds
         val token = givenAVolunteerIn(stand.id)
-        val payAnOrder = payAnOrderLinkOf(stand, token, lemonadeId to 1)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, token, lemonadeId to 1)
 
         // When / Then
-        follow(payAnOrder, token, payment(UUID.randomUUID(), cups = 0)).andExpectProblem(
+        follow(payAnOrderInCash, token, payment(UUID.randomUUID(), cups = 0)).andExpectProblem(
             400,
             "Nothing to pay",
             "An empty order has nothing to pay.",
@@ -739,17 +757,17 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse to pay an item that is not on the menu of the stand, with its error code`() {
+    fun `should refuse to pay in cash an item that is not on the menu of the stand, with its error code`() {
         // Given
         val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
         val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310", items = listOf(candyFloss))
         val (lemonadeId) = villageFair.menuItemIds
         val candyFlossId = summerFestival.menuItemIds.single()
         val token = givenAVolunteerIn(villageFair.id, "4821")
-        val payAnOrder = payAnOrderLinkOf(villageFair, token, lemonadeId to 1)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(villageFair, token, lemonadeId to 1)
 
         // When / Then
-        follow(payAnOrder, token, payment(UUID.randomUUID(), candyFlossId to 1)).andExpectProblem(
+        follow(payAnOrderInCash, token, payment(UUID.randomUUID(), candyFlossId to 1)).andExpectProblem(
             404,
             "Menu item not found",
             "The menu has no item with the id $candyFlossId.",
@@ -758,27 +776,141 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should refuse to pay an order without a volunteer session`() {
+    fun `should refuse to pay an order in cash without a volunteer session`() {
         // Given
         val stand = givenAStand()
         val (lemonadeId) = stand.menuItemIds
-        val payAnOrder = payAnOrderLinkOf(stand, givenAVolunteerIn(stand.id), lemonadeId to 1)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, givenAVolunteerIn(stand.id), lemonadeId to 1)
 
         // When / Then
-        follow(payAnOrder, token = null, body = payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+        follow(payAnOrderInCash, token = null, body = payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
     }
 
     @Test
-    fun `should refuse to pay an order of a stand for the volunteer session of another stand`() {
+    fun `should refuse to pay in cash an order of a stand for the volunteer session of another stand`() {
         // Given
         val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
         val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
         val (lemonadeId) = villageFair.menuItemIds
-        val payAnOrder = payAnOrderLinkOf(villageFair, givenAVolunteerIn(villageFair.id, "4821"), lemonadeId to 1)
+        val payAnOrderInCash = payAnOrderInCashLinkOf(villageFair, givenAVolunteerIn(villageFair.id, "4821"), lemonadeId to 1)
         val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
 
         // When / Then
-        follow(payAnOrder, summerFestivalToken, payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+        follow(payAnOrderInCash, summerFestivalToken, payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    // POST /api/cash-registers/{eventId}/sales/card, followed from the link payAnOrderByCard of the order total
+
+    @Test
+    fun `should record an order paid by card and answer the sale with its id, total and payment method`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe), cupDepositCents = 100)
+        val (lemonadeId, crepeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val payAnOrderByCard = payAnOrderByCardLinkOf(stand, token, lemonadeId to 2, crepeId to 1, cups = 2)
+        val saleId = UUID.randomUUID()
+
+        // When
+        val sale = follow(payAnOrderByCard, token, payment(saleId, lemonadeId to 2, crepeId to 1, cups = 2))
+
+        // Then
+        sale.isTheSale(saleId, totalCents = 850, paymentMethod = "CARD")
+    }
+
+    @Test
+    fun `should answer the same sale when the same order is paid by card again after the answer was lost`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe))
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val payAnOrderByCard = payAnOrderByCardLinkOf(stand, token, lemonadeId to 2)
+        val saleId = UUID.randomUUID()
+        follow(payAnOrderByCard, token, payment(saleId, lemonadeId to 2)).andExpect { status { isCreated() } }
+
+        // When
+        val replay = follow(payAnOrderByCard, token, payment(saleId, lemonadeId to 2))
+
+        // Then
+        replay.isTheSale(saleId, totalCents = 400, paymentMethod = "CARD")
+    }
+
+    @Test
+    fun `should refuse to pay by card a sale already paid in cash, with its error code`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe))
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        follow(payAnOrderInCashLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2))
+            .andExpect { status { isCreated() } }
+
+        // When / Then
+        follow(payAnOrderByCardLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2)).andExpectProblem(
+            409,
+            "Sale already recorded",
+            "Another order was already paid under this sale id.",
+            "SALE_ALREADY_RECORDED",
+        )
+    }
+
+    @Test
+    fun `should refuse to pay an empty order by card, with its error code`() {
+        // Given the link to pay of an order of the same stand, as an empty order offers none
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val payAnOrderByCard = payAnOrderByCardLinkOf(stand, token, lemonadeId to 1)
+
+        // When / Then
+        follow(payAnOrderByCard, token, payment(UUID.randomUUID(), cups = 0)).andExpectProblem(
+            400,
+            "Nothing to pay",
+            "An empty order has nothing to pay.",
+            "NOTHING_TO_PAY",
+        )
+    }
+
+    @Test
+    fun `should refuse to pay by card an item that is not on the menu of the stand, with its error code`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310", items = listOf(candyFloss))
+        val (lemonadeId) = villageFair.menuItemIds
+        val candyFlossId = summerFestival.menuItemIds.single()
+        val token = givenAVolunteerIn(villageFair.id, "4821")
+        val payAnOrderByCard = payAnOrderByCardLinkOf(villageFair, token, lemonadeId to 1)
+
+        // When / Then
+        follow(payAnOrderByCard, token, payment(UUID.randomUUID(), candyFlossId to 1)).andExpectProblem(
+            404,
+            "Menu item not found",
+            "The menu has no item with the id $candyFlossId.",
+            "MENU_ITEM_NOT_FOUND",
+        )
+    }
+
+    @Test
+    fun `should refuse to pay an order by card without a volunteer session`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val payAnOrderByCard = payAnOrderByCardLinkOf(stand, givenAVolunteerIn(stand.id), lemonadeId to 1)
+
+        // When / Then
+        follow(payAnOrderByCard, token = null, body = payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to pay by card an order of a stand for the volunteer session of another stand`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
+        val (lemonadeId) = villageFair.menuItemIds
+        val payAnOrderByCard = payAnOrderByCardLinkOf(villageFair, givenAVolunteerIn(villageFair.id, "4821"), lemonadeId to 1)
+        val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
+
+        // When / Then
+        follow(payAnOrderByCard, summerFestivalToken, payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
     }
 
     // Rule: A volunteer session opens no organizer screen

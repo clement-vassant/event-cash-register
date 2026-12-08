@@ -252,11 +252,11 @@ class LoggingIntegrationTest : IntegrationTest() {
                 .get("id")
                 .asString()
         val order = """{"quantities": {"$lemonadeId": 1}, "cups": 0}"""
-        val payAnOrder = follow(cashRegister.link("takeAnOrder"), token, order).body().link("payAnOrder")
+        val payAnOrderInCash = follow(cashRegister.link("takeAnOrder"), token, order).body().link("payAnOrderInCash")
         val saleId = UUID.randomUUID()
 
         // When
-        follow(payAnOrder, token, """{"saleId": "$saleId", "quantities": {"$lemonadeId": 1}, "cups": 0, "paymentMethod": "CASH"}""")
+        follow(payAnOrderInCash, token, """{"saleId": "$saleId", "quantities": {"$lemonadeId": 1}, "cups": 0}""")
             .andExpect { status { isCreated() } }
 
         // Then
