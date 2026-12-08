@@ -2,7 +2,7 @@
 
 > Draft: this spec is proposed and not validated yet; nothing of it is implemented.
 
-**What it does.** At the counter, once the customer's order is composed, a volunteer charges it in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid and its payment method. The sale only tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
+**What it does.** At the counter, once the customer's order is composed, a volunteer charges it in cash (« Espèces ») or by card on the payment terminal (« Carte »), whatever its brand. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method and the time it was charged at, which no screen shows yet. The sale only tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then starts a new order for the next customer.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
@@ -30,6 +30,11 @@ Feature: Charge an order
       Given the order holds 1 « Crêpe »
       When the volunteer charges the order by card
       Then a sale of 2,50 € paid by card is recorded for « Fête du village »
+
+    Example: The sale keeps the time it was charged at
+      Given the order holds 1 « Crêpe »
+      When the volunteer charges the order in cash on 13/06/2027 at 15:42
+      Then the sale is recorded as charged on 13/06/2027 at 15:42
 
   Rule: An empty order cannot be charged
 
@@ -86,6 +91,7 @@ Feature: Charge an order
       And its sale was recorded but the answer never reached the phone
       When the volunteer charges the order again
       Then only one sale of 4,00 € is recorded for « Fête du village »
+      And it keeps the time it was first charged at
 
     Example: The server cannot be reached while charging
       Given the order holds 2 « Limonade 25 cl »
