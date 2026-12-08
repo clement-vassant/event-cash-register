@@ -30,7 +30,8 @@ Monorepo :
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
 - Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte et la consigne sont figées, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès.
 - Le bénévole qui scanne le QR code entre dans la caisse avec le code d'accès, sans compte : il y voit le nom de l'événement et sa carte avec les prix, et y reste 12 heures sur son téléphone, sans retaper le code ; trop de codes faux en une minute bloquent les essais une minute.
-- Il y saisit la commande d'un client avec « + » et « − », article par article et gobelet par gobelet, et lit le total calculé par l'app, consigne comprise ; la commande en cours reste sur son téléphone jusqu'à ce qu'il la vide.
+- Il y saisit la commande d'un client avec « + » et « − », article par article et gobelet par gobelet, et lit le total calculé par l'app, consigne comprise ; la commande en cours reste sur son téléphone jusqu'à ce qu'il l'encaisse ou la vide.
+- Il encaisse la commande par « Espèces », en un appui, ou par « Carte », après avoir saisi le montant affiché sur le terminal de paiement et confirmé « Paiement accepté » : la vente est enregistrée avec son moyen de paiement, et la caisse repart d'une commande vide pour le client suivant.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 
 Le guide de chaque tâche, écran par écran et rôle par rôle, et ce qui n'est pas encore possible sont dans [docs/features.md](docs/features.md). La spec des use cases est dans [docs/use-cases/](docs/use-cases/README.md), l'API dans [docs/api.md](docs/api.md), le vocabulaire dans [docs/glossary.md](docs/glossary.md) et le découpage du code dans [docs/architecture.md](docs/architecture.md).

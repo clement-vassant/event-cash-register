@@ -206,7 +206,7 @@ Le bénévole tient la caisse de la buvette pendant l'événement, sur son tél�
 
 ### Entrer dans la caisse
 
-À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients (voir [Saisir une commande](#saisir-une-commande)). L'encaissement n'est pas encore livré.
+À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients, puis les encaisser (voir [Saisir une commande](#saisir-une-commande) et [Encaisser une commande](#encaisser-une-commande)).
 
 1. Scannez le QR code que l'organisateur montre une fois la buvette ouverte, ou ouvrez le lien qu'il vous a envoyé. Le téléphone affiche « Caisse bénévoles », sans demander de mot de passe ; la page ne montre rien de l'événement tant que le code n'est pas tapé.
 2. Tapez le code d'accès bénévoles que l'organisateur vous a donné dans « Code d'accès » (le téléphone propose son clavier de chiffres), puis appuyez sur « Entrer » (le bouton affiche « Vérification… » pendant la vérification).
@@ -231,18 +231,18 @@ Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à no
 
 ### Saisir une commande
 
-À quoi ça sert : au comptoir, composer la commande d'un client sur la carte, gobelets compris, et lire le total à lui demander. L'app fait tous les calculs. La commande n'est ni payée ni enregistrée : l'encaissement n'est pas encore livré.
+À quoi ça sert : au comptoir, composer la commande d'un client sur la carte, gobelets compris, et lire le total à lui demander. L'app fait tous les calculs. Saisir une commande ne l'enregistre pas : elle le devient une fois encaissée (voir [Encaisser une commande](#encaisser-une-commande)).
 
 1. Dans la caisse, sous « Carte », chaque article porte « − », sa quantité et « + ». Appuyez sur « + » pour ajouter l'article à la commande, sur « − » pour en retirer un (un lecteur d'écran les annonce « Ajouter Limonade 25 cl » et « Retirer Limonade 25 cl »). « − » n'apparaît que pour un article déjà dans la commande. Il n'y a aucun chiffre à taper.
 2. Si la buvette prête des gobelets, la ligne « Gobelets », sous la carte, se règle de la même façon (« Ajouter un gobelet », « Retirer un gobelet »), sous le rappel « Consigne gobelet : 1,00 € ». Une nouvelle commande compte 0 gobelet : ajoutez ceux que le client prend, aucun s'il a déjà le sien. Une commande peut ne compter que des gobelets.
 3. En bas de l'écran, lisez le total, par exemple « Total : 8,50 € ».
-4. Le client servi, appuyez sur « Vider la commande ». L'app demande « Vider la commande ? » : appuyez sur « Vider » pour repartir d'une commande vide pour le client suivant, ou sur « Annuler » pour garder la commande.
+4. Encaissez la commande (voir [Encaisser une commande](#encaisser-une-commande)) : la caisse repart alors d'une commande vide pour le client suivant. Pour abandonner une commande sans l'encaisser, appuyez sur « Vider la commande » : l'app demande « Vider la commande ? » ; appuyez sur « Vider » pour repartir d'une commande vide, ou sur « Annuler » pour garder la commande.
 
 Ce que l'app calcule pour vous : le montant de chaque article commandé (2 « Limonade 25 cl » à 2,00 € : « 4,00 € »), affiché au bout de sa ligne ; la consigne des gobelets (2 gobelets à 1,00 € : « 2,00 € ») ; et le total, articles et consigne compris. Une commande vide affiche « Commande vide » et « Total : 0,00 € ». Après chaque appui, la quantité change tout de suite ; le temps que l'app recalcule, les montants passent en gris et le total affiche « Total : Calcul… ». Les prix et la consigne sont ceux figés à l'ouverture de la buvette.
 
 Si la buvette ne prête pas de gobelets (consigne à 0), la caisse n'affiche ni « Gobelets » ni « Consigne gobelet ».
 
-Ce que l'app retient : la commande en cours reste sur le téléphone tant qu'elle n'est pas vidée, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compose sa propre commande sur son téléphone, sans gêner les autres.
+Ce que l'app retient : la commande en cours reste sur le téléphone tant qu'elle n'est ni encaissée ni vidée, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compose sa propre commande sur son téléphone, sans gêner les autres.
 
 Ce que l'app signale :
 
@@ -253,6 +253,41 @@ Ce que l'app signale :
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande en cours revient |
 | La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
 
+### Encaisser une commande
+
+À quoi ça sert : une fois la commande saisie et le total annoncé au client, enregistrer la vente, payée en espèces ou par carte bancaire. L'app retient seulement le moyen de paiement, pour que l'organisateur sache en fin d'événement ce que la caisse doit contenir.
+
+Les boutons « Espèces » et « Carte » s'affichent en bas de l'écran, sous le total, dès que la commande compte au moins un article ou un gobelet ; une commande vide n'en affiche aucun. Ils restent grisés le temps que l'app recalcule le total.
+
+En espèces :
+
+1. Prenez les espèces du client et rendez-lui la monnaie : l'app ne demande pas la somme reçue et ne calcule pas la monnaie à rendre.
+2. Appuyez sur « Espèces » : la vente est enregistrée tout de suite, sans confirmation (le bouton affiche « Enregistrement… » pendant l'enregistrement).
+
+Par carte :
+
+1. Appuyez sur « Carte ». L'app affiche le montant à taper, par exemple « Saisissez 8,50 € sur le terminal de paiement ».
+2. Tapez ce montant sur le terminal de paiement et faites payer le client. L'app ne pilote pas le terminal et ne sait pas si le paiement est passé : c'est vous qui le confirmez.
+3. Si le terminal accepte le paiement, appuyez sur « Paiement accepté » : la vente est enregistrée (le bouton affiche « Enregistrement… »). Si le paiement est refusé ou si le client change d'avis, appuyez sur « Annuler » : rien n'est enregistré et la commande reste telle quelle, à encaisser autrement ou à modifier.
+
+Une fois la vente enregistrée, la caisse revient d'elle-même à une commande vide (« Commande vide », « Total : 0,00 € ») et confirme « Vente enregistrée » ; ce message disparaît au premier appui de la commande suivante.
+
+Pendant l'étape « Carte » et pendant l'enregistrement, « + » et « − » ne répondent pas : la commande ne change plus tant que le paiement est en cours.
+
+Attention : une vente enregistrée ne s'annule pas encore dans l'app. Un appui par erreur sur « Espèces » enregistre la vente.
+
+Ce que l'app signale :
+
+| Situation | Ce qui se passe |
+|---|---|
+| Le serveur ne répond pas pendant l'enregistrement | « Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez. », et le bouton « Réessayer » remplace « Espèces » et « Carte ». La commande reste en place. Appuyez sur « Réessayer » sans modifier la commande : même si le premier essai était passé, l'app n'enregistre qu'une seule vente. Pour une carte, « Réessayer » ne redemande pas le montant |
+| Vous modifiez ou videz la commande au lieu de réessayer | Le message disparaît, et la commande modifiée s'encaisse comme une nouvelle vente : si le premier essai était passé, il reste enregistré |
+| La page s'est rechargée avant la réponse | La commande revient avec « Espèces » et « Carte » : appuyez sur le même moyen de paiement, l'app n'enregistre qu'une seule vente |
+| L'app ne peut pas enregistrer la vente sous cet essai, par exemple parce qu'un essai resté sans réponse avait été fait avec l'autre moyen de paiement | « Cette vente n'a pas pu être enregistrée. Encaissez à nouveau. » ; la commande reste en place, appuyez de nouveau sur « Espèces » ou « Carte » |
+| La commande gardée sur le téléphone ne correspond plus à la buvette | « Cette commande n'était plus valable : elle a été vidée. », rien n'est enregistré et la commande repart vide |
+| L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande revient avec « Espèces » et « Carte », et l'encaisser de nouveau n'enregistre qu'une seule vente |
+| La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
+
 ## Pas encore possible
 
 - Modifier ou supprimer un événement préparé.
@@ -260,8 +295,11 @@ Ce que l'app signale :
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
 - Marquer un article en rupture pendant le service.
-- Encaisser une commande, pour les bénévoles : vente en espèces, ou par carte bancaire (le montant est saisi à la main sur le terminal de paiement, l'app ne le pilote pas). Une commande saisie n'est pas encore enregistrée.
-- Corriger ou annuler une vente une fois encaissée.
+- Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
+- Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
+- Ne proposer que « Espèces » quand la buvette n'a pas de terminal de carte : « Espèces » et « Carte » sont toujours proposés tous les deux.
+- Corriger ou annuler une vente une fois encaissée, même après un appui par erreur sur « Espèces ».
+- Retrouver les ventes enregistrées, leur heure ou un numéro de vente : aucun écran ne les affiche.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».

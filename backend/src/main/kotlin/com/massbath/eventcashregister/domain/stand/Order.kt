@@ -10,7 +10,7 @@ import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import org.jmolecules.ddd.annotation.ValueObject
 
-/** What a customer orders at the counter, priced at the menu of the stand, before payment. It is never recorded. */
+/** What a customer orders at the counter, priced at the menu of the stand, before payment. Paying it records a sale, never the order itself. */
 @ValueObject
 @ConsistentCopyVisibility
 data class Order private constructor(

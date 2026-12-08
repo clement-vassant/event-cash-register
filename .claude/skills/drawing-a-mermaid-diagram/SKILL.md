@@ -19,7 +19,7 @@ Pars de ce que l'humain qui relit doit comprendre ou trancher, pas de ce qui est
 |---|---|---|
 | Un parcours d'écran en écran, avec ses confirmations | `flowchart TD` | un écran ou une boîte de dialogue |
 | Les états d'un agrégat et les actions qui les font passer | `stateDiagram-v2` avec `direction LR` | un état |
-| Un geste d'un acteur qui déclenche quelque chose chez un autre (l'organisateur ouvre, le bénévole scanne), ou des échanges avec un système (API, SumUp) | `sequenceDiagram`, en plus du parcours | un participant |
+| Un geste d'un acteur qui déclenche quelque chose chez un autre (l'organisateur ouvre, le bénévole scanne), ou des échanges avec un système (API, terminal de paiement) | `sequenceDiagram`, en plus du parcours | un participant |
 | Ce que montre un seul écran (à la place d'un croquis ASCII) | `block-beta` avec `columns 2` | une case |
 | Une liste de cas, une comparaison | **pas de schéma** : un tableau | |
 

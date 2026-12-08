@@ -1,6 +1,6 @@
 # UC6. Take an order (`TakeAnOrder`)
 
-**What it does.** At the counter, a volunteer in the cash register composes a customer's order from the menu: each item has « − », its quantity and « + », and the volunteer sets the number of cups the customer takes the same way, never typing a figure. After each change, the cash register shows the lines of the order in the order of the menu, each with its amount, the cups at the cup deposit, and « Total : … » as computed by the API. « Vider la commande », once confirmed, starts over for the next customer. Taking the payment is the next use case: the order is neither paid nor recorded yet.
+**What it does.** At the counter, a volunteer in the cash register composes a customer's order from the menu: each item has « − », its quantity and « + », and the volunteer sets the number of cups the customer takes the same way, never typing a figure. After each change, the cash register shows the lines of the order in the order of the menu, each with its amount, the cups at the cup deposit, and « Total : … » as computed by the API. « Vider la commande », once confirmed, starts over for the next customer. Taking an order neither pays nor records it: the volunteer then has it paid, see [Pay an order](pay-an-order.md).
 
 The order in progress stays on the phone, kept through a reload. `TakeAnOrder` is not a write: it reads the stand through `StandRepository.getOpen` (an order exists only while the stand is open) and asks the `OpenStand` to take the order (`takeAnOrder`), at the menu and cup deposit frozen when the stand opened, which returns an `Order`, a value object with its `OrderLine`s (`MenuItem` and `Quantity`, 1 or more), its `CupCount` (0 or more, 0 by default), its cup deposit total and its total. Nothing is saved, so it never clashes with another phone. An item that is not on the menu of the event is refused (`MenuItemNotFound`); cups on a stand that lends none are refused (`StandLendsNoCups`). The cash register (`CashRegisterView`) also tells whether the stand lends cups and shows « Consigne gobelet : 1,00 € ».
 
@@ -10,7 +10,7 @@ The order in progress stays on the phone, kept through a reload. `TakeAnOrder` i
 Feature: Take an order
   At the counter, a volunteer in the cash register composes a customer's order
   from the menu, sets how many cups the customer takes, and reads the total.
-  The order is neither paid nor recorded yet: taking the payment is the next use case.
+  Taking an order neither pays nor records it: paying it is another use case.
 
   Background:
     Given the stand of « Fête du village » is open with « Limonade 25 cl » at 2,00 €, then « Crêpe » at 2,50 €
