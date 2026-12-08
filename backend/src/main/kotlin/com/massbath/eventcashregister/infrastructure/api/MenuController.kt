@@ -6,6 +6,9 @@ import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.ReviseAMenuItemRequest
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
@@ -44,7 +47,11 @@ class MenuController(
         @PathVariable eventId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<AddedMenuItemResponse> {
-        val id = addAMenuItem(session.association, AddAMenuItemRequest(eventId, body.name, body.category, body.priceCents))
+        val id =
+            addAMenuItem(
+                session.association,
+                AddAMenuItemRequest(EventId(eventId), body.name, body.category, Money.ofCents(body.priceCents)),
+            )
         return ResponseEntity
             .created(URI.create(linkTo(MenuController::revise, eventId, id.value).href))
             .body(AddedMenuItemResponse(id.value))
@@ -57,7 +64,10 @@ class MenuController(
         @PathVariable itemId: UUID,
         @RequestBody body: MenuItemBody,
     ): ResponseEntity<Unit> {
-        reviseAMenuItem(session.association, ReviseAMenuItemRequest(eventId, itemId, body.name, body.category, body.priceCents))
+        reviseAMenuItem(
+            session.association,
+            ReviseAMenuItemRequest(EventId(eventId), MenuItemId(itemId), body.name, body.category, Money.ofCents(body.priceCents)),
+        )
         return ResponseEntity.noContent().build()
     }
 
@@ -67,7 +77,7 @@ class MenuController(
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
     ): ResponseEntity<Unit> {
-        removeAMenuItem(session.association, eventId, itemId)
+        removeAMenuItem(session.association, EventId(eventId), MenuItemId(itemId))
         return ResponseEntity.noContent().build()
     }
 }

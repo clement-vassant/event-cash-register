@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.api
 
 import com.massbath.eventcashregister.application.preparation.OpenTheStand
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.infrastructure.security.association
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
@@ -21,7 +22,7 @@ class StandOpeningController(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable eventId: UUID,
     ): ResponseEntity<Unit> {
-        openTheStand(session.association, eventId)
+        openTheStand(session.association, EventId(eventId))
         return ResponseEntity.noContent().build()
     }
 }

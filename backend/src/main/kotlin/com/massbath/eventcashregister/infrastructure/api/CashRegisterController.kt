@@ -11,10 +11,12 @@ import com.massbath.eventcashregister.application.checkout.PayAnOrderRequest
 import com.massbath.eventcashregister.application.checkout.SaleView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
+import com.massbath.eventcashregister.application.checkout.TakeAnOrderRequest
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.SaleId
+import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Links
@@ -53,7 +55,13 @@ data class CashRegisterResponse(
 data class TakeAnOrderBody(
     val quantities: Map<UUID, Int>,
     val cups: Int,
-)
+) {
+    fun toRequest(eventId: UUID): TakeAnOrderRequest =
+        TakeAnOrderRequest(
+            EventId(eventId),
+            OrderSelection.create(quantities.mapKeys { (id, _) -> MenuItemId(id) }, cups),
+        )
+}
 
 data class OrderResponse(
     val lines: List<OrderLineResponse>,
@@ -73,8 +81,7 @@ data class PayAnOrderBody(
         PayAnOrderRequest(
             EventId(eventId),
             SaleId(saleId),
-            quantities.mapKeys { (id, _) -> MenuItemId(id) },
-            cups,
+            OrderSelection.create(quantities.mapKeys { (id, _) -> MenuItemId(id) }, cups),
         )
 }
 
@@ -112,7 +119,7 @@ class CashRegisterController(
         @PathVariable eventId: UUID,
         @RequestBody body: EnterTheCashRegisterBody,
     ): VolunteerSessionResponse {
-        val session = enterTheCashRegister(eventId, body.accessCode)
+        val session = enterTheCashRegister(EventId(eventId), body.accessCode)
         log.info("Volunteer entered the cash register of event {}, session until {}", eventId, session.expiresAt)
         return VolunteerSessionResponse(session.token, session.expiresAt)
     }
@@ -120,14 +127,14 @@ class CashRegisterController(
     @GetMapping("/{eventId}")
     fun show(
         @PathVariable eventId: UUID,
-    ): CashRegisterResponse = showTheCashRegister(eventId).toResponse(eventId)
+    ): CashRegisterResponse = showTheCashRegister(EventId(eventId)).toResponse(eventId)
 
     // A computation without effect, posted because its input is a body: nothing is recorded.
     @PostMapping("/{eventId}/order-total")
     fun takeAnOrder(
         @PathVariable eventId: UUID,
         @RequestBody body: TakeAnOrderBody,
-    ): OrderResponse = takeAnOrder(eventId, body.quantities, body.cups).toResponse(eventId)
+    ): OrderResponse = takeAnOrder(body.toRequest(eventId)).toResponse(eventId)
 
     // Paying the same sale id again answers the same sale: the phone retries when the first answer was lost.
     @PostMapping("/{eventId}/sales/cash")

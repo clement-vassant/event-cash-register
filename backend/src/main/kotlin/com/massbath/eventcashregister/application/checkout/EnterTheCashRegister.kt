@@ -3,7 +3,6 @@ package com.massbath.eventcashregister.application.checkout
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.stand.StandRepository
 import org.jmolecules.architecture.hexagonal.PrimaryPort
-import java.util.UUID
 
 @PrimaryPort
 class EnterTheCashRegister(
@@ -11,10 +10,10 @@ class EnterTheCashRegister(
     private val sessions: VolunteerSessions,
 ) {
     operator fun invoke(
-        eventId: UUID,
+        eventId: EventId,
         typedCode: String,
     ): VolunteerSession {
-        val stand = stands.getOpen(EventId(eventId))
+        val stand = stands.getOpen(eventId)
         stand.letInAVolunteer(typedCode)
         return sessions.open(stand.id)
     }

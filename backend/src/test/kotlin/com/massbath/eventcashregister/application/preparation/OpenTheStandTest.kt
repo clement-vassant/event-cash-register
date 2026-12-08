@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotInPreparation
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
@@ -40,7 +41,7 @@ class OpenTheStandTest {
         val event = givenAnEventInPreparation(menuOf(lemonadeId to lemonade))
 
         // When
-        openTheStand(ourAssociation, event.id.value)
+        openTheStand(ourAssociation, event.id)
 
         // Then
         assertThat(events).hasOpenEvent(event.id)
@@ -53,7 +54,7 @@ class OpenTheStandTest {
             villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe), cupDepositCents = 100).also(events::save)
 
         // When
-        openTheStand(ourAssociation, event.id.value)
+        openTheStand(ourAssociation, event.id)
 
         // Then
         assertThat(events)
@@ -86,7 +87,7 @@ class OpenTheStandTest {
             ).also(events::save)
 
         // When
-        openTheStand(ourAssociation, event.id.value)
+        openTheStand(ourAssociation, event.id)
 
         // Then
         assertThat(events)
@@ -102,7 +103,7 @@ class OpenTheStandTest {
     fun `should open the stand of an event that does not lend cups`() {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 0).also(events::save)
 
-        openTheStand(ourAssociation, event.id.value)
+        openTheStand(ourAssociation, event.id)
 
         assertThat(events).hasOpenEvent(event.id).hasCupDepositOfCents(0).doesNotLendCups()
     }
@@ -113,7 +114,7 @@ class OpenTheStandTest {
         val event = givenAnEventInPreparation()
 
         // When
-        openTheStand(ourAssociation, event.id.value)
+        openTheStand(ourAssociation, event.id)
 
         // Then
         assertThat(events).hasOpenEvent(event.id).hasBeenChangedTimes(1)
@@ -125,7 +126,7 @@ class OpenTheStandTest {
         val event = givenAnEventInPreparation(Menu.empty())
 
         // When
-        val refusal = refusalOf { openTheStand(ourAssociation, event.id.value) }
+        val refusal = refusalOf { openTheStand(ourAssociation, event.id) }
 
         // Then
         refusal shouldBe EmptyMenu::class
@@ -138,7 +139,7 @@ class OpenTheStandTest {
         val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         // When
-        val refusal = refusalOf { openTheStand(ourAssociation, openEvent.id.value) }
+        val refusal = refusalOf { openTheStand(ourAssociation, openEvent.id) }
 
         // Then
         refusal shouldBe EventNotInPreparation::class
@@ -147,7 +148,7 @@ class OpenTheStandTest {
 
     @Test
     fun `should refuse to open the stand of an unknown event`() {
-        val unknownEventId = UUID.fromString("00000000-0000-0000-0000-000000000000")
+        val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         val refusal = refusalOf { openTheStand(ourAssociation, unknownEventId) }
 
@@ -163,7 +164,7 @@ class OpenTheStandTest {
             ChangedMeanwhileEventRepository(events) { read -> (read as EventInPreparation).addAMenuItem(crepeId, crepe) }
 
         // When
-        val refusal = refusalOf { OpenTheStand(changedMeanwhile)(ourAssociation, event.id.value) }
+        val refusal = refusalOf { OpenTheStand(changedMeanwhile)(ourAssociation, event.id) }
 
         // Then the change of the other organizer is kept, and the event is still in preparation
         refusal shouldBe EventChangedMeanwhile::class
@@ -177,7 +178,7 @@ class OpenTheStandTest {
             villageFairInPreparation(association = anotherAssociation, menu = menuOf(lemonadeId to lemonade)).also(events::save)
 
         // When
-        val refusal = refusalOf { openTheStand(ourAssociation, theirEvent.id.value) }
+        val refusal = refusalOf { openTheStand(ourAssociation, theirEvent.id) }
 
         // Then
         refusal shouldBe EventNotFound::class

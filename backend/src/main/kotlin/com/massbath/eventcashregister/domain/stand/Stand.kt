@@ -3,14 +3,12 @@ package com.massbath.eventcashregister.domain.stand
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
-import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
 import com.massbath.eventcashregister.domain.event.Menu
-import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
@@ -68,39 +66,32 @@ data class OpenStand internal constructor(
     }
 
     /** Prices an order at the frozen menu and cup deposit of the stand: nothing is recorded, the order stays on the phone. */
-    fun takeAnOrder(
-        quantities: Map<MenuItemId, Int>,
-        cups: Int,
-    ): Order {
-        val cupCount = CupCount.create(cups)
-        if (cupCount.isAny() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
-        return Order.of(menu, quantities, cupCount, cupDeposit)
+    fun takeAnOrder(selection: OrderSelection): Order {
+        if (selection.takesCups() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
+        return Order.of(menu, selection, cupDeposit)
     }
 
     /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid in cash at [now]. */
     fun payAnOrderInCash(
         saleId: SaleId,
-        quantities: Map<MenuItemId, Int>,
-        cups: Int,
+        selection: OrderSelection,
         now: Instant,
-    ): Sale = pay(saleId, quantities, cups, PaymentMethod.CASH, now)
+    ): Sale = pay(saleId, selection, PaymentMethod.CASH, now)
 
     /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid by card at [now]. */
     fun payAnOrderByCard(
         saleId: SaleId,
-        quantities: Map<MenuItemId, Int>,
-        cups: Int,
+        selection: OrderSelection,
         now: Instant,
-    ): Sale = pay(saleId, quantities, cups, PaymentMethod.CARD, now)
+    ): Sale = pay(saleId, selection, PaymentMethod.CARD, now)
 
     private fun pay(
         saleId: SaleId,
-        quantities: Map<MenuItemId, Int>,
-        cups: Int,
+        selection: OrderSelection,
         paymentMethod: PaymentMethod,
         now: Instant,
     ): Sale {
-        val order = takeAnOrder(quantities, cups)
+        val order = takeAnOrder(selection)
         if (order.isEmpty()) throw NothingToPay()
         return order.paidAs(saleId, id, paymentMethod, now)
     }

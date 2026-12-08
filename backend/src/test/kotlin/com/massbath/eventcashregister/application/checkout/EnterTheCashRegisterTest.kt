@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
@@ -46,7 +47,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
         // When
-        val session = enterTheCashRegister(event.id.value, "4821")
+        val session = enterTheCashRegister(event.id, "4821")
 
         // Then
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
@@ -56,7 +57,7 @@ class EnterTheCashRegisterTest {
     fun `should let a volunteer in with a code that starts with a zero`() {
         val event = givenAnOpenStand(volunteerAccessCode = "0482")
 
-        val session = enterTheCashRegister(event.id.value, "0482")
+        val session = enterTheCashRegister(event.id, "0482")
 
         assertThat(volunteerSessions).hasOpened(session, forTheCashRegisterOf = event.id)
     }
@@ -67,7 +68,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand()
 
         // When
-        enterTheCashRegister(event.id.value, "4821")
+        enterTheCashRegister(event.id, "4821")
 
         // Then
         assertThat(events).hasEventUnchanged(event)
@@ -81,7 +82,7 @@ class EnterTheCashRegisterTest {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "1234") }
+        val refusal = refusalOf { enterTheCashRegister(event.id, "1234") }
 
         // Then
         refusal shouldBe WrongVolunteerAccessCode::class
@@ -93,7 +94,7 @@ class EnterTheCashRegisterTest {
     fun `should refuse a malformed code as a wrong code`() {
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
 
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "482") }
+        val refusal = refusalOf { enterTheCashRegister(event.id, "482") }
 
         refusal shouldBe WrongVolunteerAccessCode::class
         assertThat(volunteerSessions).hasOpenedNoSession()
@@ -106,7 +107,7 @@ class EnterTheCashRegisterTest {
         givenAnOpenStand(name = "Summer festival", volunteerAccessCode = "7310")
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(villageFair.id.value, "7310") }
+        val refusal = refusalOf { enterTheCashRegister(villageFair.id, "7310") }
 
         // Then
         refusal shouldBe WrongVolunteerAccessCode::class
@@ -122,7 +123,7 @@ class EnterTheCashRegisterTest {
         events.save(event)
 
         // When
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "4821") }
+        val refusal = refusalOf { enterTheCashRegister(event.id, "4821") }
 
         // Then
         refusal shouldBe EventNotOpen::class
@@ -135,14 +136,14 @@ class EnterTheCashRegisterTest {
         val event = villageFairInPreparation(volunteerAccessCode = "4821")
         events.save(event)
 
-        val refusal = refusalOf { enterTheCashRegister(event.id.value, "1234") }
+        val refusal = refusalOf { enterTheCashRegister(event.id, "1234") }
 
         refusal shouldBe EventNotOpen::class
     }
 
     @Test
     fun `should refuse to let a volunteer into the cash register of an unknown event`() {
-        val unknownEventId = UUID.fromString("00000000-0000-0000-0000-000000000000")
+        val unknownEventId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
 
         val refusal = refusalOf { enterTheCashRegister(unknownEventId, "4821") }
 
@@ -157,10 +158,10 @@ class EnterTheCashRegisterTest {
     fun `should let a second volunteer into the cash register a volunteer is already in`() {
         // Given
         val event = givenAnOpenStand(volunteerAccessCode = "4821")
-        val leasSession = enterTheCashRegister(event.id.value, "4821")
+        val leasSession = enterTheCashRegister(event.id, "4821")
 
         // When
-        val tomsSession = enterTheCashRegister(event.id.value, "4821")
+        val tomsSession = enterTheCashRegister(event.id, "4821")
 
         // Then
         assertThat(volunteerSessions)
