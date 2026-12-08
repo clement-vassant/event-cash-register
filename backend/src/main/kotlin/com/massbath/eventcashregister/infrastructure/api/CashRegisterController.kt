@@ -5,7 +5,9 @@ import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.OrderView
-import com.massbath.eventcashregister.application.checkout.PayAnOrder
+import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
+import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
+import com.massbath.eventcashregister.application.checkout.SaleView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
@@ -63,7 +65,6 @@ data class PayAnOrderBody(
     val saleId: UUID,
     val quantities: Map<UUID, Int>,
     val cups: Int,
-    val paymentMethod: PaymentMethod,
 )
 
 data class SaleResponse(
@@ -92,7 +93,8 @@ class CashRegisterController(
     private val enterTheCashRegister: EnterTheCashRegister,
     private val showTheCashRegister: ShowTheCashRegister,
     private val takeAnOrder: TakeAnOrder,
-    private val payAnOrder: PayAnOrder,
+    private val payAnOrderInCash: PayAnOrderInCash,
+    private val payAnOrderByCard: PayAnOrderByCard,
 ) {
     @PostMapping("/{eventId}/session")
     fun enter(
@@ -117,15 +119,23 @@ class CashRegisterController(
     ): OrderResponse = takeAnOrder(eventId, body.quantities, body.cups).toResponse(eventId)
 
     // Paying the same sale id again answers the same sale: the phone retries when the first answer was lost.
-    @PostMapping("/{eventId}/sales")
+    @PostMapping("/{eventId}/sales/cash")
     @ResponseStatus(HttpStatus.CREATED)
-    fun payAnOrder(
+    fun payAnOrderInCash(
         @PathVariable eventId: UUID,
         @RequestBody body: PayAnOrderBody,
-    ): SaleResponse {
-        val sale = payAnOrder(eventId, body.saleId, body.quantities, body.cups, body.paymentMethod)
-        log.info("Sale {} recorded for event {}, paid by {}", sale.id, eventId, sale.paymentMethod)
-        return SaleResponse(sale.id, sale.totalCents, sale.paymentMethod)
+    ): SaleResponse = payAnOrderInCash(eventId, body.saleId, body.quantities, body.cups).toRecordedResponse(eventId)
+
+    @PostMapping("/{eventId}/sales/card")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun payAnOrderByCard(
+        @PathVariable eventId: UUID,
+        @RequestBody body: PayAnOrderBody,
+    ): SaleResponse = payAnOrderByCard(eventId, body.saleId, body.quantities, body.cups).toRecordedResponse(eventId)
+
+    private fun SaleView.toRecordedResponse(eventId: UUID): SaleResponse {
+        log.info("Sale {} recorded for event {}, paid by {}", id, eventId, paymentMethod)
+        return SaleResponse(id, totalCents, paymentMethod)
     }
 
     private fun OrderView.toResponse(eventId: UUID): OrderResponse =
@@ -150,7 +160,8 @@ class CashRegisterController(
     private fun StandAction.link(eventId: UUID): Link =
         when (this) {
             StandAction.TAKE_AN_ORDER -> linkTo(CashRegisterController::takeAnOrder, eventId)
-            StandAction.PAY_AN_ORDER -> linkTo(CashRegisterController::payAnOrder, eventId)
+            StandAction.PAY_AN_ORDER_IN_CASH -> linkTo(CashRegisterController::payAnOrderInCash, eventId)
+            StandAction.PAY_AN_ORDER_BY_CARD -> linkTo(CashRegisterController::payAnOrderByCard, eventId)
         }
 
     private fun CashRegisterItemView.toResponse(): CashRegisterItemResponse = CashRegisterItemResponse(id, name, priceCents)
