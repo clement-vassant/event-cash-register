@@ -255,10 +255,11 @@ Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de sess
 {"lines": [{"menuItemId": "<lemonadeId>", "name": "Limonade 25 cl", "priceCents": 200, "quantity": 2, "amountCents": 400},
            {"menuItemId": "<crepeId>", "name": "Crêpe", "priceCents": 250, "quantity": 1, "amountCents": 250}],
  "cups": 2, "cupDepositCents": 100, "cupDepositTotalCents": 200, "totalCents": 850,
- "_links": {"payAnOrder": {"href": "/api/cash-registers/<eventId>/sales", "method": "POST"}}}
+ "_links": {"payAnOrderInCash": {"href": "/api/cash-registers/<eventId>/sales/cash", "method": "POST"},
+            "payAnOrderByCard": {"href": "/api/cash-registers/<eventId>/sales/card", "method": "POST"}}}
 ```
 
-- `_links` : `payAnOrder` quand la commande a au moins un article ou un gobelet (`Order.availableActions`) ; une commande vide n'en a aucun. Pas de `self`.
+- `_links` : `payAnOrderInCash` et `payAnOrderByCard` quand la commande a au moins un article ou un gobelet (`Order.availableActions`) ; une commande vide n'en a aucun. Chaque moyen de paiement a son lien, pour qu'une règle puisse plus tard retirer la carte seule. Pas de `self`.
 
 - `lines` suit l'ordre de la carte, quel que soit l'ordre de `quantities` ; `amountCents` est le prix multiplié par la quantité. Une commande vide donne `lines` vide et `totalCents` 0.
 - `cupDepositTotalCents` est `cups` multiplié par la consigne gobelet `cupDepositCents` ; `totalCents` est la somme des lignes plus `cupDepositTotalCents`.
@@ -275,15 +276,15 @@ Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de sess
 
 Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », comme la lecture de la caisse. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
 
-### `POST /api/cash-registers/{eventId}/sales` : encaisser une commande
+### `POST /api/cash-registers/{eventId}/sales/cash` et `…/sales/card` : encaisser une commande en espèces ou par carte
 
-Le front l'atteint par le lien `payAnOrder` du total de la commande, avec le jeton de session bénévole de cet événement. La route calcule la commande comme `order-total`, au prix de la carte et à la consigne gobelet figées de la buvette, et l'enregistre comme une vente de l'événement, avec les noms, prix et consigne payés, son moyen de paiement et l'heure du paiement.
+Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash` ou `payAnOrderByCard`, avec le jeton de session bénévole de cet événement. La route calcule la commande comme `order-total`, au prix de la carte et à la consigne gobelet figées de la buvette, et l'enregistre comme une vente de l'événement, avec les noms, prix et consigne payés, son moyen de paiement (`CASH` pour `/cash`, `CARD` pour `/card`, sur le terminal de paiement) et l'heure du paiement.
 
 ```json
-{"saleId": "<uuid>", "quantities": {"<lemonadeId>": 2, "<crepeId>": 1}, "cups": 2, "paymentMethod": "CASH"}
+{"saleId": "<uuid>", "quantities": {"<lemonadeId>": 2, "<crepeId>": 1}, "cups": 2}
 ```
 
-`saleId` est tiré au hasard par le téléphone pour chaque commande : rejouer la même requête (la réponse s'est perdue) n'enregistre qu'une vente. `paymentMethod` vaut `CASH` (espèces) ou `CARD` (carte, sur le terminal de paiement) ; il n'est qu'une information de la vente.
+`saleId` est tiré au hasard par le téléphone pour chaque commande : rejouer la même requête (la réponse s'est perdue) n'enregistre qu'une vente.
 
 - 201, sans `_links` :
 
@@ -291,12 +292,12 @@ Le front l'atteint par le lien `payAnOrder` du total de la commande, avec le jet
 {"id": "<uuid>", "totalCents": 850, "paymentMethod": "CASH"}
 ```
 
-- Rejouer le même `saleId` avec la même commande et le même moyen de paiement répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement.
+- Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`).
 - Les refus de `order-total` s'appliquent, dans le même ordre, puis :
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `NOTHING_TO_PAY` | 400 | Nothing to pay | une commande sans article ni gobelet |
-| `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande déjà payée sous ce `saleId` |
+| `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande, ou un autre moyen de paiement, déjà payé sous ce `saleId` |
 
-Sans session bénévole de cet événement, la route répond 401 « Volunteer session required », comme `order-total`.
+Sans session bénévole de cet événement, chaque route répond 401 « Volunteer session required », comme `order-total`.
