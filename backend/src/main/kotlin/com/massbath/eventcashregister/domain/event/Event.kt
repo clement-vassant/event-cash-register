@@ -24,7 +24,30 @@ sealed interface Event {
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
     val version: Long
 
+    val status: EventStatus
+
     val availableActions: Set<EventAction>
+
+    companion object {
+        /** The event as it was stored, in the state it was stored in. */
+        fun hydrate(
+            id: EventId,
+            association: AssociationId,
+            name: EventName,
+            date: EventDate,
+            cashFloat: CashFloat,
+            accessCode: VolunteerAccessCode,
+            menu: Menu,
+            cupDeposit: CupDeposit,
+            status: EventStatus,
+            version: Long,
+        ): Event =
+            when (status) {
+                EventStatus.IN_PREPARATION ->
+                    EventInPreparation.of(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+                EventStatus.OPEN -> OpenEvent.of(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+            }
+    }
 }
 
 @AggregateRoot
@@ -40,6 +63,8 @@ data class EventInPreparation private constructor(
     override val cupDeposit: CupDeposit,
     override val version: Long,
 ) : Event {
+    override val status: EventStatus get() = EventStatus.IN_PREPARATION
+
     override val availableActions: Set<EventAction>
         get() =
             buildSet {
@@ -100,7 +125,7 @@ data class EventInPreparation private constructor(
                 )
             }
 
-        fun hydrate(
+        internal fun of(
             id: EventId,
             association: AssociationId,
             name: EventName,
@@ -128,6 +153,8 @@ data class OpenEvent private constructor(
     override val cupDeposit: CupDeposit,
     override val version: Long,
 ) : Event {
+    override val status: EventStatus get() = EventStatus.OPEN
+
     override val availableActions: Set<EventAction> get() = emptySet()
 
     companion object {
@@ -139,7 +166,7 @@ data class OpenEvent private constructor(
             }
         }
 
-        fun hydrate(
+        internal fun of(
             id: EventId,
             association: AssociationId,
             name: EventName,
