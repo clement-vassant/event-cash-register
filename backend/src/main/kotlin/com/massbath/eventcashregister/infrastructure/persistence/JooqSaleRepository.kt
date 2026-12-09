@@ -90,19 +90,17 @@ class JooqSaleRepository(
             }
         }
 
-    private fun SaleRecord.toSale(lines: List<SaleLineRecord>): Sale {
-        val paid =
-            PaidSale.hydrate(
-                id = SaleId(id!!),
-                eventId = EventId(eventId!!),
-                lines = lines.map { it.toSaleLine() },
-                cups = CupCount.hydrate(cups!!),
-                cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!)),
-                paymentMethod = PaymentMethod.valueOf(paymentMethod!!),
-                paidAt = paidAt!!.toInstant(),
-            )
-        return cancelledAt?.let { CancelledSale.hydrate(paid, it.toInstant()) } ?: paid
-    }
+    private fun SaleRecord.toSale(lines: List<SaleLineRecord>): Sale =
+        Sale.hydrate(
+            id = SaleId(id!!),
+            eventId = EventId(eventId!!),
+            lines = lines.map { it.toSaleLine() },
+            cups = CupCount.hydrate(cups!!),
+            cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!)),
+            paymentMethod = PaymentMethod.valueOf(paymentMethod!!),
+            paidAt = paidAt!!.toInstant(),
+            cancelledAt = cancelledAt?.toInstant(),
+        )
 
     private fun SaleLineRecord.toSaleLine(): SaleLine =
         SaleLine(MenuItemName.hydrate(itemName!!), Price.hydrate(Money.ofCents(priceCents!!)), Quantity.hydrate(quantity!!))

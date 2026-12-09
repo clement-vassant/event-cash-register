@@ -8,8 +8,6 @@ import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
-import com.massbath.eventcashregister.domain.sale.CancelledSale
-import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
@@ -46,18 +44,16 @@ class JooqSaleRepositoryTest :
             .fetch()
             .map { row ->
                 val id = row.get(SALE.ID, UUID::class.java)
-                val paid =
-                    PaidSale.hydrate(
-                        id = SaleId(id),
-                        eventId = event,
-                        lines = linesOf(id),
-                        cups = CupCount.hydrate(row.get(SALE.CUPS, Int::class.javaObjectType)),
-                        cupDeposit = CupDeposit.hydrate(Money.ofCents(row.get(SALE.CUP_DEPOSIT_CENTS, Long::class.javaObjectType))),
-                        paymentMethod = PaymentMethod.valueOf(row.get(SALE.PAYMENT_METHOD, String::class.java)),
-                        paidAt = row.get(SALE.PAID_AT, Instant::class.java),
-                    )
-                val cancelledAt: Instant? = row.get(SALE.CANCELLED_AT, Instant::class.java)
-                if (cancelledAt == null) paid else CancelledSale.hydrate(paid, cancelledAt)
+                Sale.hydrate(
+                    id = SaleId(id),
+                    eventId = event,
+                    lines = linesOf(id),
+                    cups = CupCount.hydrate(row.get(SALE.CUPS, Int::class.javaObjectType)),
+                    cupDeposit = CupDeposit.hydrate(Money.ofCents(row.get(SALE.CUP_DEPOSIT_CENTS, Long::class.javaObjectType))),
+                    paymentMethod = PaymentMethod.valueOf(row.get(SALE.PAYMENT_METHOD, String::class.java)),
+                    paidAt = row.get(SALE.PAID_AT, Instant::class.java),
+                    cancelledAt = row.get(SALE.CANCELLED_AT, Instant::class.java),
+                )
             }
 
     private fun linesOf(sale: UUID): List<SaleLine> =

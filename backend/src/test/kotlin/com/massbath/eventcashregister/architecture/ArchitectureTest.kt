@@ -87,8 +87,9 @@ private val READS_AND_REBUILDS =
         "name|valueOf",
         // A stored amount of cents read back as Money, which has no hydrate().
         "ofCents(-\\w+)?",
-        // The stand, a reading of the stored event: Stand.of(event).
-        "of(-\\w+)?",
+        // The stand, a reading of the stored event: Stand.of(event). The internal factory of one state (PaidSale.of, which Kotlin
+        // compiles to `of-…$module`) is not this name: the state read back is chosen by the hydrate() of the aggregate.
+        "of",
         // What Kotlin compiles a value class into: wrapping an id read from a row, unwrapping it, and comparing two ids to look a row up.
         "(constructor|box|unbox|equals|hashCode|toString)-impl0?",
     ).joinToString("|")

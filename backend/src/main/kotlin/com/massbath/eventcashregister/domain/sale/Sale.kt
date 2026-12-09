@@ -42,6 +42,23 @@ sealed interface Sale {
      * with the time it was first paid at, or it is refused.
      */
     fun replayedBy(payment: PaidSale): PaidSale
+
+    companion object {
+        /** The sale as it was stored: cancelled when it holds the time it was cancelled at, paid otherwise. */
+        fun hydrate(
+            id: SaleId,
+            eventId: EventId,
+            lines: List<SaleLine>,
+            cups: CupCount,
+            cupDeposit: CupDeposit,
+            paymentMethod: PaymentMethod,
+            paidAt: Instant,
+            cancelledAt: Instant?,
+        ): Sale {
+            val paid = PaidSale.of(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
+            return if (cancelledAt == null) paid else CancelledSale.of(paid, cancelledAt)
+        }
+    }
 }
 
 @AggregateRoot
@@ -66,16 +83,6 @@ data class PaidSale private constructor(
 
     companion object {
         internal fun of(
-            id: SaleId,
-            eventId: EventId,
-            lines: List<SaleLine>,
-            cups: CupCount,
-            cupDeposit: CupDeposit,
-            paymentMethod: PaymentMethod,
-            paidAt: Instant,
-        ): PaidSale = PaidSale(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
-
-        fun hydrate(
             id: SaleId,
             eventId: EventId,
             lines: List<SaleLine>,
@@ -112,11 +119,6 @@ data class CancelledSale private constructor(
 
     companion object {
         internal fun of(
-            sale: PaidSale,
-            cancelledAt: Instant,
-        ): CancelledSale = hydrate(sale, cancelledAt)
-
-        fun hydrate(
             sale: PaidSale,
             cancelledAt: Instant,
         ): CancelledSale =

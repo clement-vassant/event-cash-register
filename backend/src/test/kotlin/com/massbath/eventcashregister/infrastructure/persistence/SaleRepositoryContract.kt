@@ -14,8 +14,6 @@ import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.money.Money
-import com.massbath.eventcashregister.domain.sale.CancelledSale
-import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
@@ -61,8 +59,8 @@ interface SaleRepositoryContract {
         cupDepositCents: Long = 100,
         paymentMethod: PaymentMethod = PaymentMethod.CASH,
         paidAt: Instant = Instant.parse("2027-06-13T13:42:00Z"),
-    ): PaidSale =
-        PaidSale.hydrate(
+    ): Sale =
+        Sale.hydrate(
             id = id,
             eventId = event,
             lines = lines,
@@ -70,7 +68,12 @@ interface SaleRepositoryContract {
             cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
             paymentMethod = paymentMethod,
             paidAt = paidAt,
+            cancelledAt = null,
         )
+
+    // Built as it is read back, not through cancel(): the contract proves what the adapter stores, not the rule of the cancellation.
+    private fun Sale.storedCancelledAt(cancelledAt: Instant): Sale =
+        Sale.hydrate(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt, cancelledAt)
 
     @Test
     fun `should record a sale and read it back whole, its lines in order`() {
@@ -239,7 +242,7 @@ interface SaleRepositoryContract {
         sales.save(sale)
 
         // When
-        sales.save(CancelledSale.hydrate(sale, cancelledAt = Instant.parse("2027-06-13T13:44:00Z")))
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
 
         // Then
         assertThatFound(sales.find(sale.id))
@@ -264,10 +267,10 @@ interface SaleRepositoryContract {
         val event = givenAnOpenEvent()
         val sale = aSale(event)
         sales.save(sale)
-        sales.save(CancelledSale.hydrate(sale, cancelledAt = Instant.parse("2027-06-13T13:44:00Z")))
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
 
         // When
-        sales.save(CancelledSale.hydrate(sale, cancelledAt = Instant.parse("2027-06-13T13:45:00Z")))
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:45:00Z")))
 
         // Then
         assertThat(recordedSalesOf(event)).hasOnlySale(sale.id).cancelledAt(Instant.parse("2027-06-13T13:44:00Z"))
@@ -279,7 +282,7 @@ interface SaleRepositoryContract {
         val event = givenAnOpenEvent()
         val sale = aSale(event, paidAt = Instant.parse("2027-06-13T13:42:00Z"))
         sales.save(sale)
-        sales.save(CancelledSale.hydrate(sale, cancelledAt = Instant.parse("2027-06-13T13:44:00Z")))
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
 
         // When
         sales.save(aSale(event, sale.id, paidAt = Instant.parse("2027-06-13T13:46:00Z")))
