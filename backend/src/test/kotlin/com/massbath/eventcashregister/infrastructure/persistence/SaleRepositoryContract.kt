@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
-import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.error.SaleNotFound
 import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -20,6 +20,7 @@ import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.testing.assertThat
+import com.massbath.eventcashregister.testing.assertThatFound
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
 import org.junit.jupiter.api.Test
@@ -67,7 +68,12 @@ interface SaleRepositoryContract {
             cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
             paymentMethod = paymentMethod,
             paidAt = paidAt,
+            cancelledAt = null,
         )
+
+    // Built as it is read back, not through cancel(): the contract proves what the adapter stores, not the rule of the cancellation.
+    private fun Sale.storedCancelledAt(cancelledAt: Instant): Sale =
+        Sale.hydrate(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt, cancelledAt)
 
     @Test
     fun `should record a sale and read it back whole, its lines in order`() {
@@ -124,49 +130,45 @@ interface SaleRepositoryContract {
     }
 
     @Test
-    fun `should refuse another order saved under a sale id already recorded, and keep the first sale`() {
-        // Given
-        val event = givenAnOpenEvent()
-        val saleId = SaleId(UUID.randomUUID())
-        sales.save(aSale(event, saleId, lines = listOf(line("Lemonade 25 cl", 200, 2)), cups = 0))
-
-        // When
-        val refusal = refusalOf { sales.save(aSale(event, saleId, lines = listOf(line("Crêpe", 250, 1)), cups = 0)) }
-
-        // Then
-        refusal shouldBe SaleAlreadyRecorded::class
-        assertThat(recordedSalesOf(event)).hasOnlySale(saleId).holdsLinesInOrder("Lemonade 25 cl").totalingCents(400)
-    }
-
-    @Test
-    fun `should refuse the same order saved under a sale id already recorded with another payment method`() {
-        // Given
-        val event = givenAnOpenEvent()
-        val saleId = SaleId(UUID.randomUUID())
-        sales.save(aSale(event, saleId, paymentMethod = PaymentMethod.CASH))
-
-        // When
-        val refusal = refusalOf { sales.save(aSale(event, saleId, paymentMethod = PaymentMethod.CARD)) }
-
-        // Then
-        refusal shouldBe SaleAlreadyRecorded::class
-        assertThat(recordedSalesOf(event)).hasOnlySale(saleId).paidBy(PaymentMethod.CASH)
-    }
-
-    @Test
-    fun `should refuse the same order saved under a sale id already recorded for another event`() {
+    fun `should leave the first sale untouched when another payment is saved under a sale id already recorded`() {
         // Given
         val villageFair = givenAnOpenEvent()
         val summerFestival = givenAnOpenEvent()
         val saleId = SaleId(UUID.randomUUID())
-        sales.save(aSale(villageFair, saleId))
+        sales.save(
+            aSale(
+                villageFair,
+                saleId,
+                lines = listOf(line("Lemonade 25 cl", 200, 2)),
+                cups = 0,
+                paymentMethod = PaymentMethod.CASH,
+                paidAt = Instant.parse("2027-06-13T13:42:00Z"),
+            ),
+        )
 
         // When
-        val refusal = refusalOf { sales.save(aSale(summerFestival, saleId)) }
+        sales.save(
+            aSale(
+                summerFestival,
+                saleId,
+                lines = listOf(line("Crêpe", 250, 1)),
+                cups = 1,
+                paymentMethod = PaymentMethod.CARD,
+                paidAt = Instant.parse("2027-06-13T13:42:30Z"),
+            ),
+        )
 
         // Then
-        refusal shouldBe SaleAlreadyRecorded::class
-        assertThat(recordedSalesOf(villageFair)).hasOnlySale(saleId).ofEvent(villageFair).totalingCents(850)
+        assertThat(recordedSalesOf(villageFair))
+            .hasOnlySale(saleId)
+            .isNotCancelled()
+            .ofEvent(villageFair)
+            .paidBy(PaymentMethod.CASH)
+            .holdsLinesInOrder("Lemonade 25 cl")
+            .holds("Lemonade 25 cl", priceCents = 200, quantity = 2)
+            .withCups(0)
+            .totalingCents(400)
+            .paidAt(Instant.parse("2027-06-13T13:42:00Z"))
         assertThat(recordedSalesOf(summerFestival)).hasNoSale()
     }
 
@@ -209,5 +211,157 @@ interface SaleRepositoryContract {
 
         // Then
         assertThat(recordedSalesOf(event)).hasSalesTotalingCents(400, 250)
+    }
+
+    @Test
+    fun `should find a paid sale under its id, not cancelled`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val sale = aSale(event, paymentMethod = PaymentMethod.CARD)
+        sales.save(sale)
+
+        // When
+        val found = sales.find(sale.id)
+
+        // Then
+        assertThatFound(found)
+            .isTheSale(sale.id)
+            .isNotCancelled()
+            .ofEvent(event)
+            .paidBy(PaymentMethod.CARD)
+            .holdsLinesInOrder("Lemonade 25 cl", "Crêpe")
+            .totalingCents(850)
+            .paidAt(Instant.parse("2027-06-13T13:42:00Z"))
+    }
+
+    @Test
+    fun `should record a cancelled sale and read it back whole, with the times it was paid and cancelled at`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val sale = aSale(event, cups = 2, cupDepositCents = 100, paidAt = Instant.parse("2027-06-13T13:42:00Z"))
+        sales.save(sale)
+
+        // When
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
+
+        // Then
+        assertThatFound(sales.find(sale.id))
+            .isTheSale(sale.id)
+            .isCancelled()
+            .cancelledAt(Instant.parse("2027-06-13T13:44:00Z"))
+            .paidAt(Instant.parse("2027-06-13T13:42:00Z"))
+            .ofEvent(event)
+            .paidBy(PaymentMethod.CASH)
+            .holdsLinesInOrder("Lemonade 25 cl", "Crêpe")
+            .holds("Lemonade 25 cl", priceCents = 200, quantity = 2)
+            .holds("Crêpe", priceCents = 250, quantity = 1)
+            .withCups(2)
+            .atCupDepositOfCents(100)
+            .totalingCents(850)
+        assertThat(recordedSalesOf(event)).hasCancelledSale(sale.id).cancelledAt(Instant.parse("2027-06-13T13:44:00Z"))
+    }
+
+    @Test
+    fun `should keep the time a sale was first cancelled at when it is saved cancelled again`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val sale = aSale(event)
+        sales.save(sale)
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
+
+        // When
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:45:00Z")))
+
+        // Then
+        assertThat(recordedSalesOf(event)).hasOnlySale(sale.id).cancelledAt(Instant.parse("2027-06-13T13:44:00Z"))
+    }
+
+    @Test
+    fun `should leave a cancelled sale cancelled, with its times, when a paid sale is saved under its id`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val sale = aSale(event, paidAt = Instant.parse("2027-06-13T13:42:00Z"))
+        sales.save(sale)
+        sales.save(sale.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
+
+        // When
+        sales.save(aSale(event, sale.id, paidAt = Instant.parse("2027-06-13T13:46:00Z")))
+
+        // Then
+        assertThat(recordedSalesOf(event))
+            .hasOnlySale(sale.id)
+            .cancelledAt(Instant.parse("2027-06-13T13:44:00Z"))
+            .paidAt(Instant.parse("2027-06-13T13:42:00Z"))
+    }
+
+    @Test
+    fun `should find no sale under an id that was never recorded`() {
+        // Given
+        val event = givenAnOpenEvent()
+        sales.save(aSale(event))
+
+        // When
+        val found = sales.find(SaleId(UUID.randomUUID()))
+
+        // Then
+        assertThatFound(found).isNoSale()
+    }
+
+    @Test
+    fun `should find a sale under its id alone, whatever the event it was recorded for`() {
+        // Given
+        val villageFair = givenAnOpenEvent()
+        val summerFestival = givenAnOpenEvent()
+        val villageFairSale = aSale(villageFair)
+        val summerFestivalSale = aSale(summerFestival)
+        sales.save(villageFairSale)
+        sales.save(summerFestivalSale)
+
+        // When
+        val found = sales.find(summerFestivalSale.id)
+
+        // Then
+        assertThatFound(found).isTheSale(summerFestivalSale.id).ofEvent(summerFestival)
+    }
+
+    @Test
+    fun `should get a recorded sale of the event`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val sale = aSale(event)
+        sales.save(sale)
+
+        // When
+        val got = sales.get(event, sale.id)
+
+        // Then
+        assertThatFound(got).isTheSale(sale.id).isNotCancelled().totalingCents(850)
+    }
+
+    @Test
+    fun `should refuse to get a sale that was never recorded`() {
+        // Given
+        val event = givenAnOpenEvent()
+
+        // When
+        val refusal = refusalOf { sales.get(event, SaleId(UUID.randomUUID())) }
+
+        // Then
+        refusal shouldBe SaleNotFound::class
+    }
+
+    @Test
+    fun `should refuse to get a sale of another event`() {
+        // Given
+        val villageFair = givenAnOpenEvent()
+        val summerFestival = givenAnOpenEvent()
+        val summerFestivalSale = aSale(summerFestival)
+        sales.save(summerFestivalSale)
+
+        // When
+        val refusal = refusalOf { sales.get(villageFair, summerFestivalSale.id) }
+
+        // Then
+        refusal shouldBe SaleNotFound::class
     }
 }

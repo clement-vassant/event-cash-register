@@ -171,3 +171,75 @@ export function orderBarButtons() {
     .getAllByRole("button")
     .map((button) => (button.textContent ?? "").trim());
 }
+
+// « Annuler la vente » of the order bar, next to « Vente enregistrée »: the one of the dialog is confirmCancellationButton.
+export function cancelSaleButton() {
+  return within(orderBar()).getByRole("button", { name: "Annuler la vente" });
+}
+
+export function queryCancelSaleButton() {
+  return within(orderBar()).queryByRole("button", { name: "Annuler la vente" });
+}
+
+// The dialog that asks before a sale is cancelled, named by its question. While it is open, the rest of the screen
+// is hidden from roles: look for nothing behind it.
+export function findCancelDialog(question: string) {
+  return screen.findByRole("dialog", { name: named(question) });
+}
+
+export function queryCancelDialog() {
+  return screen.queryByRole("dialog");
+}
+
+// The dialog fades out before it leaves the screen.
+export async function waitForCancelDialogToClose() {
+  await waitFor(() => expect(queryCancelDialog()).not.toBeInTheDocument());
+}
+
+export function confirmCancellationButton() {
+  return within(screen.getByRole("dialog")).getByRole("button", {
+    name: "Annuler la vente",
+  });
+}
+
+export function queryConfirmCancellationButton() {
+  return within(screen.getByRole("dialog")).queryByRole("button", {
+    name: "Annuler la vente",
+  });
+}
+
+export function keepSaleButton() {
+  return within(screen.getByRole("dialog")).getByRole("button", {
+    name: "Garder la vente",
+  });
+}
+
+export function findCancellingButton() {
+  return within(screen.getByRole("dialog")).findByRole("button", {
+    name: "Annulation…",
+  });
+}
+
+export function findDialogAlert() {
+  return within(screen.getByRole("dialog")).findByRole("alert");
+}
+
+// The status of the order bar that reminds what to give back for a cancelled sale, if any.
+export function querySaleCancelled() {
+  return (
+    within(orderBar())
+      .queryAllByRole("status")
+      .find((status) => status.textContent?.startsWith("Vente annulée")) ??
+    null
+  );
+}
+
+// Waits until the order bar reminds `text`, compared with plain spaces.
+export async function findSaleCancelled(text: string) {
+  return waitFor(() => {
+    const status = querySaleCancelled();
+    if (status === null || !named(text)(status.textContent ?? ""))
+      throw new Error(`The order bar does not read « ${text} »`);
+    return status;
+  });
+}

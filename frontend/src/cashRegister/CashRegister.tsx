@@ -4,8 +4,15 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import type { Link } from '../api/links'
-import { volunteerApi, type CashRegisterView, type Order, type OrderView } from '../api/volunteerApi'
+import {
+  volunteerApi,
+  type CashRegisterView,
+  type Order,
+  type OrderView,
+  type SaleView,
+} from '../api/volunteerApi'
 import { formatCents } from '../format/euros'
+import { CancelASaleDialog, type Cancellation } from './CancelASaleDialog'
 import { CupsRow } from './CupsRow'
 import { EMPTY_ORDER, forgetOrder, keepOrder, keepSale, keptOrder, keptSaleId } from './orderInProgress'
 import { orderRefusalOf } from './orderRefusals'
@@ -17,6 +24,7 @@ import {
   type PaymentRelation,
   type Pricing,
 } from './OrderTotalBar'
+import { cancellationRefusalOf } from './saleRefusals'
 import { randomUuid } from './volunteerSession'
 
 export type CashRegisterExit = 'sessionExpired' | 'eventGone'
@@ -74,6 +82,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   const [lastPriced, setLastPriced] = useState<OrderView | undefined>(undefined)
   const [payment, setPayment] = useState<Payment>({ kind: 'idle' })
   const [notice, setNotice] = useState<OrderNotice | undefined>(undefined)
+  const [cancellation, setCancellation] = useState<Cancellation>('closed')
   // Answers may come back out of order: only the one to the last order sent is shown.
   const lastCall = useRef(0)
 
@@ -96,7 +105,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         forgetOrder(eventId)
         onExit('eventGone')
       } else if (refusal.kind === 'staleOrder') {
-        startAnEmptyOrder('staleOrderEmptied')
+        startAnEmptyOrder({ kind: 'staleOrderEmptied' })
       } else {
         setPricing({ kind: 'unreachable' })
       }
@@ -125,7 +134,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
     try {
       const response = await volunteerApi.payAnOrder(link, token, { saleId, ...order })
       if (response.status === 201) {
-        startAnEmptyOrder('saleRecorded')
+        startAnEmptyOrder({ kind: 'saleRecorded', sale: response.body as SaleView, selection: order })
         onCleared()
         return
       }
@@ -136,10 +145,10 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         forgetOrder(eventId)
         onExit('eventGone')
       } else if (refusal.kind === 'staleOrder') {
-        startAnEmptyOrder('staleOrderEmptied')
+        startAnEmptyOrder({ kind: 'staleOrderEmptied' })
       } else if (refusal.kind === 'saleAlreadyRecorded') {
         // The id is drawn anew at each change of the order: a sale under it means this very order was already paid.
-        startAnEmptyOrder('saleAlreadyRecorded')
+        startAnEmptyOrder({ kind: 'saleAlreadyRecorded' })
         onCleared()
       } else {
         setPayment({ kind: 'unconfirmed', relation })
@@ -148,6 +157,45 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
       setPayment({ kind: 'unconfirmed', relation })
     }
   }
+
+  async function cancel(link: Link) {
+    if (notice?.kind !== 'saleRecorded') return
+    const { selection } = notice
+    setCancellation('cancelling')
+    try {
+      const response = await volunteerApi.cancelASale(link, token)
+      if (response.status === 200) {
+        // Kept without its sale id: paying the order that comes back records a new sale.
+        keepOrder(eventId, selection)
+        setOrder(selection)
+        setNotice({ kind: 'saleCancelled', sale: response.body as SaleView })
+        setCancellation('closed')
+        void price(selection)
+        return
+      }
+      const refusal = cancellationRefusalOf(response)
+      if (refusal.kind === 'sessionExpired') {
+        onExit('sessionExpired')
+      } else if (refusal.kind === 'saleNotFound') {
+        setNotice({ kind: 'saleNotFound' })
+        setCancellation('closed')
+      } else {
+        setCancellation('unreachable')
+      }
+    } catch {
+      setCancellation('unreachable')
+    }
+  }
+
+  // The dialog holds the focus while it is open: the menu title takes it once the dialog has let go.
+  const noticeKind = notice?.kind
+  const focusMenuTitle = useRef(onCleared)
+  useEffect(() => {
+    focusMenuTitle.current = onCleared
+  })
+  useEffect(() => {
+    if (noticeKind === 'saleCancelled' || noticeKind === 'saleNotFound') focusMenuTitle.current()
+  }, [noticeKind])
 
   // The kept order is priced once, when the cash register opens: later changes price themselves.
   const sendKeptOrder = useRef(() => void price(order))
@@ -224,12 +272,22 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         onClear={clear}
         onPay={(relation) => void pay(relation, false)}
         onChooseCard={() => {
-          setNotice(undefined)
+          // What to give back still stands when the card step is cancelled: the order has not changed.
+          setNotice((shown) => (shown?.kind === 'saleCancelled' ? shown : undefined))
           setPayment({ kind: 'card' })
         }}
         onCancelCard={() => setPayment({ kind: 'idle' })}
         onRetrySale={() => payment.kind === 'unconfirmed' && void pay(payment.relation, true)}
+        onAskToCancel={() => setCancellation('asking')}
       />
+      {notice?.kind === 'saleRecorded' && (
+        <CancelASaleDialog
+          sale={notice.sale}
+          cancellation={cancellation}
+          onConfirm={(link) => void cancel(link)}
+          onKeep={() => setCancellation('closed')}
+        />
+      )}
     </>
   )
 }

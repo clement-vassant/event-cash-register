@@ -176,7 +176,9 @@ class CashRegisterIntegrationTest : IntegrationTest() {
          "cups": $cups}
         """
 
+    /** The sale just recorded for [stand], with the link to cancel it. */
     private fun ResultActionsDsl.isTheSale(
+        stand: Stand,
         saleId: UUID,
         totalCents: Long,
         paymentMethod: String,
@@ -186,11 +188,61 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             content { contentType(MediaType.APPLICATION_JSON) }
             content {
                 json(
-                    """{"id": "$saleId", "totalCents": $totalCents, "paymentMethod": "$paymentMethod"}""",
+                    """
+                    {
+                      "id": "$saleId", "totalCents": $totalCents, "paymentMethod": "$paymentMethod",
+                      "_links": {
+                        "cancelASale": { "href": "/api/cash-registers/${stand.id}/sales/$saleId/cancellation", "method": "PUT" }
+                      }
+                    }
+                    """,
                     JsonCompareMode.STRICT,
                 )
             }
         }
+
+    /** The cancelled sale, which offers nothing more. */
+    private fun ResultActionsDsl.isTheCancelledSale(
+        saleId: UUID,
+        totalCents: Long,
+        paymentMethod: String,
+    ): ResultActionsDsl =
+        andExpect {
+            status { isOk() }
+            content { contentType(MediaType.APPLICATION_JSON) }
+            content {
+                json(
+                    """{"id": "$saleId", "totalCents": $totalCents, "paymentMethod": "$paymentMethod", "_links": {}}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+
+    /** Pays 2 lemonades in cash as the sale [saleId] and returns the link to cancel it, as the front receives it. */
+    private fun cancelASaleLinkOfACashSale(
+        stand: Stand,
+        token: String,
+        saleId: UUID,
+    ): Link {
+        val (lemonadeId) = stand.menuItemIds
+        return follow(payAnOrderInCashLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2))
+            .andExpect { status { isCreated() } }
+            .body()
+            .link("cancelASale")
+    }
+
+    /** Same as [cancelASaleLinkOfACashSale], paid by card. */
+    private fun cancelASaleLinkOfACardSale(
+        stand: Stand,
+        token: String,
+        saleId: UUID,
+    ): Link {
+        val (lemonadeId) = stand.menuItemIds
+        return follow(payAnOrderByCardLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2))
+            .andExpect { status { isCreated() } }
+            .body()
+            .link("cancelASale")
+    }
 
     /** A volunteer session token signed as the server signs them, for whatever secret or lifetime the test needs. */
     private fun volunteerTokenFor(
@@ -236,6 +288,12 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             }
         }
     }
+
+    private fun ResultActionsDsl.isRefusedAsTheSaleIsNotFound(): ResultActionsDsl =
+        andExpectProblem(404, "Sale not found", "This sale does not exist.", "SALE_NOT_FOUND")
+
+    private fun ResultActionsDsl.isRefusedAsTheSaleIsCancelled(): ResultActionsDsl =
+        andExpectProblem(409, "Sale cancelled", "This sale is cancelled: its order is paid again as a new sale.", "SALE_CANCELLED")
 
     // POST /api/cash-registers/{eventId}/session
 
@@ -821,7 +879,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     // POST /api/cash-registers/{eventId}/sales/cash, followed from the link payAnOrderInCash of the order total
 
     @Test
-    fun `should record an order paid in cash and answer the sale with its id, total and payment method`() {
+    fun `should record an order paid in cash and answer the sale with its id, total, payment method and link to cancel it`() {
         // Given
         val stand = givenAStand(items = listOf(lemonade, crepe), cupDepositCents = 100)
         val (lemonadeId, crepeId) = stand.menuItemIds
@@ -833,7 +891,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val sale = follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2, crepeId to 1, cups = 2))
 
         // Then
-        sale.isTheSale(saleId, totalCents = 850, paymentMethod = "CASH")
+        sale.isTheSale(stand, saleId, totalCents = 850, paymentMethod = "CASH")
     }
 
     @Test
@@ -850,7 +908,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val replay = follow(payAnOrderInCash, token, payment(saleId, lemonadeId to 2))
 
         // Then
-        replay.isTheSale(saleId, totalCents = 400, paymentMethod = "CASH")
+        replay.isTheSale(stand, saleId, totalCents = 400, paymentMethod = "CASH")
     }
 
     @Test
@@ -935,7 +993,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     // POST /api/cash-registers/{eventId}/sales/card, followed from the link payAnOrderByCard of the order total
 
     @Test
-    fun `should record an order paid by card and answer the sale with its id, total and payment method`() {
+    fun `should record an order paid by card and answer the sale with its id, total, payment method and link to cancel it`() {
         // Given
         val stand = givenAStand(items = listOf(lemonade, crepe), cupDepositCents = 100)
         val (lemonadeId, crepeId) = stand.menuItemIds
@@ -947,7 +1005,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val sale = follow(payAnOrderByCard, token, payment(saleId, lemonadeId to 2, crepeId to 1, cups = 2))
 
         // Then
-        sale.isTheSale(saleId, totalCents = 850, paymentMethod = "CARD")
+        sale.isTheSale(stand, saleId, totalCents = 850, paymentMethod = "CARD")
     }
 
     @Test
@@ -964,7 +1022,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         val replay = follow(payAnOrderByCard, token, payment(saleId, lemonadeId to 2))
 
         // Then
-        replay.isTheSale(saleId, totalCents = 400, paymentMethod = "CARD")
+        replay.isTheSale(stand, saleId, totalCents = 400, paymentMethod = "CARD")
     }
 
     @Test
@@ -1044,6 +1102,150 @@ class CashRegisterIntegrationTest : IntegrationTest() {
 
         // When / Then
         follow(payAnOrderByCard, summerFestivalToken, payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    // PUT /api/cash-registers/{eventId}/sales/{saleId}/cancellation, followed from the link cancelASale of the sale just recorded
+
+    @Test
+    fun `should cancel a sale paid in cash and answer it with its id, total and payment method, without any link`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACashSale(stand, token, saleId)
+
+        // When
+        val cancelled = follow(cancelASale, token)
+
+        // Then
+        cancelled.isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CASH")
+    }
+
+    @Test
+    fun `should cancel a sale paid by card and answer it with its id, total and payment method, without any link`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACardSale(stand, token, saleId)
+
+        // When
+        val cancelled = follow(cancelASale, token)
+
+        // Then
+        cancelled.isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CARD")
+    }
+
+    @Test
+    fun `should answer the cancelled sale again when it is cancelled a second time after the answer was lost`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACashSale(stand, token, saleId)
+        follow(cancelASale, token).andExpect { status { isOk() } }
+
+        // When
+        val replay = follow(cancelASale, token)
+
+        // Then
+        replay.isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CASH")
+    }
+
+    @Test
+    fun `should refuse to cancel a sale that was never recorded, with its error code`() {
+        // Given the link of a recorded sale, pointed at a sale id that was never recorded, as no link leads there
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACashSale(stand, token, saleId)
+        val cancelAnUnknownSale = cancelASale.copy(href = cancelASale.href.replace(saleId.toString(), UNKNOWN_ID))
+
+        // When / Then
+        follow(cancelAnUnknownSale, token).isRefusedAsTheSaleIsNotFound()
+    }
+
+    @Test
+    fun `should refuse to cancel the sale of another stand, with its error code, and leave it not cancelled`() {
+        // Given the link to cancel a sale of the summer festival, pointed at the cash register of the village fair
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
+        val villageFairToken = givenAVolunteerIn(villageFair.id, "4821")
+        val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACashSale(summerFestival, summerFestivalToken, saleId)
+        val cancelItFromTheVillageFair = cancelASale.copy(href = cancelASale.href.replace(summerFestival.id, villageFair.id))
+
+        // When / Then
+        follow(cancelItFromTheVillageFair, villageFairToken).isRefusedAsTheSaleIsNotFound()
+        // Paying it again still answers the sale, which a cancelled sale would refuse.
+        val (lemonadeId) = summerFestival.menuItemIds
+        val payAnOrderInCash = payAnOrderInCashLinkOf(summerFestival, summerFestivalToken, lemonadeId to 2)
+        follow(payAnOrderInCash, summerFestivalToken, payment(saleId, lemonadeId to 2))
+            .isTheSale(summerFestival, saleId, totalCents = 400, paymentMethod = "CASH")
+    }
+
+    @Test
+    fun `should refuse the same order paid in cash under the id of a cancelled sale, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        follow(cancelASaleLinkOfACashSale(stand, token, saleId), token).andExpect { status { isOk() } }
+
+        // When / Then
+        follow(payAnOrderInCashLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2))
+            .isRefusedAsTheSaleIsCancelled()
+    }
+
+    @Test
+    fun `should refuse the same order paid by card under the id of a cancelled sale, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val (lemonadeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+        follow(cancelASaleLinkOfACardSale(stand, token, saleId), token).andExpect { status { isOk() } }
+
+        // When / Then
+        follow(payAnOrderByCardLinkOf(stand, token, lemonadeId to 2), token, payment(saleId, lemonadeId to 2))
+            .isRefusedAsTheSaleIsCancelled()
+    }
+
+    @Test
+    fun `should refuse to cancel a sale without a volunteer session`() {
+        // Given
+        val stand = givenAStand()
+        val cancelASale = cancelASaleLinkOfACashSale(stand, givenAVolunteerIn(stand.id), UUID.randomUUID())
+
+        // When / Then
+        follow(cancelASale, token = null).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to cancel a sale for an organizer session`() {
+        // Given
+        val stand = givenAStand()
+        val cancelASale = cancelASaleLinkOfACashSale(stand, givenAVolunteerIn(stand.id), UUID.randomUUID())
+
+        // When / Then
+        follow(cancelASale, logInAsOrganizer()).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to cancel a sale of a stand for the volunteer session of another stand, and leave it to cancel`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821")
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310")
+        val villageFairToken = givenAVolunteerIn(villageFair.id, "4821")
+        val saleId = UUID.randomUUID()
+        val cancelASale = cancelASaleLinkOfACashSale(villageFair, villageFairToken, saleId)
+        val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
+
+        // When / Then
+        follow(cancelASale, summerFestivalToken).isRefusedForWantOfAVolunteerSession()
+        follow(cancelASale, villageFairToken).isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CASH")
     }
 
     // Rule: A volunteer session opens no organizer screen

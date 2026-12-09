@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
-import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.sale.CancelledSale
+import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleRepository
@@ -12,12 +13,16 @@ class InMemorySaleRepository : SaleRepository {
     @Synchronized
     override fun save(sale: Sale) {
         val recorded = sales[sale.id]
-        if (recorded == null) {
-            sales[sale.id] = sale
-            return
+        when (sale) {
+            // As the insert of the database, which skips an id already taken.
+            is PaidSale -> if (recorded == null) sales[sale.id] = sale
+            // A sale already cancelled keeps the time it was first cancelled at; as in the database, only a recorded sale is cancelled.
+            is CancelledSale -> if (recorded is PaidSale) sales[sale.id] = sale
         }
-        if (!recorded.isSamePaymentAs(sale)) throw SaleAlreadyRecorded()
     }
+
+    @Synchronized
+    override fun find(saleId: SaleId): Sale? = sales[saleId]
 
     /** Every recorded sale, in the order they were paid: what the tests check once the use case has run. */
     @Synchronized
