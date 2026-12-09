@@ -1,12 +1,12 @@
 # UC9. Return cups (`ReturnCups`)
 
-> **Draft, not validated yet.** Four choices are still open: where cups are returned in the cash register (here: apart from the order), whether the refund is always in cash (here: yes), whether more cups can come back than the stand lent (here: yes, unchecked), and whether a cup return is confirmed before it is recorded or cancelled after (here: neither). Where a cup return lives in the model is still under review.
+> **Draft, not validated yet.** Five choices are still open: where cups are returned in the cash register (here: apart from the order), whether the refund is always in cash (here: yes), whether more cups can come back than the stand lent (here: yes, unchecked), whether a cup return is confirmed before it is recorded or cancelled after (here: neither), and where a cup return lives in the model (here: an aggregate of its own, `CupReturn`, like `Sale`).
 
 **What it does.** At the counter, a customer brings back one or more reusable cups, and a volunteer in the cash register refunds their cup deposit. Next to the order, the cash register of a stand that lends cups shows « Gobelets rendus » with « − », the number of cups and « + », 0 until the volunteer counts one, never typing a figure; « Rembourser la consigne », offered from 1 cup, records the cup return in one tap, with nothing to confirm. The API computes the refund, the number of cups at the cup deposit frozen when the stand opened, and records the cup return for the event, with its number of cups, the cup deposit refunded for each and the time it was recorded at, read on the clock of the server, which no screen shows yet. A cup return has no number and no screen lists the cup returns. The app does not drive the cash box: the volunteer then reads what to give back, « 2 gobelets rendus. Rendez 2,00 € au client. », until the first change of the order or of the returned cups, and the returned cups start again at 0 for the next customer. The refund is always in cash, even for cups whose deposit was paid by card: a cup is tied to no sale, so the app cannot tell how its deposit was paid. With the sales paid in cash, the cup returns tell what the cash box should hold at the end of the event, and how many cups never came back.
 
-Returned cups are refunded apart from the order: the order in progress keeps its items, its cups and its total, and a customer who brings cups back and orders again is refunded, then pays. The stand does not check the returned cups against the cups it lent: the volunteer has the cups in hand, and more cups can come back than the sales hold (a sale cancelled, a sale never recorded); the difference shows at the end of the event. Returning cups is an action of the open stand (`RETURN_CUPS`), offered only by a stand that lends cups (`lendsCups()`), with its link (`returnCups`) on the cash register: the screen shows « Gobelets rendus » only when that link is there. `ReturnCups` reads the stand through `StandRepository.getOpen` and asks the `OpenStand` to return the cups (`returnCups`), which refuses first at a stand that lends no cups (`StandLendsNoCups`), then a return of no cups (`NoCupsToReturn`). The stand and the event do not change, so two phones never clash.
+Returned cups are refunded apart from the order: the order in progress keeps its items, its cups and its total, and a customer who brings cups back and orders again is refunded, then pays. The stand does not check the returned cups against the cups it lent: the volunteer has the cups in hand, and more cups can come back than the sales hold (a sale cancelled, a sale never recorded); the difference shows at the end of the event. Returning cups is an action of the open stand (`RETURN_CUPS`), offered only by a stand that lends cups (`lendsCups()`), with its link (`returnCups`) on the cash register: the screen shows « Gobelets rendus » only when that link is there. The number of returned cups (`ReturnedCups`) is 1 or more: anything below is refused before the stand is read (`NoCupsToReturn`). `ReturnCups` reads the stand through `StandRepository.getOpen`, asks the `OpenStand` to return the cups (`returnCups`), which refuses at a stand that lends no cups (`StandLendsNoCups`) and otherwise gives the `CupReturn` of the event, an aggregate of its own, tied to no sale, looks for the cup return already recorded under that id (`CupReturnRepository.find`), asks it whether this one is that cup return again (`CupReturn.replayedBy`: the recorded cup return, or a refusal), then saves the `CupReturn` through `CupReturnRepository.save`, which only records it. The stand and the event do not change, so two phones never clash.
 
-The phone draws the id of each cup return before it asks for the refund: refunding the same returned cups again under the same id, when the answer was lost, records one cup return, which keeps the time it was first recorded at; another number of cups under an id already recorded is refused (`CupReturnAlreadyRecorded`). Returned cups changed after a refund that got no answer are refunded as a new cup return, under a new id. The returned cups stay on the phone, kept through a reload like the order in progress.
+The phone draws the id of each cup return (`CupReturnId`) before it asks for the refund: refunding the same returned cups again under the same id, when the answer was lost, records one cup return, which keeps the time it was first recorded at; another number of cups under an id already recorded is refused (`CupReturnAlreadyRecorded`). Returned cups changed after a refund that got no answer are refunded as a new cup return, under a new id. The returned cups stay on the phone, kept through a reload like the order in progress.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
@@ -75,14 +75,15 @@ Feature: Return cups
       When the volunteer sets the returned cups to 0
       Then they do not read « Rembourser la consigne »
 
-    Example: A cup return of no cups is refused
-      When 0 returned cups are refunded for « Fête du village »
+    Scenario Outline: A cup return below 1 cup is refused
+      When <cups> returned cups are refunded for « Fête du village »
       Then the cup return is refused as there are no cups to return (`NoCupsToReturn`)
       And no cup return is recorded
 
-    Example: A negative number of cups is refused
-      When -1 returned cups are refunded for « Fête du village »
-      Then the cup return is refused as a wrong cup count (`InvalidCupCount`)
+      Examples:
+        | cups |
+        | 0    |
+        | -1   |
 
   Rule: Only a stand that lends cups refunds returned cups
 
@@ -102,11 +103,6 @@ Feature: Return cups
       When 1 returned cup is refunded for « Tournoi de pétanque »
       Then the cup return is refused as the stand lends no cups (`StandLendsNoCups`)
       And no cup return is recorded
-
-    Example: The stand is checked before the number of cups
-      Given the stand of « Tournoi de pétanque » is open with « Crêpe » at 2,50 € and lends no cups
-      When 0 returned cups are refunded for « Tournoi de pétanque »
-      Then the cup return is refused as the stand lends no cups (`StandLendsNoCups`), not as no cups to return
 
   Rule: Returned cups are not checked against the cups the stand lent
 
