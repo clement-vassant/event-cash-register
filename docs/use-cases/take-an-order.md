@@ -71,15 +71,15 @@ Feature: Take an order
       When the volunteer adds « Limonade 25 cl » to a new order
       Then the order has 0 cups
 
-  Rule: A stand whose cup deposit is 0 lends no cups
+  Rule: A stand that lends no cups takes none in an order
 
     Example: Cups do not show
-      Given the cup deposit of « Fête du village » is 0
+      Given the stand of « Fête du village » lends no cups
       When the volunteer adds « Limonade 25 cl » to the order
       Then they read neither « Gobelets » nor « Consigne gobelet »
 
     Example: Cups are refused
-      Given the cup deposit of « Fête du village » is 0
+      Given the stand of « Fête du village » lends no cups
       When an order of 1 « Limonade 25 cl » with 1 cup is priced
       Then the order is refused as the stand lends no cups (`StandLendsNoCups`)
 

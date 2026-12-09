@@ -1,8 +1,6 @@
-# UC3. Set the cup deposit (`SetTheCupDeposit`)
+# UC3. Set the cup deposit (`StartLendingCups`, `StopLendingCups`, `SetTheCupDeposit`)
 
-> **Draft, not validated yet.** This revision replaces « Modifier » on « Consigne gobelet : aucune » by a switch applied at once, like the payment terminal. Four choices are still open: what turning the switch on does (here: a cup deposit of 1,00 € at once), which amount comes back when the stand lends cups again (here: 1,00 €), whether an amount of 0 is refused (here: yes), and where the line shows (here: unchanged). The names of the two writes behind the switch (here `START_LENDING_CUPS` and `STOP_LENDING_CUPS`) are provisional. Nothing is implemented yet.
-
-**What it does.** On these events, a customer takes a reusable cup, pays a deposit for it and gets the deposit back when they return the cup. The deposit is the same for every cup of the event, so the `Event` carries one `CupDeposit` (« Consigne gobelet »), not each `MenuItem`. Lending cups is optional, and a new event lends none (`CupDeposit.NONE`, `lendsCups()` is false). While the event is an `EventInPreparation`, the organizer says from the event page whether its stand lends cups, with a switch (« Prêter des gobelets consignés ») on the line « Consigne gobelet », applied at once with nothing to confirm, like the switch of the payment terminal ([Set the payment terminal](set-the-payment-terminal.md)). A stand that starts lending cups starts at a cup deposit of 1,00 €, the usual one, decided by the domain and not by the screen; a stand that stops lending cups has no cup deposit any more (« Consigne gobelet : aucune »), and its previous amount is not kept. While the stand lends cups, « Modifier » on the same line sets the amount, typed in euros (« 1 » or « 1,00 »), usually a round one (1 € or 2 €), kept in cents like every amount, and strictly above 0: only the switch says that the stand lends no cups. Each of the three changes reads « Consigne gobelet enregistrée. » once saved, and counts as a change of the event.
+**What it does.** On these events, a customer takes a reusable cup, pays a deposit for it and gets the deposit back when they return the cup. The deposit is the same for every cup of the event, so the `Event` carries one `CupDeposit` (« Consigne gobelet »), not each `MenuItem`. Lending cups is optional, and a new event lends none (`CupDeposit.NONE`, `lendsCups()` is false). While the event is an `EventInPreparation`, the organizer says from the event page whether its stand lends cups, with a switch (« Prêter des gobelets consignés ») on the line « Consigne gobelet », applied at once with nothing to confirm, like the switch of the payment terminal ([Set the payment terminal](set-the-payment-terminal.md)). A stand that starts lending cups (`StartLendingCups`) starts at a cup deposit of 1,00 €, the starting cup deposit (`CupDeposit.STARTING`), decided by the domain and not by the screen; a stand that stops lending cups (`StopLendingCups`) has no cup deposit any more (« Consigne gobelet : aucune »), and its previous amount is not kept. While the stand lends cups, « Modifier » on the same line sets the amount (`SetTheCupDeposit`), typed in euros (« 1 » or « 1,00 »), usually a round one (1 € or 2 €), kept in cents like every amount, and strictly above 0: only the switch says that the stand lends no cups. Each of the three changes reads « Consigne gobelet enregistrée. » once saved. Every accepted change counts as a change of the event, even one that leaves the cup deposit as it was: the same amount set again, or the switch sent again from a page that was not up to date.
 
 The cup deposit is read through `ShowAnEvent` (`EventView`), which carries, while the event is in preparation, the action `START_LENDING_CUPS` when its stand lends no cups, and `STOP_LENDING_CUPS` and `SET_THE_CUP_DEPOSIT` when it does; the API turns each into a link, the switch follows the one of the two it is given, and « Modifier » shows only with its link. The screen shows « aucune » from `lendsCups`, never compares the amount to 0 itself, and only checks that the amount typed is an amount; everything else is decided by the API. The cup deposit is frozen when the stand opens, like the prices ([Open the stand](open-the-stand.md)): the `OpenEvent` offers none of the three actions, and a change sent anyway is refused (`EventNotInPreparation`). The number of cups a customer takes is typed by the volunteer on each order, 0 included ([Take an order](take-an-order.md)).
 
@@ -34,6 +32,13 @@ Feature: Set the cup deposit
         | changes                               |
         | declares that its stand lends no cups |
         | sets its cup deposit to 2,00 €        |
+
+    Example: The stand opened meanwhile, lending no cups
+      Given the organizer is on the page of « Fête de l'école », whose stand lends no cups
+      And its stand was opened meanwhile
+      When the organizer declares that its stand lends cups
+      Then the change is refused as the event is no longer in preparation (`EventNotInPreparation`)
+      And its page shows « Consigne gobelet : aucune », with no switch
 
   Rule: A new event lends no cups
 
@@ -96,6 +101,11 @@ Feature: Set the cup deposit
       Then the change is refused as the event lends no cups (`EventLendsNoCups`)
       And they read « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. »
       And its page shows « Consigne gobelet : aucune »
+
+    Example: An invalid amount at a stand that stopped lending cups is refused as lending no cups
+      Given « Fête de l'école » is in preparation and its stand lends no cups
+      When its cup deposit is set to 0,00 €
+      Then the change is refused as the event lends no cups (`EventLendsNoCups`), not as invalid
 
   Rule: Setting the cup deposit replaces it, whatever its previous amount
 

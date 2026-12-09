@@ -54,6 +54,7 @@ Feature: Open the stand
         | revises « Limonade 25 cl » to 2,50 € |
         | removes « Limonade 25 cl »           |
         | sets its cup deposit to 2,00 €       |
+        | declares that its stand lends no cups |
         | declares that its stand has no payment terminal |
 
   Rule: A stand already open is not opened again
