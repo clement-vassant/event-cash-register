@@ -52,7 +52,16 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Espèces et carte sont deux actions distinctes, chacune proposée seulement quand la caisse l'offre : une buvette sans terminal de paiement ne propose que « Espèces », sans autre mention, et refuse un paiement par carte envoyé quand même.
 - L'organisateur dit, sur la page de l'événement en préparation, si la buvette a un terminal de paiement (« Paiement par carte bancaire : accepté » ou « non accepté »). Un nouvel événement en a un : un oubli ne coûte qu'un bouton « Carte » en trop. L'app ne demande pas ce réglage dès « Nouvel événement ».
 - Ce réglage est figé à l'ouverture de la buvette, comme la carte et la consigne gobelet ; la confirmation d'ouverture le rappelle. Si le terminal tombe en panne pendant le service, les bénévoles n'appuient pas sur « Carte ». Un use case qui permettrait à l'organisateur de retirer ou de rétablir le paiement par carte pendant le service se décidera plus tard, s'il s'avère nécessaire.
-- Use case à venir : « Annuler une vente », pour corriger ou annuler une vente après l'encaissement. D'ici là, un appui par erreur sur « Espèces » ne s'annule pas.
+
+## Annulation d'une vente
+
+- Le bénévole annule la vente qu'il vient d'enregistrer, depuis « Vente enregistrée », tant qu'il n'a pas commencé la commande suivante ni rechargé la page, sans minuterie : « Annuler la vente », puis une confirmation dans une boîte de dialogue (« Annuler la vente de 4,00 € en espèces ? », « Annuler la vente » ou « Garder la vente »). Une vente n'a pas de numéro et aucun écran ne liste les ventes : une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas.
+- Seul le bénévole qui vient de faire la vente l'annule : son téléphone est le seul à la connaître, le serveur ne vérifie que l'événement. Le serveur ne fixe pas de délai ; ce que devient l'annulation après la clôture se décidera avec la clôture.
+- La vente annulée n'est pas supprimée : elle reste enregistrée, avec ce qu'elle contenait et l'heure de l'annulation, celle du serveur, qu'aucun écran n'affiche encore, sans motif. Elle ne comptera dans aucun total du bilan.
+- L'app ne pilote ni la caisse ni le terminal : après l'annulation, elle rappelle ce qu'il faut rendre, « Vente annulée. Si le client a payé, rendez-lui 4,00 €. » pour des espèces, « Vente annulée. Si le client a payé, remboursez 4,00 € sur le terminal de paiement. » pour une carte. C'est le bénévole qui rembourse.
+- Corriger une vente, c'est l'annuler puis encaisser de nouveau : la commande de la vente annulée revient telle qu'elle était dans la commande en cours, le bénévole peut la modifier et changer le moyen de paiement, ce qui enregistre une nouvelle vente ; si le client repart, il vide la commande.
+- Annuler de nouveau la même vente quand la réponse s'est perdue ne l'annule qu'une fois. Une seule action d'annulation pour les espèces et la carte.
+- Use case à venir : une vue de l'ensemble des ventes pour l'organisateur, qui pourra en annuler après coup, pour diverses raisons.
 
 ## Associations
 

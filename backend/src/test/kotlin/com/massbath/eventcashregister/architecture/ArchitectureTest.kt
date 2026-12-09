@@ -1,11 +1,19 @@
 package com.massbath.eventcashregister.architecture
 
 import com.massbath.eventcashregister.domain.error.DomainException
+import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.tngtech.archunit.base.DescribedPredicate
+import com.tngtech.archunit.base.DescribedPredicate.not
 import com.tngtech.archunit.core.domain.JavaCall.Predicates.target
 import com.tngtech.archunit.core.domain.JavaClass
 import com.tngtech.archunit.core.domain.JavaClass.Predicates.assignableTo
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.equivalentTo
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.implement
+import com.tngtech.archunit.core.domain.JavaClass.Predicates.resideInAPackage
+import com.tngtech.archunit.core.domain.JavaMethodCall
+import com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith
 import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
@@ -18,6 +26,7 @@ import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods
 import com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses
 import org.jmolecules.architecture.hexagonal.PrimaryPort
+import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.archunit.JMoleculesArchitectureRules
 import org.jmolecules.archunit.JMoleculesDddRules
 import org.jmolecules.ddd.annotation.AggregateRoot
@@ -61,6 +70,53 @@ private fun KType.isPrimitive(): Boolean {
     if (kClass in setOf(UUID::class, Int::class, Long::class)) return true
     return kClass.isSubclassOf(Map::class) || kClass.isSubclassOf(Collection::class)
 }
+
+private const val PERSISTENCE = "..infrastructure.persistence.."
+
+/**
+ * What a persistence adapter may call on the domain, to write an object down and to rebuild it; a constructor is no method call.
+ * Anything else is a behaviour of the model, such as `sale.replayedBy(payment)`: asking for it is deciding.
+ */
+private val READS_AND_REBUILDS =
+    listOf(
+        // A property read to write it down (`sale.paidAt`, `event.version`); the suffix is Kotlin's mangling around value classes.
+        "get[A-Z]\\w*(-\\w+)?",
+        // Rebuilds a stored object without validating it again.
+        "hydrate(-\\w+)?",
+        // An enum written down as its name and read back from it.
+        "name|valueOf",
+        // A stored amount of cents read back as Money, which has no hydrate().
+        "ofCents(-\\w+)?",
+        // The stand, a reading of the stored event: Stand.of(event). The internal factory of one state (PaidSale.of, which Kotlin
+        // compiles to `of-…$module`) is not this name: the state read back is chosen by the hydrate() of the aggregate.
+        "of",
+        // What Kotlin compiles a value class into: wrapping an id read from a row, unwrapping it, and comparing two ids to look a row up.
+        "(constructor|box|unbox|equals|hashCode|toString)-impl0?",
+    ).joinToString("|")
+
+// A call to a port is the adapter calling its own interface (the default getXxx, a test double wrapping another repository).
+private val aBehaviourOfTheDomain: DescribedPredicate<JavaMethodCall> =
+    object : DescribedPredicate<JavaMethodCall>("a behaviour of the domain model") {
+        override fun test(call: JavaMethodCall): Boolean =
+            resideInAPackage("..domain..").test(call.targetOwner) &&
+                !call.targetOwner.isAnnotatedWith(SecondaryPort::class.java) &&
+                !call.name.matches(Regex(READS_AND_REBUILDS))
+    }
+
+/** A refusal is decided by an aggregate, at the request of a use case: storage only sees that the row changed since it was read. */
+internal fun refuseNothingButAStaleVersion(adapters: DescribedPredicate<JavaClass>): ArchRule =
+    noClasses()
+        .that(adapters)
+        .should()
+        .dependOnClassesThat(resideInAPackage("..domain.error..").and(not(equivalentTo(EventChangedMeanwhile::class.java))))
+        .because("a repository persists and reads back: only the optimistic lock (EventChangedMeanwhile) is refused from storage")
+
+internal fun askTheDomainForNoDecision(adapters: DescribedPredicate<JavaClass>): ArchRule =
+    noClasses()
+        .that(adapters)
+        .should()
+        .callMethodWhere(aBehaviourOfTheDomain)
+        .because("a repository persists and reads back: the use case asks the aggregate, then saves what it answers")
 
 @AnalyzeClasses(
     packages = ["com.massbath.eventcashregister"],
@@ -188,6 +244,12 @@ class ArchitectureTest {
             .allowEmptyShould(true)
 
     @ArchTest
+    val persistenceRefusesNothingButAStaleVersion: ArchRule = refuseNothingButAStaleVersion(resideInAPackage(PERSISTENCE))
+
+    @ArchTest
+    val persistenceAsksTheDomainForNoDecision: ArchRule = askTheDomainForNoDecision(resideInAPackage(PERSISTENCE))
+
+    @ArchTest
     val queryServicesReadViewsWithoutLoadingAggregates: ArchRule =
         noClasses()
             .that()
@@ -212,4 +274,17 @@ class ArchitectureTest {
 
     @ArchTest
     val codeFollowsDddBuildingBlocks: ArchRule = JMoleculesDddRules.all()
+}
+
+/** The in-memory adapters of the tests stand for the real ones: they decide no more than them. */
+@AnalyzeClasses(packages = ["com.massbath.eventcashregister"])
+class InMemoryAdaptersArchitectureTest {
+    private val adaptersOfTheTests: DescribedPredicate<JavaClass> =
+        resideInAPackage(PERSISTENCE).and(implement(annotatedWith(SecondaryPort::class.java)))
+
+    @ArchTest
+    val inMemoryAdaptersRefuseNothingButAStaleVersion: ArchRule = refuseNothingButAStaleVersion(adaptersOfTheTests)
+
+    @ArchTest
+    val inMemoryAdaptersAskTheDomainForNoDecision: ArchRule = askTheDomainForNoDecision(adaptersOfTheTests)
 }

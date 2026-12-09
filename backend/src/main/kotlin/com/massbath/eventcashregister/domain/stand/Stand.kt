@@ -13,8 +13,8 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
+import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
-import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
@@ -79,14 +79,14 @@ data class OpenStand internal constructor(
         saleId: SaleId,
         selection: OrderSelection,
         now: Instant,
-    ): Sale = pay(saleId, selection, PaymentMethod.CASH, now)
+    ): PaidSale = pay(saleId, selection, PaymentMethod.CASH, now)
 
     /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid by card at [now]. */
     fun payAnOrderByCard(
         saleId: SaleId,
         selection: OrderSelection,
         now: Instant,
-    ): Sale {
+    ): PaidSale {
         if (!paymentTerminal.takesCardPayments()) throw StandTakesNoCardPayments()
         return pay(saleId, selection, PaymentMethod.CARD, now)
     }
@@ -96,7 +96,7 @@ data class OpenStand internal constructor(
         selection: OrderSelection,
         paymentMethod: PaymentMethod,
         now: Instant,
-    ): Sale {
+    ): PaidSale {
         val order = takeAnOrder(selection)
         if (order.isEmpty()) throw NothingToPay()
         return order.paidAs(saleId, id, paymentMethod, now)

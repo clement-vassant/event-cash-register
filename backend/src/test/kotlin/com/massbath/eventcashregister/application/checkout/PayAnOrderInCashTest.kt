@@ -20,6 +20,7 @@ import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
+import com.massbath.eventcashregister.domain.sale.SaleAction.CANCEL_A_SALE
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemorySaleRepository
@@ -93,7 +94,7 @@ class PayAnOrderInCashTest {
     }
 
     @Test
-    fun `should answer the sale recorded with its id, total and payment method`() {
+    fun `should answer the sale recorded with its id, total and payment method, and offer to cancel it`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
         val saleId = aSaleId()
@@ -102,7 +103,7 @@ class PayAnOrderInCashTest {
         val sale = villageFair.payInCash(saleId, lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CASH))
+        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     @Test
@@ -150,13 +151,13 @@ class PayAnOrderInCashTest {
             .withCups(1)
             .paidBy(CASH)
             .totalingCents(100)
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 100, paymentMethod = CASH))
+        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 100, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     // Rule: Paying the same order twice records one sale
 
     @Test
-    fun `should record one sale, at the time it was first paid, when the same order is paid again after the answer was lost`() {
+    fun `should answer the sale first recorded, and keep it alone at the time it was first paid, when the same order is paid again`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
@@ -174,6 +175,7 @@ class PayAnOrderInCashTest {
             .totalingCents(400)
             .paidAt(firstPaidAt)
         assertThat(answer).isEqualTo(firstAnswer)
+        assertThat(answer).isEqualTo(SaleView(id = saleId.value, totalCents = 400, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     @Test
@@ -192,6 +194,33 @@ class PayAnOrderInCashTest {
             .hasOnlySale(saleId)
             .holdsLinesInOrder("Lemonade 25 cl")
             .totalingCents(400)
+    }
+
+    @Test
+    fun `should refuse an order paid under a sale id already recorded for another event, and keep the first sale in its event`() {
+        // Given the summer festival sells the same lemonade at the same price
+        val villageFair = givenTheVillageFairOpen()
+        val summerLemonadeId = MenuItemId.generate()
+        val summerFestival =
+            events.saveWithItsStandOpen(
+                villageFairInPreparation(name = "Summer festival", menu = menuOf(summerLemonadeId to lemonade), cupDepositCents = 100),
+            )
+        val saleId = aSaleId()
+        val firstPaidAt = clock.instant()
+        villageFair.payInCash(saleId, lemonadeId to 2)
+        clock.advanceBy(Duration.ofSeconds(30))
+
+        // When
+        val refusal = refusalOf { summerFestival.payInCash(saleId, summerLemonadeId to 2) }
+
+        // Then
+        refusal shouldBe SaleAlreadyRecorded::class
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .ofEvent(villageFair.id)
+            .paidBy(CASH)
+            .totalingCents(400)
+            .paidAt(firstPaidAt)
     }
 
     // Rule: An order the cash register does not take is not paid

@@ -52,6 +52,8 @@ class SecurityConfiguration {
                     .access(volunteerOfTheCashRegister(EVENT_ID))
                     .requestMatchers(HttpMethod.POST, "$CASH_REGISTERS/{$EVENT_ID}/sales/card")
                     .access(volunteerOfTheCashRegister(EVENT_ID))
+                    .requestMatchers(HttpMethod.PUT, "$CASH_REGISTERS/{$EVENT_ID}/sales/{saleId}/cancellation")
+                    .access(volunteerOfTheCashRegister(EVENT_ID))
                     .anyRequest()
                     .denyAll()
             }.sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }

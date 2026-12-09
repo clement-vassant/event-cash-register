@@ -204,6 +204,56 @@
         ]
       }
     },
+    "/api/cash-registers/{eventId}/sales/{saleId}/cancellation": {
+      "put": {
+        "operationId": "cashRegisterCancelASale",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "saleId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
     "/api/cash-registers/{eventId}/session": {
       "post": {
         "operationId": "cashRegisterEnter",
@@ -1225,9 +1275,20 @@
           "title"
         ]
       },
+      "SaleLinks": {
+        "type": "object",
+        "properties": {
+          "cancelASale": {
+            "$ref": "#/components/schemas/Link"
+          }
+        }
+      },
       "SaleResponse": {
         "type": "object",
         "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/SaleLinks"
+          },
           "id": {
             "type": "string",
             "format": "uuid"
@@ -1245,6 +1306,7 @@
           }
         },
         "required": [
+          "_links",
           "id",
           "paymentMethod",
           "totalCents"

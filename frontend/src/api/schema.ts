@@ -68,6 +68,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cash-registers/{eventId}/sales/{saleId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["cashRegisterCancelASale"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash-registers/{eventId}/session": {
         parameters: {
             query?: never;
@@ -381,7 +397,11 @@ export interface components {
             title: string;
             type?: string;
         };
+        SaleLinks: {
+            cancelASale?: components["schemas"]["Link"];
+        };
         SaleResponse: {
+            _links: components["schemas"]["SaleLinks"];
             /** Format: uuid */
             id: string;
             /** @enum {string} */
@@ -435,6 +455,7 @@ export type PaymentTerminalBody = components['schemas']['PaymentTerminalBody'];
 export type PrepareAnEventBody = components['schemas']['PrepareAnEventBody'];
 export type PreparedEventResponse = components['schemas']['PreparedEventResponse'];
 export type ProblemDetail = components['schemas']['ProblemDetail'];
+export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
 export type TakeAnOrderBody = components['schemas']['TakeAnOrderBody'];
@@ -559,6 +580,38 @@ export interface operations {
         responses: {
             /** @description Created */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SaleResponse"];
+                };
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    cashRegisterCancelASale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
