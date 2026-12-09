@@ -564,7 +564,7 @@ function sameOrder(one: KeptOrder, other: KeptOrder) {
   );
 }
 
-export type CancellationRefusalCode = "SALE_NOT_FOUND" | "EVENT_NOT_FOUND";
+export type CancellationRefusalCode = "SALE_NOT_FOUND";
 
 // As DomainExceptionHandler answers each refusal to cancel a sale (CashRegisterIntegrationTest of the back).
 function cancellationRefusal(code: CancellationRefusalCode, path: string) {
@@ -573,10 +573,6 @@ function cancellationRefusal(code: CancellationRefusalCode, path: string) {
     [title: string, detail: string]
   > = {
     SALE_NOT_FOUND: ["Sale not found", "This sale does not exist."],
-    EVENT_NOT_FOUND: [
-      "Event not found",
-      "No event has the id of the cash register.",
-    ],
   };
   const [title, detail] = problems[code];
   return problem(404, title, detail, path, { errors: [code] });

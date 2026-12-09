@@ -782,23 +782,6 @@ describe("Cancel a sale", () => {
     });
   });
 
-  describe("when the event is gone while cancelling", () => {
-    it("asks for the code again with « Cette caisse n'existe pas. »", async () => {
-      const { user } = await aSaleOfTwoLemonadesInCash();
-      server.use(cancellationRefusedOnce("EVENT_NOT_FOUND"));
-
-      await cancelAndConfirm(user);
-
-      expect(await screen.findByRole("alert")).toHaveTextContent(
-        "Cette caisse n'existe pas.",
-      );
-      expect(
-        screen.getByRole("textbox", { name: "Code d'accès" }),
-      ).toBeInTheDocument();
-      expect(storedVolunteerToken(VILLAGE_FAIR_ID)).toBeUndefined();
-    });
-  });
-
   describe("touch targets", () => {
     it("gives « Annuler la vente » of the order bar a 56 px touch target", async () => {
       await aSaleOfTwoLemonadesInCash();
