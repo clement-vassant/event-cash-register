@@ -76,13 +76,14 @@ L'événement appartient à l'association du jeton, pour toujours.
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "IN_PREPARATION",
- "cupDepositCents": 100, "lendsCups": true,
+ "cupDepositCents": 100, "lendsCups": true, "paymentTerminal": "AVAILABLE",
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200,
            "_links": {"reviseAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "PUT"},
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
             "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"},
             "setTheCupDeposit": {"href": "/api/events/<uuid>/cup-deposit", "method": "PUT"},
+            "setThePaymentTerminal": {"href": "/api/events/<uuid>/payment-terminal", "method": "PUT"},
             "openTheStand": {"href": "/api/events/<uuid>/opening", "method": "POST"}}}
 ```
 
@@ -90,7 +91,7 @@ Une fois la buvette ouverte :
 
 ```json
 {"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "OPEN",
- "cupDepositCents": 100, "lendsCups": true,
+ "cupDepositCents": 100, "lendsCups": true, "paymentTerminal": "AVAILABLE",
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {}}],
  "cashRegisterPath": "/caisse/<uuid>",
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}
@@ -99,8 +100,9 @@ Une fois la buvette ouverte :
 - `status` vaut `IN_PREPARATION` (en préparation) ou `OPEN` (buvette ouverte).
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
 - `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
+- `paymentTerminal` dit si la buvette a un terminal de paiement : `AVAILABLE`, valeur d'un événement qui vient d'être préparé, ou `NONE`. Le front affiche « Paiement par carte bancaire : accepté » ou « non accepté ».
 - `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation. Ce n'est pas une route d'API, donc pas un lien.
-- `_links` de l'événement : `self`, et `addAMenuItem` et `setTheCupDeposit` tant que l'événement est en préparation ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
+- `_links` de l'événement : `self`, et `addAMenuItem`, `setTheCupDeposit` et `setThePaymentTerminal` tant que l'événement est en préparation ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre association.
 
@@ -172,13 +174,36 @@ La consigne remplace la précédente, quel que soit son montant ; 0 veut dire qu
 
 Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
 
+## Terminal de paiement
+
+### `PUT /api/events/{eventId}/payment-terminal` : fixer le terminal de paiement
+
+Le front l'atteint par le lien `setThePaymentTerminal` de `GET /api/events/{id}`, présent seulement pour un événement en préparation.
+
+```json
+{"paymentTerminal": "NONE"}
+```
+
+`paymentTerminal` vaut `AVAILABLE` (la buvette a un terminal de paiement) ou `NONE` (elle n'en a pas, et n'encaisse qu'en espèces). Le réglage remplace le précédent ; renvoyer la même valeur est accepté et compte comme un changement de l'événement.
+
+- 204.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : le réglage ne change plus |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
+
+Une valeur autre que `AVAILABLE` ou `NONE`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
+
 ## Ouverture de la buvette
 
 ### `POST /api/events/{eventId}/opening` : ouvrir la buvette
 
 Le front l'atteint par le lien `openTheStand` de `GET /api/events/{id}`, présent seulement pour un événement en préparation dont la carte a au moins un article. Pas de corps.
 
-L'événement passe à l'état `OPEN` : sa carte et sa consigne gobelet ne changent plus, et `GET /api/events/{id}` porte désormais `cashRegisterPath`. Une seconde ouverture est refusée : `POST`, et non `PUT`, parce que l'action ne se rejoue pas à l'identique ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
+L'événement passe à l'état `OPEN` : sa carte, sa consigne gobelet et son terminal de paiement ne changent plus, et `GET /api/events/{id}` porte désormais `cashRegisterPath`. Une seconde ouverture est refusée : `POST`, et non `PUT`, parce que l'action ne se rejoue pas à l'identique ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
 
 - 204.
 - Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé.
@@ -269,7 +294,7 @@ Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de sess
             "payAnOrderByCard": {"href": "/api/cash-registers/<eventId>/sales/card", "method": "POST"}}}
 ```
 
-- `_links` : `payAnOrderInCash` et `payAnOrderByCard` quand la commande a au moins un article ou un gobelet (`Order.availableActions`) ; une commande vide n'en a aucun. Chaque moyen de paiement a son lien, pour qu'une règle puisse plus tard retirer la carte seule. Pas de `self`.
+- `_links` : `payAnOrderInCash` quand la commande a au moins un article ou un gobelet (`Order.availableActions`), et `payAnOrderByCard` en plus si la buvette a un terminal de paiement (`paymentTerminal` de l'événement à `AVAILABLE`, figé à l'ouverture) ; une commande vide n'en a aucun. Chaque moyen de paiement a son lien, pour qu'une buvette sans terminal de paiement n'offre que les espèces. Pas de `self`.
 
 - `lines` suit l'ordre de la carte, quel que soit l'ordre de `quantities` ; `amountCents` est le prix multiplié par la quantité. Une commande vide donne `lines` vide et `totalCents` 0.
 - `cupDepositTotalCents` est `cups` multiplié par la consigne gobelet `cupDepositCents` ; `totalCents` est la somme des lignes plus `cupDepositTotalCents`.
@@ -303,10 +328,11 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 ```
 
 - Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`).
-- Les refus de `order-total` s'appliquent, dans le même ordre, puis :
+- Les refus de `order-total` s'appliquent, dans le même ordre, puis `NOTHING_TO_PAY` et `SALE_ALREADY_RECORDED`. Sur `…/sales/card`, `STAND_TAKES_NO_CARD_PAYMENTS` passe avant le chiffrage de la commande, dès que la buvette est lue ouverte : il est renvoyé plutôt que `STAND_LENDS_NO_CUPS`, `MENU_ITEM_NOT_FOUND` ou `NOTHING_TO_PAY`. Une telle buvette ne donne pas le lien `payAnOrderByCard` : ce refus ne s'atteint qu'en construisant l'adresse.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
+| `STAND_TAKES_NO_CARD_PAYMENTS` | 400 | Stand takes no card payments | `…/sales/card` seulement : la buvette n'a pas de terminal de paiement ; aucune vente n'est enregistrée |
 | `NOTHING_TO_PAY` | 400 | Nothing to pay | une commande sans article ni gobelet |
 | `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande, un autre moyen de paiement ou un autre événement, déjà payé sous ce `saleId` |
 

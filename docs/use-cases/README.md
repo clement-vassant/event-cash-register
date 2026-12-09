@@ -10,6 +10,7 @@ One file per use case, plus the behaviours they share:
 - [UC1. Prepare an event](prepare-an-event.md), with [Organizer login](organizer-login.md)
 - [UC2. Compose the menu](compose-the-menu.md)
 - [UC3. Set the cup deposit](set-the-cup-deposit.md)
+- [Set the payment terminal](set-the-payment-terminal.md)
 - [UC4. Open the stand](open-the-stand.md)
 - [UC5. Enter the cash register](enter-the-cash-register.md)
 - [UC6. Take an order](take-an-order.md)

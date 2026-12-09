@@ -92,6 +92,7 @@ La page de l'événement s'ouvre juste après sa préparation, puis à chaque cl
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
+- dans un cadre à part, « Paiement par carte bancaire : accepté » ou « non accepté » (voir [Dire si la buvette accepte la carte bancaire](#dire-si-la-buvette-accepte-la-carte-bancaire)) ;
 - « Carte », avec en tête la consigne gobelet (voir [Fixer la consigne gobelet](#fixer-la-consigne-gobelet)), puis ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
 
 Si l'adresse ne correspond à aucun événement de votre association, la page affiche « Événement introuvable » et propose « Retour à mes événements ». Une adresse inconnue de l'app affiche « Page introuvable ».
@@ -102,7 +103,7 @@ Si l'adresse ne correspond à aucun événement de votre association, la page af
 
 Chaque article de la carte montre son nom, son prix (« 2,00 € »), sa catégorie (« Boissons » ou « Nourriture »), avec deux boutons, « Modifier » et « Retirer ».
 
-Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant. Une fois la buvette ouverte, la carte ne se modifie plus : elle affiche « La buvette est ouverte : la carte et la consigne ne se modifient plus. ».
+Le formulaire « Ajouter un article » et les boutons « Modifier » et « Retirer » ne s'affichent que tant que la carte peut encore être changée, c'est-à-dire tant que l'événement est « En préparation ». Un bouton absent veut dire que l'action n'est pas possible pour l'instant. Une fois la buvette ouverte, la carte ne se modifie plus : elle affiche « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. ».
 
 #### Ajouter un article
 
@@ -150,7 +151,7 @@ D'autres messages peuvent s'afficher en haut de la carte, qui est alors relue te
 - « La carte a été modifiée entre-temps. Vérifiez-la puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil ; votre changement n'est pas enregistré ;
 - « Cet article n'est plus sur la carte. » : l'article que vous modifiez ou retirez a déjà été retiré entre-temps ;
 - « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais la carte n'a pas pu être relue ;
-- « La buvette est ouverte : la carte et la consigne ne se modifient plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; votre changement n'est pas enregistré.
+- « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; votre changement n'est pas enregistré.
 
 Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le formulaire reste rempli. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement (voir [Se reconnecter quand la session a expiré](#se-reconnecter-quand-la-session-a-expiré)) ; le changement en cours n'est pas enregistré.
 
@@ -174,15 +175,36 @@ Ce que l'app refuse, avec le message affiché sous le champ ; ce que vous avez t
 | Montant vide ou qui n'est pas un montant | « Montant invalide » |
 | Montant négatif | « La consigne ne peut pas être négative. » |
 
-Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte et la consigne ne se modifient plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+
+### Dire si la buvette accepte la carte bancaire
+
+À quoi ça sert : toutes les buvettes n'ont pas de terminal de paiement. Si la vôtre n'en a pas, dites-le avant le jour J : la caisse des bénévoles ne proposera alors que « Espèces », sans bouton « Carte ». Vous le réglez depuis la page de l'événement, tant qu'il est « En préparation ».
+
+Un nouvel événement accepte la carte bancaire : sa page affiche « Paiement par carte bancaire : accepté », dans un cadre à part, entre les informations de l'événement et « Carte ». Si la buvette a un terminal de paiement, il n'y a donc rien à faire.
+
+1. Sur la ligne « Paiement par carte bancaire », cliquez sur « Modifier » : le choix s'ouvre dans le cadre, avec le réglage actuel coché.
+2. Choisissez « Accepté » si la buvette a un terminal de paiement, « Non accepté » si elle n'en a pas.
+3. Cliquez sur « Enregistrer » (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » pour tout laisser tel quel.
+4. La ligne affiche le nouveau réglage, par exemple « Paiement par carte bancaire : non accepté », et l'app confirme « Paiement par carte bancaire enregistré. ».
+
+Le réglage se change autant de fois que vous voulez tant que l'événement est « En préparation ». Le bouton « Modifier » disparaît une fois la buvette ouverte : le réglage est alors figé, comme la carte et la consigne, et la ligne reste affichée. Pensez-y avant d'ouvrir : si le terminal tombe en panne pendant le service, les bénévoles encaissent en espèces sans appuyer sur « Carte ».
+
+Il n'y a rien à saisir, donc rien que l'app refuse à la saisie. D'autres messages peuvent s'afficher au-dessus du cadre :
+
+- « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil ; votre réglage n'est pas enregistré, et la page montre l'événement tel qu'il est enregistré ;
+- « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; le réglage reste celui d'avant ;
+- « Impossible de recharger l'événement. Rechargez la page. » : le réglage est enregistré, mais l'événement n'a pas pu être relu.
+
+Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et votre choix reste coché. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; le réglage en cours n'est pas enregistré.
 
 ### Ouvrir la buvette
 
-À quoi ça sert : le jour J, figer la carte et la consigne gobelet avant les premières ventes, et donner aux bénévoles l'accès à la caisse. Une fois la buvette ouverte, les prix et la consigne ne changent plus.
+À quoi ça sert : le jour J, figer la carte, la consigne gobelet et le paiement par carte bancaire avant les premières ventes, et donner aux bénévoles l'accès à la caisse. Une fois la buvette ouverte, les prix, la consigne et le paiement par carte bancaire ne changent plus.
 
 1. Sur la page de l'événement, sous son état « En préparation », cliquez sur « Ouvrir la buvette ». Le bouton n'apparaît que si la carte a au moins un article ; tant qu'elle est vide, la page affiche à sa place « Ajoutez au moins un article pour ouvrir la buvette. ».
-2. L'app demande « Ouvrir la buvette ? » et prévient : « Les prix et la consigne ne pourront plus être modifiés. ». Cliquez sur « Ouvrir » pour confirmer (le bouton affiche « Ouverture… » pendant l'enregistrement), ou sur « Annuler » : rien ne change, l'événement reste « En préparation ».
-3. L'app confirme « La buvette est ouverte. » et l'événement passe « Ouverte », sur sa page comme dans « Mes événements ». La carte et la consigne gobelet restent affichées telles que vous les avez préparées, sans boutons « Ajouter un article », « Modifier » ni « Retirer ».
+2. L'app demande « Ouvrir la buvette ? » et prévient : « Les prix, la consigne et le paiement par carte bancaire ne pourront plus être modifiés. ». Cliquez sur « Ouvrir » pour confirmer (le bouton affiche « Ouverture… » pendant l'enregistrement), ou sur « Annuler » : rien ne change, l'événement reste « En préparation ».
+3. L'app confirme « La buvette est ouverte. » et l'événement passe « Ouverte », sur sa page comme dans « Mes événements ». La carte, la consigne gobelet et le paiement par carte bancaire restent affichés tels que vous les avez préparés, sans boutons « Ajouter un article », « Modifier » ni « Retirer ».
 
 La date de l'événement n'empêche pas d'ouvrir : vous pouvez ouvrir la buvette avant ou après le jour prévu. Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
 
@@ -257,14 +279,14 @@ Ce que l'app signale :
 
 À quoi ça sert : une fois la commande saisie et le total annoncé au client, enregistrer la vente, payée en espèces ou par carte bancaire. L'app retient seulement le moyen de paiement, pour que l'organisateur sache en fin d'événement ce que la caisse doit contenir.
 
-Les boutons « Espèces » et « Carte » s'affichent en bas de l'écran, sous le total, dès que la commande compte au moins un article ou un gobelet ; une commande vide n'en affiche aucun. Ils restent grisés le temps que l'app recalcule le total.
+Les boutons « Espèces » et « Carte » s'affichent en bas de l'écran, sous le total, dès que la commande compte au moins un article ou un gobelet ; une commande vide n'en affiche aucun. Ils restent grisés le temps que l'app recalcule le total. Si l'organisateur a indiqué que la buvette n'accepte pas la carte bancaire, seul « Espèces » s'affiche, sans autre mention.
 
 En espèces :
 
 1. Prenez les espèces du client et rendez-lui la monnaie : l'app ne demande pas la somme reçue et ne calcule pas la monnaie à rendre.
 2. Appuyez sur « Espèces » : la vente est enregistrée tout de suite, sans confirmation (le bouton affiche « Enregistrement… » pendant l'enregistrement).
 
-Par carte :
+Par carte, quand la buvette l'accepte :
 
 1. Appuyez sur « Carte ». L'app affiche le montant à taper, par exemple « Saisissez 8,50 € sur le terminal de paiement ».
 2. Tapez ce montant sur le terminal de paiement et faites payer le client. L'app ne pilote pas le terminal et ne sait pas si le paiement est passé : c'est vous qui le confirmez.
@@ -297,7 +319,7 @@ Ce que l'app signale :
 - Marquer un article en rupture pendant le service.
 - Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
 - Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
-- Ne proposer que « Espèces » quand la buvette n'a pas de terminal de carte : « Espèces » et « Carte » sont toujours proposés tous les deux.
+- Retirer ou rétablir le paiement par carte bancaire une fois la buvette ouverte, par exemple si le terminal de paiement tombe en panne : le réglage se fait avant l'ouverture, et les bénévoles encaissent alors en espèces sans appuyer sur « Carte ».
 - Corriger ou annuler une vente une fois encaissée, même après un appui par erreur sur « Espèces ».
 - Retrouver les ventes enregistrées, leur heure ou un numéro de vente : aucun écran ne les affiche.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.

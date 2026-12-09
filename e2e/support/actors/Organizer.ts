@@ -9,6 +9,7 @@ import { EventScreen } from '../screens/EventScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MyEventsScreen } from '../screens/MyEventsScreen';
 import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/MenuSection';
+import { PaymentTerminalRow } from '../screens/PaymentTerminalRow';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
 import { ShareCashRegisterPanel } from '../screens/ShareCashRegisterPanel';
 import { StandOpening } from '../screens/StandOpening';
@@ -22,6 +23,7 @@ export class Organizer {
   private readonly eventScreen: EventScreen;
   private readonly menuSection: MenuSection;
   private readonly cupDepositRow: CupDepositRow;
+  private readonly paymentTerminalRow: PaymentTerminalRow;
   private readonly standOpening: StandOpening;
   private readonly sharePanel: ShareCashRegisterPanel;
   private readonly volunteerCashRegister: VolunteerCashRegisterScreen;
@@ -37,6 +39,7 @@ export class Organizer {
     this.eventScreen = new EventScreen(page);
     this.menuSection = new MenuSection(page);
     this.cupDepositRow = new CupDepositRow(page);
+    this.paymentTerminalRow = new PaymentTerminalRow(page);
     this.standOpening = new StandOpening(page);
     this.sharePanel = new ShareCashRegisterPanel(page);
     this.volunteerCashRegister = new VolunteerCashRegisterScreen(page);
@@ -195,6 +198,40 @@ export class Organizer {
     await this.cupDepositRow.cancel();
   }
 
+  /** « Paiement par carte bancaire » to « Non accepté ». Waits until the screen confirms it was saved. */
+  async declaresThatTheStandHasNoPaymentTerminal(): Promise<void> {
+    await this.paymentTerminalRow.startChanging();
+    await this.paymentTerminalRow.choose('Non accepté');
+    await this.paymentTerminalRow.save();
+    await this.paymentTerminalRow.expectSaved();
+  }
+
+  /** « Paiement par carte bancaire » to « Accepté ». Waits until the screen confirms it was saved. */
+  async declaresThatTheStandHasAPaymentTerminal(): Promise<void> {
+    await this.paymentTerminalRow.startChanging();
+    await this.paymentTerminalRow.choose('Accepté');
+    await this.paymentTerminalRow.save();
+    await this.paymentTerminalRow.expectSaved();
+  }
+
+  /** Chooses « Non accepté », then « Annuler » instead of « Enregistrer ». */
+  async startsDeclaringNoPaymentTerminalButCancels(): Promise<void> {
+    await this.paymentTerminalRow.startChanging();
+    await this.paymentTerminalRow.choose('Non accepté');
+    await this.paymentTerminalRow.cancel();
+  }
+
+  /** « Ouvrir la buvette »: the confirmation shows, nothing is opened yet. */
+  async asksToOpenTheStand(): Promise<void> {
+    await this.standOpening.ask();
+  }
+
+  /** « Ouvrir », in the confirmation. Waits until the page says the stand is open. */
+  async confirmsOpeningTheStand(): Promise<void> {
+    await this.standOpening.confirm();
+    await this.standOpening.expectOpenedAnnouncement();
+  }
+
   /** Through « Ouvrir la buvette », then « Ouvrir ». Waits until the page says the stand is open. */
   async opensTheStand(): Promise<void> {
     await this.standOpening.open();
@@ -307,6 +344,28 @@ export class Organizer {
 
   async seesTheCupDepositRefused(message: string): Promise<void> {
     await this.cupDepositRow.expectRefused(message);
+  }
+
+  /** `acceptance` as the line reads it: `accepté` or `non accepté`. */
+  async seesCardPayment(acceptance: 'accepté' | 'non accepté'): Promise<void> {
+    await this.paymentTerminalRow.expectAcceptance(acceptance);
+  }
+
+  async canChangeCardPayment(): Promise<void> {
+    await this.paymentTerminalRow.expectEditable();
+  }
+
+  async cannotChangeCardPayment(): Promise<void> {
+    await this.paymentTerminalRow.expectNotEditable();
+  }
+
+  async seesCardPaymentConfirmed(): Promise<void> {
+    await this.paymentTerminalRow.expectSaved();
+  }
+
+  /** What « Ouvrir la buvette ? » warns about, before « Ouvrir ». */
+  async isWarnedBeforeOpeningTheStand(warning: string): Promise<void> {
+    await this.standOpening.expectWarning(warning);
   }
 
   async seesTheVolunteerAccessCode(code: string): Promise<void> {

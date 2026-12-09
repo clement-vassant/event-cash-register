@@ -20,7 +20,7 @@ Feature: Set the cup deposit
       And its stand was opened meanwhile
       When the organizer sets its cup deposit to 2,00 €
       Then the change is refused as the event is no longer in preparation (`EventNotInPreparation`)
-      And they read « La buvette est ouverte : la carte et la consigne ne se modifient plus. »
+      And they read « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. »
       And its page shows « Consigne gobelet : 1,00 € », with no « Modifier »
 
   Rule: A new event has a cup deposit of 0: the stand does not lend cups

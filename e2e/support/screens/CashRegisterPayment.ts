@@ -79,6 +79,13 @@ export class CashRegisterPayment {
     await expect(this.orderBar().getByRole('button', { name: 'Carte', exact: true })).toBeEnabled();
   }
 
+  /** « Espèces » alone: the order bar holds no « Carte » button, and no card step. */
+  async expectOnlyCashOffered(): Promise<void> {
+    await expect(this.orderBar().getByRole('button', { name: 'Espèces', exact: true })).toBeEnabled();
+    await expect(this.orderBar().getByRole('button', { name: 'Carte', exact: true })).toHaveCount(0);
+    await expect(this.orderBar().getByText(/^Saisissez .* sur le terminal de paiement$/)).toHaveCount(0);
+  }
+
   async expectNoPaymentOffered(): Promise<void> {
     await expect(this.orderBar().getByRole('status').filter({ hasText: /^Total : / })).toHaveAttribute('aria-busy', 'false');
     await expect(this.orderBar().getByRole('button', { name: 'Espèces', exact: true })).toHaveCount(0);
