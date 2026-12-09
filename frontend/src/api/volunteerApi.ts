@@ -10,6 +10,8 @@ export type OrderLineView = schema.OrderLineResponse
 export type OrderView = schema.OrderResponse
 export type PayAnOrderBody = schema.PayAnOrderBody
 export type SaleView = schema.SaleResponse
+export type ReturnCupsBody = schema.ReturnCupsBody
+export type CupReturnView = schema.CupReturnResponse
 
 const cashRegisterPath = (eventId: string) => `/api/cash-registers/${encodeURIComponent(eventId)}`
 
@@ -28,4 +30,5 @@ export const volunteerApi = {
     request(link.method, link.href, order, { bearer: token }),
   payAnOrder: (link: Link, token: string, body: PayAnOrderBody) => request(link.method, link.href, body, { bearer: token }),
   cancelASale: (link: Link, token: string) => request(link.method, link.href, undefined, { bearer: token }),
+  returnCups: (link: Link, token: string, body: ReturnCupsBody) => request(link.method, link.href, body, { bearer: token }),
 }
