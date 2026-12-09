@@ -82,6 +82,7 @@ L'événement appartient à l'association du jeton, pour toujours.
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
             "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"},
+            "stopLendingCups": {"href": "/api/events/<uuid>/cup-lending", "method": "DELETE"},
             "setTheCupDeposit": {"href": "/api/events/<uuid>/cup-deposit", "method": "PUT"},
             "setThePaymentTerminal": {"href": "/api/events/<uuid>/payment-terminal", "method": "PUT"},
             "openTheStand": {"href": "/api/events/<uuid>/opening", "method": "POST"}}}
@@ -99,10 +100,10 @@ Une fois la buvette ouverte :
 
 - `status` vaut `IN_PREPARATION` (en préparation) ou `OPEN` (buvette ouverte).
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
-- `cupDepositCents` est la consigne gobelet, 0 pour un événement qui vient d'être préparé ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front affiche « aucune » d'après `lendsCups`.
+- `lendsCups` dit si la buvette prête des gobelets : `false` pour un événement qui vient d'être préparé. `cupDepositCents` est la consigne gobelet, au-dessus de 0 quand la buvette en prête, 0 sinon. Le front affiche « aucune » et règle l'interrupteur d'après `lendsCups`, sans comparer le montant à 0.
 - `paymentTerminal` dit si la buvette a un terminal de paiement : `AVAILABLE`, valeur d'un événement qui vient d'être préparé, ou `NONE`. Le front affiche « Paiement par carte bancaire : accepté » ou « non accepté ».
 - `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation. Ce n'est pas une route d'API, donc pas un lien.
-- `_links` de l'événement : `self`, et `addAMenuItem`, `setTheCupDeposit` et `setThePaymentTerminal` tant que l'événement est en préparation ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
+- `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre association.
 
@@ -152,27 +153,53 @@ Même corps que l'ajout : la modification remplace tout l'article, qui garde son
 
 ## Consigne gobelet
 
+Trois routes : deux disent si la buvette prête des gobelets (`cup-lending`), la troisième fixe le montant de la consigne (`cup-deposit`). Le front les atteint par les liens `startLendingCups`, `stopLendingCups` et `setTheCupDeposit` de `GET /api/events/{id}`. Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte. Sans session organisateur, chaque route répond 401 « Organizer session required ».
+
+### `PUT /api/events/{eventId}/cup-lending` : commencer à prêter des gobelets
+
+Le front l'atteint par le lien `startLendingCups`, présent seulement pour un événement en préparation dont la buvette ne prête pas de gobelets. Pas de corps : la consigne gobelet devient la consigne de départ, 1,00 € (`cupDepositCents` 100), fixée par le domaine. Une buvette qui avait cessé de prêter des gobelets repart elle aussi de 1,00 €, quel que soit son montant d'avant.
+
+Rejouer la requête, ou l'envoyer à une buvette qui prête déjà des gobelets (depuis une page qui n'était plus à jour), est accepté : la consigne en place est gardée. C'est un `PUT` pour cela ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)). Toute requête acceptée compte comme un changement de l'événement.
+
+- 204.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la consigne ne change plus |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
+
+### `DELETE /api/events/{eventId}/cup-lending` : ne plus prêter de gobelets
+
+Le front l'atteint par le lien `stopLendingCups`, présent seulement pour un événement en préparation dont la buvette prête des gobelets. Pas de corps : l'événement n'a plus de consigne gobelet (`lendsCups` à `false`, `cupDepositCents` 0), et le montant d'avant n'est pas gardé.
+
+Rejouer la requête, ou l'envoyer à une buvette qui ne prête pas de gobelets, est accepté et la laisse sans consigne. Toute requête acceptée compte comme un changement de l'événement.
+
+- 204.
+- Les mêmes refus que `PUT …/cup-lending`.
+
 ### `PUT /api/events/{eventId}/cup-deposit` : fixer la consigne gobelet
 
-Le front l'atteint par le lien `setTheCupDeposit` de `GET /api/events/{id}`.
+Le front l'atteint par le lien `setTheCupDeposit`, présent seulement pour un événement en préparation dont la buvette prête des gobelets.
 
 ```json
 {"cupDepositCents": 100}
 ```
 
-La consigne remplace la précédente, quel que soit son montant ; 0 veut dire que la buvette ne prête pas de gobelets. Renvoyer le même montant est accepté et compte comme un changement de l'événement.
+La consigne remplace la précédente, quel que soit son montant. Elle est strictement au-dessus de 0 : 0 ne veut pas dire « pas de gobelets », c'est `DELETE …/cup-lending` qui le dit. Renvoyer le même montant est accepté et compte comme un changement de l'événement.
 
 - 204.
-- Chaque refus est un problem detail qui porte la liste `errors` de son code, comme pour la carte. Le use case charge d'abord l'événement : une consigne négative sur un événement inconnu reçoit donc 404.
+- Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : le use case charge d'abord l'événement, puis l'événement vérifie que sa buvette prête des gobelets avant de regarder le montant. Une consigne à 0 reçoit donc 404 sur un événement inconnu, et 409 `EVENT_LENDS_NO_CUPS` sur une buvette qui ne prête pas de gobelets.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
-| `NEGATIVE_CUP_DEPOSIT` | 400 | Negative cup deposit | consigne négative |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
 | `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la consigne ne change plus |
+| `EVENT_LENDS_NO_CUPS` | 409 | Event lends no cups | la buvette de l'événement ne prête pas de gobelets, par exemple parce qu'elle a cessé d'en prêter depuis la lecture de la page ; une telle buvette ne donne pas le lien `setTheCupDeposit` |
+| `INVALID_CUP_DEPOSIT` | 400 | Invalid cup deposit | consigne de 0 ou négative |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
-Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
+Un montant qui n'est pas un entier, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
 
 ## Terminal de paiement
 
@@ -267,7 +294,7 @@ Avec le jeton de session bénévole de cet événement dans `Authorization: Bear
  "_links": {"takeAnOrder": {"href": "/api/cash-registers/<eventId>/order-total", "method": "POST"}}}
 ```
 
-- `cupDepositCents` est la consigne gobelet de la buvette ; `lendsCups` vaut `false` quand elle est à 0 (la buvette ne prête pas de gobelets), `true` au-delà. Le front n'affiche les gobelets que d'après `lendsCups`.
+- `lendsCups` dit si la buvette prête des gobelets ; `cupDepositCents` est sa consigne gobelet, au-dessus de 0 quand elle en prête, 0 sinon. Le front n'affiche les gobelets que d'après `lendsCups`.
 - `_links` : `takeAnOrder` quand la buvette prend des commandes (`OpenStand.availableActions`), aujourd'hui toujours. Pas de `self`.
 
 - 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
@@ -305,7 +332,7 @@ Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de sess
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement n'est pas ouvert |
 | `INVALID_CUP_COUNT` | 400 | Invalid cup count | `cups` négatif |
-| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | des gobelets alors que la consigne gobelet est à 0 |
+| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | des gobelets alors que la buvette n'en prête pas |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | un article qui n'est pas sur la carte de cette buvette |
 | `INVALID_QUANTITY` | 400 | Invalid quantity | une quantité de 0 ou moins |
 

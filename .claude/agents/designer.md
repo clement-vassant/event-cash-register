@@ -16,6 +16,7 @@ Tout schéma que tu rends (parcours d'écran en écran, états d'un agrégat) es
 - App web responsive, textes visibles en français, front sans logique métier : tout calcul (total, rendu, consigne) vient de l'API.
 - Ce que couvre la version en cours (moyens de paiement, consigne, périmètre) : `docs/product-scope.md`.
 - Un réglage à deux valeurs (oui ou non, accepté ou non) se change par un interrupteur appliqué aussitôt, sur sa ligne : pas de « Modifier » qui ouvre un formulaire avec « Enregistrer » et « Annuler », réservé aux valeurs à saisir (un montant, un nom).
+- Un réglage facultatif qui porte une valeur (la consigne gobelet : prêter ou non, puis un montant) prend un interrupteur appliqué aussitôt pour le oui ou non, avec une valeur de départ fournie par l'API, et « Modifier » pour la seule valeur.
 
 ## Étapes
 

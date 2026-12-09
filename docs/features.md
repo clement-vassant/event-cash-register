@@ -157,25 +157,42 @@ Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. 
 
 ### Fixer la consigne gobelet
 
-À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet. La consigne est la même pour tous les gobelets de l'événement ; vous la fixez avant le jour J, depuis la page de l'événement, tant qu'il est « En préparation ».
+À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet. La consigne est la même pour tous les gobelets de l'événement. Avant le jour J, vous dites si la buvette prête des gobelets, puis à quel montant, depuis la page de l'événement, tant qu'il est « En préparation ».
 
-Prêter des gobelets n'est pas obligatoire : un nouvel événement n'a pas de consigne, et sa page affiche « Consigne gobelet : aucune » en tête de la carte.
+Prêter des gobelets n'est pas obligatoire : un nouvel événement n'en prête pas, et sa page affiche « Consigne gobelet : aucune » en tête de la carte, avec un interrupteur désactivé au bout de la ligne. Si la buvette ne prête pas de gobelets, il n'y a donc rien à faire.
 
-1. Dans la partie « Carte », sur la ligne « Consigne gobelet », cliquez sur « Modifier » : le champ « Consigne gobelet (€) » s'ouvre dans la ligne, rempli avec la consigne actuelle.
-2. Tapez le montant, par exemple « 1 » ou « 1,00 » (virgule ou point, deux décimales au plus). Mettez 0 si la buvette ne prête pas de gobelets, comme le rappelle l'aide sous le champ.
+#### Dire si la buvette prête des gobelets
+
+1. Dans la partie « Carte », sur la ligne « Consigne gobelet », activez l'interrupteur (un lecteur d'écran l'annonce « Prêter des gobelets consignés »). Le changement s'applique aussitôt, sans bouton à valider.
+2. La ligne affiche « Consigne gobelet : 1,00 € », la consigne de départ que l'app propose, le bouton « Modifier » apparaît, et l'app confirme « Consigne gobelet enregistrée. ».
+
+Si la buvette ne prête finalement pas de gobelets, désactivez l'interrupteur : la ligne affiche de nouveau « Consigne gobelet : aucune », « Modifier » disparaît et l'app confirme « Consigne gobelet enregistrée. ». Le montant que vous aviez fixé est oublié : en réactivant l'interrupteur, la consigne repart de 1,00 €.
+
+#### Changer le montant de la consigne
+
+1. Sur la ligne « Consigne gobelet », cliquez sur « Modifier » : le champ « Consigne gobelet (€) » s'ouvre à la place de la ligne, rempli avec la consigne actuelle.
+2. Tapez le montant, par exemple « 2 » ou « 2,00 » (virgule ou point, deux décimales au plus).
 3. Cliquez sur « Enregistrer » (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » pour tout laisser tel quel.
-4. La ligne affiche la nouvelle consigne, par exemple « Consigne gobelet : 1,00 € », ou « Consigne gobelet : aucune » pour 0, et l'app confirme « Consigne gobelet enregistrée. ».
+4. La ligne affiche la nouvelle consigne, par exemple « Consigne gobelet : 2,00 € », et l'app confirme « Consigne gobelet enregistrée. ».
 
-La nouvelle consigne remplace la précédente. Le bouton « Modifier » ne s'affiche que tant que l'événement est « En préparation ». Une seule ligne s'ouvre à la fois, consigne et articles de la carte compris.
+La nouvelle consigne remplace la précédente. « Modifier » ne s'affiche que si la buvette prête des gobelets, et ne sert qu'à changer le montant : pour dire qu'elle n'en prête pas, désactivez l'interrupteur. L'interrupteur et « Modifier » ne s'affichent que tant que l'événement est « En préparation » : une fois la buvette ouverte, la consigne est figée, comme la carte, et la ligne reste affichée. Une seule ligne s'ouvre à la fois, consigne et articles de la carte compris.
 
-Ce que l'app refuse, avec le message affiché sous le champ ; ce que vous avez tapé reste en place :
+Ce que l'app refuse pour le montant, avec le message affiché sous le champ ; ce que vous avez tapé reste en place :
 
 | Saisie | Message |
 |---|---|
 | Montant vide ou qui n'est pas un montant | « Montant invalide » |
-| Montant négatif | « La consigne ne peut pas être négative. » |
+| Montant de 0,00 € ou négatif | « La consigne doit être supérieure à 0,00 €. » |
 
-Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, l'app affiche en haut de la carte « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » et relit l'événement : votre consigne n'est pas enregistrée. Si la buvette a été ouverte entre-temps, l'app affiche « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » et la consigne reste celle d'avant. Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et le montant tapé reste en place. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; la consigne en cours n'est pas enregistrée.
+Pour l'interrupteur, il n'y a rien à saisir, donc rien que l'app refuse à la saisie.
+
+D'autres messages peuvent s'afficher en haut de la carte, pour l'interrupteur comme pour le montant ; la page montre alors l'événement tel qu'il est enregistré :
+
+- « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment, par exemple depuis un autre onglet ou un autre appareil, ou la buvette a cessé de prêter des gobelets pendant que vous changiez le montant ; votre changement n'est pas enregistré ;
+- « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » : la buvette a été ouverte entre-temps, par exemple depuis un autre onglet ; la consigne reste celle d'avant ;
+- « Impossible de recharger la carte. Rechargez la page. » : le changement est enregistré, mais l'événement n'a pas pu être relu.
+
+Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. » ; le montant tapé reste en place, et l'interrupteur garde sa position, prêt pour un nouvel essai. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; le changement en cours n'est pas enregistré.
 
 ### Dire si la buvette accepte la carte bancaire
 
@@ -260,7 +277,7 @@ Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à no
 
 Ce que l'app calcule pour vous : le montant de chaque article commandé (2 « Limonade 25 cl » à 2,00 € : « 4,00 € »), affiché au bout de sa ligne ; la consigne des gobelets (2 gobelets à 1,00 € : « 2,00 € ») ; et le total, articles et consigne compris. Une commande vide affiche « Commande vide » et « Total : 0,00 € ». Après chaque appui, la quantité change tout de suite ; le temps que l'app recalcule, les montants passent en gris et le total affiche « Total : Calcul… ». Les prix et la consigne sont ceux figés à l'ouverture de la buvette.
 
-Si la buvette ne prête pas de gobelets (consigne à 0), la caisse n'affiche ni « Gobelets » ni « Consigne gobelet ».
+Si la buvette ne prête pas de gobelets, la caisse n'affiche ni « Gobelets » ni « Consigne gobelet ».
 
 Ce que l'app retient : la commande en cours reste sur le téléphone tant qu'elle n'est ni encaissée ni vidée, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compose sa propre commande sur son téléphone, sans gêner les autres.
 
