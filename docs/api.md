@@ -194,7 +194,7 @@ Sans session organisateur, la route répond 401 « Organizer session required »
 
 ## Caisse bénévoles
 
-Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte le lien de son action, `takeAnOrder`, que le front suit pour calculer le total d'une commande ([api-conventions.md](api-conventions.md#format-des-réponses)).
+Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte le lien de son action, `takeAnOrder`, que le front suit pour calculer le total d'une commande ; le total porte les liens d'encaissement, et la vente enregistrée le lien `cancelASale` ([api-conventions.md](api-conventions.md#format-des-réponses)).
 
 Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévole n'a pas de compte : le bon code d'accès lui donne un jeton de session bénévole, un JWT signé en HS256 avec le même `ORGANIZER_TOKEN_SECRET`, de scope `VOLUNTEER`, dont le sujet (`sub`) est l'`EventId`, valable 12 heures. Il ouvre la caisse de cet événement seulement, et aucune route de l'organisateur (403 « Organizer access required ») ; le jeton organisateur, lui, n'ouvre pas la caisse. Toute autre méthode ou tout autre chemin sous `/api/cash-registers` répond 401 « Volunteer session required ».
 
@@ -296,18 +296,42 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 
 `saleId` est tiré au hasard par le téléphone pour chaque commande : rejouer la même requête (la réponse s'est perdue) n'enregistre qu'une vente.
 
-- 201, sans `_links` :
+- 201 :
 
 ```json
-{"id": "<uuid>", "totalCents": 850, "paymentMethod": "CASH"}
+{"id": "<uuid>", "totalCents": 850, "paymentMethod": "CASH",
+ "_links": {"cancelASale": {"href": "/api/cash-registers/<eventId>/sales/<uuid>/cancellation", "method": "PUT"}}}
 ```
 
-- Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`).
+- `_links` : `cancelASale`, que porte toute vente payée (`PaidSale.availableActions`). Pas de `self`, faute de route de lecture d'une vente.
+
+- Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`). Une fois la vente annulée, tout paiement sous son `saleId` est refusé, même pour la même commande (`SALE_CANCELLED`) : la commande s'encaisse de nouveau sous un nouveau `saleId`.
 - Les refus de `order-total` s'appliquent, dans le même ordre, puis :
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `NOTHING_TO_PAY` | 400 | Nothing to pay | une commande sans article ni gobelet |
 | `SALE_ALREADY_RECORDED` | 409 | Sale already recorded | une autre commande, un autre moyen de paiement ou un autre événement, déjà payé sous ce `saleId` |
+| `SALE_CANCELLED` | 409 | Sale cancelled | la vente enregistrée sous ce `saleId` est annulée |
 
 Sans session bénévole de cet événement, chaque route répond 401 « Volunteer session required », comme `order-total`.
+
+### `PUT /api/cash-registers/{eventId}/sales/{saleId}/cancellation` : annuler une vente
+
+Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistrer, avec le jeton de session bénévole de cet événement et sans corps. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur. Ni la buvette ni l'événement ne changent. C'est un `PUT` parce que le rejouer donne le même résultat ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
+
+- 200 :
+
+```json
+{"id": "<uuid>", "totalCents": 400, "paymentMethod": "CASH", "_links": {}}
+```
+
+- `totalCents` et `paymentMethod` sont ceux de la vente annulée : le front en tire le rappel de ce qu'il faut rendre au client.
+- `_links` est vide : une vente annulée n'offre plus rien (`CancelledSale.availableActions`).
+- Rejouer la même requête (la réponse s'est perdue) répond de nouveau 200 avec la même vente annulée, qui garde l'heure de sa première annulation.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `SALE_NOT_FOUND` | 404 | Sale not found | aucune vente sous ce `saleId`, ou la vente d'un autre événement, qui n'est alors pas annulée |
+
+La route ne relit que la vente, pas la buvette : elle ne répond ni `EVENT_NOT_FOUND` ni `EVENT_NOT_OPEN`. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), elle répond 401 « Volunteer session required », et la vente n'est pas annulée.

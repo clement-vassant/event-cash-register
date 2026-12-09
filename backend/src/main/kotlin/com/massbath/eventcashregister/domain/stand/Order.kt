@@ -8,8 +8,8 @@ import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
-import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import org.jmolecules.ddd.annotation.ValueObject
@@ -39,7 +39,7 @@ data class Order private constructor(
         eventId: EventId,
         paymentMethod: PaymentMethod,
         paidAt: Instant,
-    ): Sale = Sale.of(saleId, eventId, lines.map { it.toSaleLine() }, cups, cupDeposit, paymentMethod, paidAt)
+    ): PaidSale = PaidSale.of(saleId, eventId, lines.map { it.toSaleLine() }, cups, cupDeposit, paymentMethod, paidAt)
 
     private fun OrderLine.toSaleLine(): SaleLine = SaleLine(item.name, item.price, quantity)
 

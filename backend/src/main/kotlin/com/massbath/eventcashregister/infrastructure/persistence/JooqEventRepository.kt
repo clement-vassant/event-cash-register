@@ -4,18 +4,13 @@ import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
-import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.MENU_ITEM
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.EventRecord
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.MenuItemRecord
 import org.jooq.DSLContext
 import org.springframework.stereotype.Component
-
-internal const val IN_PREPARATION = "IN_PREPARATION"
-internal const val OPEN = "OPEN"
 
 @Component
 class JooqEventRepository(
@@ -76,11 +71,7 @@ class JooqEventRepository(
             this.date = this@toRecord.date.value
             this.cashFloatCents = cashFloat.amount.cents
             this.volunteerAccessCode = accessCode.value
-            this.status =
-                when (this@toRecord) {
-                    is EventInPreparation -> IN_PREPARATION
-                    is OpenEvent -> OPEN
-                }
+            this.status = this@toRecord.status.name
             this.cupDepositCents = cupDeposit.amount.cents
             this.version = this@toRecord.version
         }

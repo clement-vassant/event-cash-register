@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.infrastructure.api
 
 import com.massbath.eventcashregister.domain.event.EventAction
+import com.massbath.eventcashregister.domain.sale.SaleAction
 import com.massbath.eventcashregister.domain.stand.StandAction
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
@@ -20,6 +21,11 @@ class RelationsTest {
     @Test
     fun `every action of a stand has its relation on the cash register or on the order total`() {
         assertThat(relationsOf(CashRegisterLinks::class, OrderLinks::class)).containsAll(StandAction.entries.map { it.relation() })
+    }
+
+    @Test
+    fun `every action of a sale has its relation on the sale`() {
+        assertThat(relationsOf(SaleLinks::class)).containsAll(SaleAction.entries.map { it.relation() })
     }
 
     private fun relationsOf(vararg links: KClass<*>): List<String> = links.flatMap { it.memberProperties.map { property -> property.name } }

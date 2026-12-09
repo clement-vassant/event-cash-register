@@ -38,7 +38,7 @@ class JooqSaleRepositoryTest :
     // The port only records: the rows are read back here, column by column, whatever the Java types jOOQ maps them to.
     override fun recordedSalesOf(event: EventId): List<Sale> =
         dsl
-            .select(SALE.ID, SALE.CUPS, SALE.CUP_DEPOSIT_CENTS, SALE.PAYMENT_METHOD, SALE.PAID_AT)
+            .select(SALE.ID, SALE.CUPS, SALE.CUP_DEPOSIT_CENTS, SALE.PAYMENT_METHOD, SALE.PAID_AT, SALE.CANCELLED_AT)
             .from(SALE)
             .where(SALE.EVENT_ID.eq(event.value))
             .fetch()
@@ -52,6 +52,7 @@ class JooqSaleRepositoryTest :
                     cupDeposit = CupDeposit.hydrate(Money.ofCents(row.get(SALE.CUP_DEPOSIT_CENTS, Long::class.javaObjectType))),
                     paymentMethod = PaymentMethod.valueOf(row.get(SALE.PAYMENT_METHOD, String::class.java)),
                     paidAt = row.get(SALE.PAID_AT, Instant::class.java),
+                    cancelledAt = row.get(SALE.CANCELLED_AT, Instant::class.java),
                 )
             }
 

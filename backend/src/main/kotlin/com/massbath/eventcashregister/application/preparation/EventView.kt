@@ -37,11 +37,7 @@ data class EventView(
                 date = event.date.value,
                 cashFloatCents = event.cashFloat.amount.cents,
                 volunteerAccessCode = event.accessCode.value,
-                status =
-                    when (event) {
-                        is EventInPreparation -> EventStatus.IN_PREPARATION
-                        is OpenEvent -> EventStatus.OPEN
-                    },
+                status = event.status,
                 cupDepositCents = event.cupDeposit.amount.cents,
                 lendsCups = event.cupDeposit.lendsCups(),
                 menu =

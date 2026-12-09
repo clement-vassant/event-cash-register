@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.infrastructure.api
 
 import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
@@ -16,6 +17,7 @@ import com.massbath.eventcashregister.application.checkout.TakeAnOrderRequest
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.SaleAction.CANCEL_A_SALE
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_BY_CARD
@@ -30,6 +32,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -102,6 +105,12 @@ data class SaleResponse(
     val id: UUID,
     val totalCents: Long,
     val paymentMethod: PaymentMethod,
+    @get:JsonProperty("_links") val links: SaleLinks,
+)
+
+@JsonInclude(JsonInclude.Include.NON_NULL)
+data class SaleLinks(
+    val cancelASale: Link?,
 )
 
 data class OrderLineResponse(
@@ -126,6 +135,7 @@ class CashRegisterController(
     private val takeAnOrder: TakeAnOrder,
     private val payAnOrderInCash: PayAnOrderInCash,
     private val payAnOrderByCard: PayAnOrderByCard,
+    private val cancelASale: CancelASale,
 ) {
     @PostMapping("/{eventId}/session")
     fun enter(
@@ -164,10 +174,31 @@ class CashRegisterController(
         @RequestBody body: PayAnOrderBody,
     ): SaleResponse = payAnOrderByCard(body.toRequest(eventId)).toPaidResponse(eventId)
 
+    // Cancelling a sale again answers the same cancelled sale: the phone retries when the first answer was lost.
+    @PutMapping("/{eventId}/sales/{saleId}/cancellation")
+    fun cancelASale(
+        @PathVariable eventId: UUID,
+        @PathVariable saleId: UUID,
+    ): SaleResponse {
+        val sale = cancelASale(EventId(eventId), SaleId(saleId))
+        log.info("Sale {} of event {} cancelled", saleId, eventId)
+        return sale.toResponse(eventId)
+    }
+
     private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
         log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)
-        return SaleResponse(id, totalCents, paymentMethod)
+        return toResponse(eventId)
     }
+
+    private fun SaleView.toResponse(eventId: UUID): SaleResponse =
+        SaleResponse(
+            id,
+            totalCents,
+            paymentMethod,
+            SaleLinks(
+                cancelASale = actions.ifPresent(CANCEL_A_SALE) { linkTo(CashRegisterController::cancelASale, eventId, id) },
+            ),
+        )
 
     private fun OrderView.toResponse(eventId: UUID): OrderResponse =
         OrderResponse(

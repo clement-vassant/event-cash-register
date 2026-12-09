@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.infrastructure.configuration
 
+import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
@@ -76,4 +77,10 @@ class UseCaseConfiguration {
         sales: SaleRepository,
         clock: Clock,
     ) = PayAnOrderByCard(stands, sales, clock)
+
+    @Bean
+    fun cancelASale(
+        sales: SaleRepository,
+        clock: Clock,
+    ) = CancelASale(sales, clock)
 }

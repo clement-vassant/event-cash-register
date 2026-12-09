@@ -27,15 +27,8 @@ class JooqEventQueryService(
                         id = EventId(record[EVENT.ID]!!),
                         name = EventName.hydrate(record[EVENT.NAME]!!),
                         date = EventDate(record[EVENT.DATE]!!),
-                        status = record[EVENT.STATUS]!!.toEventStatus(),
+                        status = EventStatus.valueOf(record[EVENT.STATUS]!!),
                     )
                 },
         )
-
-    private fun String.toEventStatus(): EventStatus =
-        when (this) {
-            IN_PREPARATION -> EventStatus.IN_PREPARATION
-            OPEN -> EventStatus.OPEN
-            else -> error("Unknown event status $this")
-        }
 }
