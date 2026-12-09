@@ -243,7 +243,7 @@ class PayAnOrderInCashTest {
     }
 
     @Test
-    fun `should refuse to pay cups on a stand whose cup deposit is 0`() {
+    fun `should refuse to pay cups at a stand that lends none`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
 

@@ -200,8 +200,14 @@ export async function removeMenuItem(user: UserEvent, name: string) {
 
 export const CUP_DEPOSIT_FIELD = 'Consigne gobelet (€)'
 
+const EDIT_CUP_DEPOSIT = 'Modifier la consigne gobelet'
+
 export function editCupDepositButton() {
-  return screen.getByRole('button', { name: 'Modifier la consigne gobelet' })
+  return screen.getByRole('button', { name: EDIT_CUP_DEPOSIT })
+}
+
+export function queryEditCupDepositButton() {
+  return screen.queryByRole('button', { name: EDIT_CUP_DEPOSIT })
 }
 
 export function cupDepositForm() {
@@ -240,6 +246,25 @@ export async function setCupDeposit(user: UserEvent, amount: string) {
   await user.clear(field)
   if (amount !== '') await user.type(field, amount)
   await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+}
+
+const LEND_CUPS = 'Prêter des gobelets consignés'
+
+export function cupLendingSwitch() {
+  return within(menuRegion()).getByRole('switch', { name: LEND_CUPS })
+}
+
+export async function findCupLendingSwitch() {
+  return within(await findMenuRegion()).findByRole('switch', { name: LEND_CUPS })
+}
+
+export function queryCupLendingSwitch() {
+  return screen.queryByRole('switch', { name: LEND_CUPS })
+}
+
+// One press is the whole gesture: the switch follows the one link it was given, to start or to stop lending cups.
+export async function toggleCupLending(user: UserEvent) {
+  await user.click(await findCupLendingSwitch())
 }
 
 const ACCEPT_CARD_PAYMENTS = 'Accepter le paiement par carte bancaire'

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ApiResponse } from '../api/http'
 import { followLink, type Link } from '../api/links'
 import type { CupDepositBody, EventView, MenuItemBody } from '../api/organizerApi'
-import { cupDepositRefusalOf } from './cupDepositRefusals'
+import { cupDepositRefusalOf, cupLendingRefusalOf } from './cupDepositRefusals'
 import { CupDepositRow } from './CupDepositRow'
 import type { CupDepositOutcome } from './CupDepositForm'
 import { MenuItemForm, type SubmitOutcome } from './MenuItemForm'
@@ -24,7 +24,10 @@ const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const MENU_CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
+const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
+const CUP_LENDING_SWITCH = '#cup-lending-switch'
+const CUP_DEPOSIT_LINE = '[data-focus="cup-deposit-line"]'
 
 // The open row keeps the link it was opened with, the one its submission follows.
 // A row only submits while it is open: it is, as long as it shows its form or its confirmation.
@@ -38,7 +41,8 @@ type OpenRow =
 // What a write refusal is to the section: handled here for every write, or told back to the form that sent it.
 type Classified<Local> = SharedRefusal | { kind: 'local'; refusal: Local }
 type Settled<Local> = { kind: 'saved' } | { kind: 'serverUnreachable' } | { kind: 'handledElsewhere' } | Local
-type FocusTarget = { selector: string } | null
+// The first of the selectors that is on the page takes the focus: an action may be gone once the event is read again.
+type FocusTarget = { selectors: string[] } | null
 
 type Props = {
   event: EventView
@@ -50,14 +54,22 @@ export function MenuSection({ event, reload }: Props) {
   const [announcement, setAnnouncement] = useState('')
   const [regionAlert, setRegionAlert] = useState<string | null>(null)
   const [focusTarget, setFocusTarget] = useState<FocusTarget>(null)
+  const [cupLendingPending, setCupLendingPending] = useState(false)
   const sectionRef = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    if (focusTarget !== null) sectionRef.current?.querySelector<HTMLElement>(focusTarget.selector)?.focus()
+    if (focusTarget === null) return
+    for (const selector of focusTarget.selectors) {
+      const target = sectionRef.current?.querySelector<HTMLElement>(selector)
+      if (target != null) {
+        target.focus()
+        return
+      }
+    }
   }, [focusTarget])
 
-  function focus(selector: string) {
-    setFocusTarget({ selector })
+  function focus(...selectors: string[]) {
+    setFocusTarget({ selectors })
   }
 
   function startAction() {
@@ -130,22 +142,43 @@ export function MenuSection({ event, reload }: Props) {
     return settle(write, onSaved, classify, MENU_CHANGED_MEANWHILE)
   }
 
-  function setTheCupDeposit(link: Link, cupDepositCents: number): Promise<CupDepositOutcome> {
+  async function setTheCupDeposit(link: Link, cupDepositCents: number): Promise<CupDepositOutcome> {
     const body: CupDepositBody = { cupDepositCents }
     const classify = (response: ApiResponse): Classified<Extract<CupDepositOutcome, { kind: 'amount' }>> => {
       const refusal = cupDepositRefusalOf(response)
       return refusal.kind === 'amount' ? { kind: 'local', refusal } : refusal
     }
-    return settle(
+    const outcome = await settle(
       () => followLink(link, body),
       (reloaded) => {
         setOpenRow(null)
         if (reloaded !== null) setAnnouncement(CUP_DEPOSIT_SAVED)
-        focus(EDIT_CUP_DEPOSIT)
       },
       classify,
       EVENT_CHANGED_MEANWHILE,
     )
+    // The form closed: "Modifier" takes the focus back, or the line once the event no longer offers it.
+    if (outcome.kind === 'saved' || outcome.kind === 'handledElsewhere') focus(EDIT_CUP_DEPOSIT, CUP_DEPOSIT_LINE)
+    return outcome
+  }
+
+  async function toggleCupLending(link: Link) {
+    setCupLendingPending(true)
+    const outcome = await settle<never>(
+      () => followLink(link),
+      (reloaded) => {
+        if (reloaded !== null) setAnnouncement(CUP_DEPOSIT_SAVED)
+      },
+      cupLendingRefusalOf,
+      EVENT_CHANGED_MEANWHILE,
+    )
+    if (outcome.kind === 'serverUnreachable') setRegionAlert(SERVER_UNREACHABLE)
+    setCupLendingPending(false)
+    // The switch was disabled while its change was sent, which dropped the focus: it is given back, unless the
+    // organizer moved on to something else meanwhile.
+    const focused = document.activeElement
+    if (focused === null || focused === document.body || focused.matches(CUP_LENDING_SWITCH))
+      focus(CUP_LENDING_SWITCH, CUP_DEPOSIT_LINE)
   }
 
   function nameIn(reloaded: EventView | null, id: string, fallback: string) {
@@ -229,6 +262,8 @@ export function MenuSection({ event, reload }: Props) {
       <CupDepositRow
         event={event}
         editing={openRow?.target === 'cupDeposit'}
+        lendingPending={cupLendingPending}
+        onToggleLending={toggleCupLending}
         onEdit={openCupDeposit}
         onCancel={cancelCupDeposit}
         onSave={(cupDepositCents) =>

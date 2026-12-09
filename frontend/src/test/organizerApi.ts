@@ -160,6 +160,8 @@ export const reviseAMenuItemHref = (eventId: string, itemId: string) =>
   `${removeAMenuItemHref(eventId, itemId)}/revision`
 
 export const setTheCupDepositHref = (eventId: string) => `${eventSelfHref(eventId)}/deposit-per-cup`
+// One address for both links, as the back gives them: only their method tells starting from stopping.
+export const cupLendingHref = (eventId: string) => `${eventSelfHref(eventId)}/cup-lending`
 export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/stand-opening`
 export const setThePaymentTerminalHref = (eventId: string) => `${eventSelfHref(eventId)}/card-acceptance`
 
@@ -179,7 +181,8 @@ export type EventRelation =
 export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: string }
 
 // An open event offers no action at all and carries the path of its volunteer cash register; an event in
-// preparation offers to open its stand only once its menu holds an item.
+// preparation offers to open its stand only once its menu holds an item, to start lending cups while its stand
+// lends none, and to stop lending them or to set their cup deposit while it does.
 export function withLinks(
   event: EventView,
   { unavailable = [], cashRegisterPathAs }: LinkOptions = {},
@@ -205,7 +208,12 @@ export function withLinks(
     _links: {
       self: { href: eventSelfHref(event.id), method: 'GET' },
       ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
-      ...offered('setTheCupDeposit', { href: setTheCupDepositHref(event.id), method: 'PUT' }),
+      ...(event.lendsCups
+        ? {
+            ...offered('stopLendingCups', { href: cupLendingHref(event.id), method: 'DELETE' }),
+            ...offered('setTheCupDeposit', { href: setTheCupDepositHref(event.id), method: 'PUT' }),
+          }
+        : offered('startLendingCups', { href: cupLendingHref(event.id), method: 'PUT' })),
       ...offered('setThePaymentTerminal', { href: setThePaymentTerminalHref(event.id), method: 'PUT' }),
       ...(event.menu.length > 0 ? offered('openTheStand', { href: openTheStandHref(event.id), method: 'POST' }) : {}),
     },
@@ -286,6 +294,9 @@ export type MenuErrorCode =
 
 type MenuItemBody = { name: string; category: Category; priceCents: number }
 
+// The cup deposit a stand starts at when it starts lending cups: the back decides it, the screen sends no amount.
+const STARTING_CUP_DEPOSIT_CENTS = 100
+
 // Stateful fake of the event and its menu: each write changes what the next GET returns, as the back does.
 // It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.
 // `storesNameAs` stands for the back's normalization of the name (trimmed, inner spaces collapsed).
@@ -342,7 +353,21 @@ export function eventWithMenu(
       setTheCupDepositHref(event.id),
       withSessionToken(async ({ request }) => {
         const { cupDepositCents } = (await request.json()) as { cupDepositCents: number }
-        current = { ...current, cupDepositCents, lendsCups: cupDepositCents > 0 }
+        current = { ...current, cupDepositCents }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.put(
+      cupLendingHref(event.id),
+      withSessionToken(() => {
+        if (!current.lendsCups) current = { ...current, lendsCups: true, cupDepositCents: STARTING_CUP_DEPOSIT_CENTS }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.delete(
+      cupLendingHref(event.id),
+      withSessionToken(() => {
+        current = { ...current, lendsCups: false, cupDepositCents: 0 }
         return new HttpResponse(null, { status: 204 })
       }),
     ),
@@ -439,7 +464,8 @@ export function menuWritePending() {
 }
 
 export type CupDepositErrorCode =
-  | 'NEGATIVE_CUP_DEPOSIT'
+  | 'INVALID_CUP_DEPOSIT'
+  | 'EVENT_LENDS_NO_CUPS'
   | 'EVENT_NOT_FOUND'
   | 'EVENT_CHANGED_MEANWHILE'
   | 'EVENT_NOT_IN_PREPARATION'
@@ -449,7 +475,8 @@ const ANY_SET_THE_CUP_DEPOSIT = setTheCupDepositHref(':eventId')
 // As CupDepositController answers: one code, in `errors`.
 export function cupDepositRefused(status: 400 | 404 | 409, code: CupDepositErrorCode) {
   const problems: Record<CupDepositErrorCode, [title: string, detail: string]> = {
-    NEGATIVE_CUP_DEPOSIT: ['Negative cup deposit', 'The cup deposit cannot be negative.'],
+    INVALID_CUP_DEPOSIT: ['Invalid cup deposit', 'The cup deposit must be above 0.'],
+    EVENT_LENDS_NO_CUPS: ['Event lends no cups', 'The event lends no cups.'],
     EVENT_NOT_FOUND: ['Event not found', 'No event has this id.'],
     EVENT_CHANGED_MEANWHILE: [
       'Event changed meanwhile',
@@ -479,6 +506,56 @@ export function cupDepositWriteNetworkError() {
 
 export function cupDepositWritePending() {
   return http.put(ANY_SET_THE_CUP_DEPOSIT, () => delay('infinite'))
+}
+
+export type CupLendingErrorCode = 'EVENT_NOT_IN_PREPARATION' | 'EVENT_CHANGED_MEANWHILE' | 'EVENT_NOT_FOUND'
+
+// Starting and stopping share their address: each fake below answers both, whatever the method.
+const ANY_CUP_LENDING = cupLendingHref(':eventId')
+
+// As CupLendingIntegrationTest expects the refusals of starting and of stopping: one code, in `errors`.
+export function cupLendingRefused(code: CupLendingErrorCode) {
+  const problems: Record<CupLendingErrorCode, (eventId: string) => [status: number, title: string, detail: string]> = {
+    EVENT_NOT_IN_PREPARATION: () => [409, 'Event not in preparation', 'The event is no longer in preparation.'],
+    EVENT_CHANGED_MEANWHILE: () => [
+      409,
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: (eventId) => [404, 'Event not found', `No event has the id ${eventId}.`],
+  }
+  return http.all(
+    ANY_CUP_LENDING,
+    withSessionToken<{ eventId: string }>(({ params, request }) => {
+      const [status, title, detail] = problems[code](params.eventId)
+      return problem(status, title, detail, new URL(request.url).pathname, { errors: [code] })
+    }),
+    { once: true },
+  )
+}
+
+export function cupLendingWriteUnauthorized() {
+  return http.all(ANY_CUP_LENDING, ({ request }) => sessionRequired(new URL(request.url).pathname))
+}
+
+export function cupLendingWriteServerError() {
+  return http.all(ANY_CUP_LENDING, () => new HttpResponse(null, { status: 500 }))
+}
+
+export function cupLendingWriteNetworkError() {
+  return http.all(ANY_CUP_LENDING, () => HttpResponse.error())
+}
+
+export function cupLendingWritePending() {
+  return http.all(ANY_CUP_LENDING, () => delay('infinite'))
+}
+
+// Accepted, late enough for the organizer to move on to something else meanwhile.
+export function cupLendingWriteSlow() {
+  return http.all(ANY_CUP_LENDING, async () => {
+    await delay(300)
+    return new HttpResponse(null, { status: 204 })
+  })
 }
 
 export type PaymentTerminal = schema.EventResponse['paymentTerminal']
