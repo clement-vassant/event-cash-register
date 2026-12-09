@@ -7,6 +7,7 @@ export type Category = schema.MenuItemBody['category']
 export type MenuItemView = schema.MenuItemResponse
 export type MenuItemBody = schema.MenuItemBody
 export type CupDepositBody = schema.CupDepositBody
+export type PaymentTerminalBody = schema.PaymentTerminalBody
 export type PrepareAnEventBody = schema.PrepareAnEventBody
 export type PreparedEvent = schema.PreparedEventResponse
 export type EventSummaryView = schema.EventSummaryResponse

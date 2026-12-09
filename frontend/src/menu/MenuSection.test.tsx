@@ -58,7 +58,7 @@ const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
-const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
+const MENU_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 
 const lemonade = menuItem({
   id: LEMONADE_ID,

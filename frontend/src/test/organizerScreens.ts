@@ -242,6 +242,56 @@ export async function setCupDeposit(user: UserEvent, amount: string) {
   await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
 }
 
+export const PAYMENT_TERMINAL_LABELS = { AVAILABLE: 'Accepté', NONE: 'Non accepté' } as const
+
+export type PaymentTerminalLabel = (typeof PAYMENT_TERMINAL_LABELS)[keyof typeof PAYMENT_TERMINAL_LABELS]
+
+const EDIT_PAYMENT_TERMINAL = 'Modifier le paiement par carte bancaire'
+
+function paymentTerminalText(value: 'accepté' | 'non accepté') {
+  return `Paiement par carte bancaire : ${value}`
+}
+
+export function paymentTerminalLine(value: 'accepté' | 'non accepté') {
+  return screen.getByText(paymentTerminalText(value))
+}
+
+export function findPaymentTerminalLine(value: 'accepté' | 'non accepté') {
+  return screen.findByText(paymentTerminalText(value))
+}
+
+export function editPaymentTerminalButton() {
+  return screen.getByRole('button', { name: EDIT_PAYMENT_TERMINAL })
+}
+
+export function queryEditPaymentTerminalButton() {
+  return screen.queryByRole('button', { name: EDIT_PAYMENT_TERMINAL })
+}
+
+export function paymentTerminalForm() {
+  return screen.getByRole('form', { name: EDIT_PAYMENT_TERMINAL })
+}
+
+export function queryPaymentTerminalForm() {
+  return screen.queryByRole('form', { name: EDIT_PAYMENT_TERMINAL })
+}
+
+export function paymentTerminalChoice(label: PaymentTerminalLabel) {
+  const choices = within(paymentTerminalForm()).getByRole('radiogroup', { name: 'Paiement par carte bancaire' })
+  return within(choices).getByRole('radio', { name: label })
+}
+
+export async function openPaymentTerminal(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: EDIT_PAYMENT_TERMINAL }))
+  return paymentTerminalForm()
+}
+
+export async function setPaymentTerminal(user: UserEvent, label: PaymentTerminalLabel) {
+  const form = await openPaymentTerminal(user)
+  await user.click(paymentTerminalChoice(label))
+  await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+}
+
 export const MY_EVENTS_PAGE = '/admin/events'
 
 export function findMyEventsTitle() {

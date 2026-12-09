@@ -40,7 +40,7 @@ const openingHref = openTheStandHref(villageFair.id)
 
 const ADD_AN_ITEM_FIRST = 'Ajoutez au moins un article pour ouvrir la buvette.'
 const STAND_OPEN = 'La buvette est ouverte.'
-const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
+const MENU_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son état actuel."
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
@@ -117,13 +117,17 @@ describe('Opening the stand from the event page', () => {
   })
 
   describe('confirmation', () => {
-    it('asks in place whether to open the stand, warning that prices and cup deposit will be frozen', async () => {
+    it('asks in place whether to open the stand, warning that prices, cup deposit and card payment will be frozen', async () => {
       server.use(...eventWithMenu(preparedVillageFair))
       const { user } = renderAppAt(eventPage)
 
       const confirmation = await askToOpenTheStand(user)
 
-      expect(within(confirmation).getByText('Les prix et la consigne ne pourront plus être modifiés.')).toBeInTheDocument()
+      expect(
+        within(confirmation).getByText(
+          'Les prix, la consigne et le paiement par carte bancaire ne pourront plus être modifiés.',
+        ),
+      ).toBeInTheDocument()
       expect(within(confirmation).getByRole('button', { name: 'Ouvrir' })).toBeEnabled()
       expect(within(confirmation).getByRole('button', { name: 'Annuler' })).toBeEnabled()
     })
