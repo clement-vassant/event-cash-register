@@ -242,6 +242,37 @@ export async function setCupDeposit(user: UserEvent, amount: string) {
   await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
 }
 
+const ACCEPT_CARD_PAYMENTS = 'Accepter le paiement par carte bancaire'
+
+function paymentTerminalText(value: 'accepté' | 'non accepté') {
+  return `Paiement par carte bancaire : ${value}`
+}
+
+export function paymentTerminalLine(value: 'accepté' | 'non accepté') {
+  return screen.getByText(paymentTerminalText(value))
+}
+
+export function findPaymentTerminalLine(value: 'accepté' | 'non accepté') {
+  return screen.findByText(paymentTerminalText(value))
+}
+
+export function paymentTerminalSwitch() {
+  return screen.getByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
+}
+
+export function findPaymentTerminalSwitch() {
+  return screen.findByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
+}
+
+export function queryPaymentTerminalSwitch() {
+  return screen.queryByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
+}
+
+// One press is the whole gesture: the switch asks for the value opposite to the one it shows.
+export async function togglePaymentTerminal(user: UserEvent) {
+  await user.click(await findPaymentTerminalSwitch())
+}
+
 export const MY_EVENTS_PAGE = '/admin/events'
 
 export function findMyEventsTitle() {

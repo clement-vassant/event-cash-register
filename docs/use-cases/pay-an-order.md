@@ -2,7 +2,7 @@
 
 **What it does.** At the counter, once the customer's order is composed, a volunteer has it paid in cash (« Espèces », recorded in one tap) or by card on the payment terminal (« Carte »), whatever its brand: the cash register then reads « Saisissez 8,50 € sur le terminal de paiement », « Paiement accepté » records the sale and « Annuler » keeps the order. The app neither drives nor checks the terminal. The API prices the order again at the frozen menu and cup deposit of the open stand and records it as a `Sale` of the event, with the names, prices and cup deposit paid, its payment method (`PaymentMethod`, `CASH` or `CARD`) and the time it was paid at, read on the clock of the server, which no screen shows yet. A sale has no number. The sale tells cash from card, so that the organizer knows what the cash box should hold at the end of the event: the cash tendered and the change due stay out of the app. The cash register then comes back to an empty order for the next customer, with « Vente enregistrée » until the first change of that order, and « Annuler la vente » next to it (see [Cancel a sale](cancel-a-sale.md)).
 
-Each payment method is its own use case and its own action of the priced order (`PAY_AN_ORDER_IN_CASH`, `PAY_AN_ORDER_BY_CARD`, from `Order.availableActions`), with its own link (`payAnOrderInCash`, `payAnOrderByCard`): the screen shows « Espèces » or « Carte » only when its link is there, so that a stand without a payment terminal will offer cash only. That setting comes with its own use case; until then an order that holds something offers both, and an empty order offers neither. `PayAnOrderInCash` and `PayAnOrderByCard` read the stand through `StandRepository.getOpen`, ask the `OpenStand` to have the order paid (`payAnOrderInCash`, `payAnOrderByCard`), which prices it as `takeAnOrder` does and refuses an empty order (`NothingToPay`), look for the sale already recorded under that id (`SaleRepository.find`), ask it whether this payment is that sale paid again (`Sale.replayedBy`: the recorded sale, or a refusal), then save the `Sale` through `SaleRepository.save`, which only records it. The stand and the event do not change, so two phones never clash.
+Each payment method is its own use case and its own action of the priced order (`PAY_AN_ORDER_IN_CASH`, `PAY_AN_ORDER_BY_CARD`, from `Order.availableActions`), with its own link (`payAnOrderInCash`, `payAnOrderByCard`): the screen shows « Espèces » or « Carte » only when its link is there, so that a stand that has no payment terminal offers cash only. The organizer says whether the stand has one while the event is in preparation ([Set the payment terminal](set-the-payment-terminal.md)), and the open stand keeps that setting (`PaymentTerminal`), frozen when it opened: an order that holds something offers cash, and card too only when the stand takes card payments (`takesCardPayments()`); an empty order offers neither. `PayAnOrderInCash` and `PayAnOrderByCard` read the stand through `StandRepository.getOpen`, ask the `OpenStand` to have the order paid (`payAnOrderInCash`, `payAnOrderByCard`), which prices it as `takeAnOrder` does and refuses an empty order (`NothingToPay`), look for the sale already recorded under that id (`SaleRepository.find`), ask it whether this payment is that sale paid again (`Sale.replayedBy`: the recorded sale, or a refusal), then save the `Sale` through `SaleRepository.save`, which only records it. At a stand that has no payment terminal, `payAnOrderByCard` refuses first, before it prices the order, by the same `takesCardPayments()` (`StandTakesNoCardPayments`): the screen never gets there, as it has no « Carte » to show. The stand and the event do not change, so two phones never clash.
 
 The phone draws the `SaleId` of each order before it asks for the payment: paying the same order again under the same id, when the answer was lost, records one sale, which keeps the time it was first paid at; another order, or another payment method, under an id already recorded is refused (`SaleAlreadyRecorded`); once that sale is cancelled, every payment under its id is refused (`SaleCancelled`), even for the very same order. An order changed or cleared after a payment that got no answer is paid as a new sale, under a new id. A sale recorded by mistake is cancelled right after it: see [Cancel a sale](cancel-a-sale.md).
 
@@ -18,6 +18,7 @@ Feature: Pay an order
   Background:
     Given the stand of « Fête du village » is open with « Limonade 25 cl » at 2,00 €, then « Crêpe » at 2,50 €
     And the cup deposit of « Fête du village » is 1,00 €
+    And its stand has a payment terminal
     And a volunteer is in its cash register
 
   Rule: Paying records the order as a sale, at the prices paid
@@ -45,11 +46,6 @@ Feature: Pay an order
       When the volunteer takes one « Crêpe » off the order
       Then they read neither « Espèces » nor « Carte »
 
-    Example: An order that holds something offers cash and card
-      Given the order is empty
-      When the volunteer adds « Crêpe » to the order
-      Then they read « Espèces » and « Carte »
-
     Example: An empty order is refused
       When an empty order is paid in cash for « Fête du village »
       Then the payment is refused as there is nothing to pay (`NothingToPay`)
@@ -59,6 +55,30 @@ Feature: Pay an order
       Given the order holds 1 cup and no item
       When the volunteer has the order paid in cash
       Then a sale of 1,00 € paid in cash is recorded for « Fête du village »
+
+  Rule: Card is offered only at a stand that has a payment terminal
+
+    Example: A stand with a payment terminal offers cash and card
+      Given the order is empty
+      When the volunteer adds « Crêpe » to the order
+      Then the order is offered « Espèces » and « Carte »
+
+    Example: A stand with no payment terminal offers cash only
+      Given the stand of « Tournoi de pétanque » is open with « Crêpe » at 2,50 € and no payment terminal
+      And the order of a volunteer in its cash register is empty
+      When the volunteer adds « Crêpe » to the order
+      Then the order is offered « Espèces » only
+
+    Example: A card payment sent anyway is refused
+      Given the stand of « Tournoi de pétanque » is open with « Crêpe » at 2,50 € and no payment terminal
+      When an order of 1 « Crêpe » is paid by card for « Tournoi de pétanque »
+      Then the payment is refused as the stand takes no card payments (`StandTakesNoCardPayments`)
+      And no sale is recorded
+
+    Example: The payment terminal is checked before the order
+      Given the stand of « Tournoi de pétanque » is open with « Crêpe » at 2,50 € and no payment terminal
+      When an empty order is paid by card for « Tournoi de pétanque »
+      Then the payment is refused as the stand takes no card payments (`StandTakesNoCardPayments`), not as nothing to pay
 
   Rule: A card payment is recorded only once the volunteer confirms the terminal accepted it
 

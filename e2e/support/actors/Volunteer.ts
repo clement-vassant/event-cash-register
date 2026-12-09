@@ -190,6 +190,11 @@ export class Volunteer {
     await this.payment.expectPaymentsOffered();
   }
 
+  /** « Espèces » only, no « Carte »: the stand has no payment terminal. */
+  async isOfferedCashOnly(): Promise<void> {
+    await this.payment.expectOnlyCashOffered();
+  }
+
   /** Neither « Espèces » nor « Carte », once the order is priced. */
   async isOfferedNoPayment(): Promise<void> {
     await this.payment.expectNoPaymentOffered();

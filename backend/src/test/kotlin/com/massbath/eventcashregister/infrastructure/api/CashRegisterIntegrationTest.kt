@@ -41,6 +41,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         cashFloatCents: Long = 15_000,
         items: List<String> = listOf(lemonade, crepe),
         cupDepositCents: Long = 0,
+        paymentTerminal: String = "AVAILABLE",
         open: Boolean = true,
     ): Stand {
         val organizer = logInAsOrganizer()
@@ -62,6 +63,10 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         }
         if (cupDepositCents > 0) {
             follow(follow(event, organizer).body().link("setTheCupDeposit"), organizer, """{"cupDepositCents": $cupDepositCents}""")
+                .andExpect { status { isNoContent() } }
+        }
+        if (paymentTerminal != "AVAILABLE") {
+            follow(follow(event, organizer).body().link("setThePaymentTerminal"), organizer, """{"paymentTerminal": "$paymentTerminal"}""")
                 .andExpect { status { isNoContent() } }
         }
         if (open) follow(follow(event, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
@@ -165,6 +170,18 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         vararg quantities: Pair<String, Int>,
         cups: Int = 0,
     ): Link = orderTotalLinkOf("payAnOrderByCard", stand, token, *quantities, cups = cups)
+
+    // A stand that has no payment terminal gives no link payAnOrderByCard to follow: this refusal is reached by building the URL.
+    private fun payByCardWithoutItsLink(
+        stand: Stand,
+        token: String,
+        body: String,
+    ): ResultActionsDsl =
+        mockMvc.post("/api/cash-registers/${stand.id}/sales/card") {
+            with(bearer(token))
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }
 
     private fun payment(
         saleId: UUID,
@@ -876,6 +893,28 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         }
     }
 
+    // Link payAnOrderByCard of the order total: card is offered only at a stand that has a payment terminal
+
+    @Test
+    fun `should offer to pay in cash only an order of a stand that has no payment terminal`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe), paymentTerminal = "NONE")
+        val (_, crepeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+
+        // When
+        val total = follow(takeAnOrderLinkOf(stand, token), token, order(crepeId to 1))
+
+        // Then
+        total.andExpect {
+            status { isOk() }
+            jsonPath("$.totalCents") { value(250) }
+            jsonPath("$._links.payAnOrderInCash.href") { value("/api/cash-registers/${stand.id}/sales/cash") }
+            jsonPath("$._links.payAnOrderInCash.method") { value("POST") }
+            jsonPath("$._links.payAnOrderByCard") { doesNotExist() }
+        }
+    }
+
     // POST /api/cash-registers/{eventId}/sales/cash, followed from the link payAnOrderInCash of the order total
 
     @Test
@@ -1077,6 +1116,44 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             "Menu item not found",
             "The menu has no item with the id $candyFlossId.",
             "MENU_ITEM_NOT_FOUND",
+        )
+    }
+
+    @Test
+    fun `should refuse a card payment at a stand that has no payment terminal, with its error code, and record no sale`() {
+        // Given
+        val stand = givenAStand(items = listOf(lemonade, crepe), paymentTerminal = "NONE")
+        val (_, crepeId) = stand.menuItemIds
+        val token = givenAVolunteerIn(stand.id)
+        val saleId = UUID.randomUUID()
+
+        // When
+        val refusal = payByCardWithoutItsLink(stand, token, payment(saleId, crepeId to 1))
+
+        // Then
+        refusal.andExpectProblem(
+            400,
+            "Stand takes no card payments",
+            "The stand has no payment terminal: it takes no card payments.",
+            "STAND_TAKES_NO_CARD_PAYMENTS",
+        )
+        // No sale holds this id: the same order is then paid in cash under it, which a recorded card sale would refuse.
+        follow(payAnOrderInCashLinkOf(stand, token, crepeId to 1), token, payment(saleId, crepeId to 1))
+            .isTheSale(stand, saleId, totalCents = 250, paymentMethod = "CASH")
+    }
+
+    @Test
+    fun `should refuse an empty order paid by card at a stand that has no payment terminal as it takes no card payments`() {
+        // Given
+        val stand = givenAStand(paymentTerminal = "NONE")
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then the payment terminal is checked before the order: not NOTHING_TO_PAY
+        payByCardWithoutItsLink(stand, token, payment(UUID.randomUUID(), cups = 0)).andExpectProblem(
+            400,
+            "Stand takes no card payments",
+            "The stand has no payment terminal: it takes no card payments.",
+            "STAND_TAKES_NO_CARD_PAYMENTS",
         )
     }
 

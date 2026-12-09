@@ -73,6 +73,7 @@ class JooqEventRepository(
             this.volunteerAccessCode = accessCode.value
             this.status = this@toRecord.status.name
             this.cupDepositCents = cupDeposit.amount.cents
+            this.paymentTerminal = this@toRecord.paymentTerminal.name
             this.version = this@toRecord.version
         }
 

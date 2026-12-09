@@ -34,6 +34,7 @@ class EventTest {
             accessCode = VolunteerAccessCode.hydrate("4821"),
             menu = Menu.empty(),
             cupDeposit = CupDeposit.hydrate(Money.ofCents(0)),
+            paymentTerminal = PaymentTerminal.AVAILABLE,
             status = status,
             version = 0,
         )

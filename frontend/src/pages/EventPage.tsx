@@ -12,6 +12,7 @@ import { formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
+import { PaymentTerminal } from '../stand/PaymentTerminal'
 import { OpenTheStand, ADD_AN_ITEM_FIRST, type StandOpeningOutcome } from '../stand/OpenTheStand'
 import { ShareCashRegister } from '../stand/ShareCashRegister'
 import { standOpeningRefusalOf } from '../stand/standOpeningRefusals'
@@ -196,6 +197,7 @@ export function EventPage() {
                   </Typography>
                 </Box>
               </Paper>
+              <PaymentTerminal event={event} reload={reload} />
               <MenuSection event={event} reload={reload} />
             </Stack>
           </Box>

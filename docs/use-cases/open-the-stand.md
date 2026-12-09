@@ -1,6 +1,6 @@
 # UC4. Open the stand (`OpenTheStand`)
 
-**What it does.** On the day, the organizer opens the stand (« Buvette ») of an `EventInPreparation` from its page: under the status, they choose « Ouvrir la buvette », then confirm in place (« Ouvrir la buvette ? », « Les prix et la consigne ne pourront plus être modifiés. », « Ouvrir » or « Annuler »). The event becomes an `OpenEvent`, with the status `OPEN` (« Ouverte »), and keeps its name, date, cash float, volunteer access code, `Menu` and `CupDeposit` as they were prepared: from then on the menu and the cup deposit are frozen, and the `OpenEvent` offers no action. The stand opens only with at least one item on its menu: `EventInPreparation.canOpenTheStand()` decides both the action `OPEN_THE_STAND`, turned by the API into the link `openTheStand`, and `openTheStand()`, which refuses an empty menu (`EmptyMenu`). The use case reads the event through `EventRepository.getInPreparation`, which refuses an event no longer in preparation (`EventNotInPreparation`), asks it to open, then saves it; opening counts as a change of the event. Who opens, the date of the event (it does not condition opening), several stands open at once and reopening are product decisions shared with closing the stand, in [product-scope.md](../product-scope.md#ouverture-de-la-buvette); no opening time is recorded.
+**What it does.** On the day, the organizer opens the stand (« Buvette ») of an `EventInPreparation` from its page: under the status, they choose « Ouvrir la buvette », then confirm in place (« Ouvrir la buvette ? », « Les prix, la consigne et le paiement par carte bancaire ne pourront plus être modifiés. », « Ouvrir » or « Annuler »). The event becomes an `OpenEvent`, with the status `OPEN` (« Ouverte »), and keeps its name, date, cash float, volunteer access code, `Menu`, `CupDeposit` and `PaymentTerminal` as they were prepared: from then on the menu, the cup deposit and the payment terminal are frozen, and the `OpenEvent` offers no action. The stand opens only with at least one item on its menu: `EventInPreparation.canOpenTheStand()` decides both the action `OPEN_THE_STAND`, turned by the API into the link `openTheStand`, and `openTheStand()`, which refuses an empty menu (`EmptyMenu`). The use case reads the event through `EventRepository.getInPreparation`, which refuses an event no longer in preparation (`EventNotInPreparation`), asks it to open, then saves it; opening counts as a change of the event. Who opens, the date of the event (it does not condition opening), several stands open at once and reopening are product decisions shared with closing the stand, in [product-scope.md](../product-scope.md#ouverture-de-la-buvette); no opening time is recorded.
 
 Once the stand is open, `ShowAnEvent` (`EventView`) carries the path of the volunteer cash register (`cashRegisterPath`, « Caisse bénévoles »), absent while the event is in preparation. From it, the page shows « Partager la caisse aux bénévoles »: a QR code of the link to that page, the link itself, « Copier le lien » and the « Code d'accès bénévoles ». A volunteer who scans the QR code lands on « Caisse bénévoles », where they are asked for the volunteer access code (see [Enter the cash register](enter-the-cash-register.md)). Taking orders, marking an item sold out and closing the stand are not part of this use case.
 
@@ -9,7 +9,7 @@ Once the stand is open, `ShowAnEvent` (`EventView`) carries the path of the volu
 ```gherkin
 Feature: Open the stand
   On the day, the organizer opens the stand of an event in preparation.
-  From then on the prices and the cup deposit are frozen.
+  From then on the prices, the cup deposit and the payment terminal are frozen.
 
   Rule: Only an event in preparation whose menu holds an item offers to open its stand
 
@@ -34,7 +34,7 @@ Feature: Open the stand
       And its menu still shows « Limonade 25 cl » at « 2,00 € », then « Crêpe » at « 2,50 € »
       And « Consigne gobelet : 1,00 € »
 
-  Rule: Once the stand is open, the menu and the cup deposit are frozen
+  Rule: Once the stand is open, the menu, the cup deposit and the payment terminal are frozen
 
     Example: An open event offers no change
       Given the stand of « Fête du village » is open
@@ -54,6 +54,7 @@ Feature: Open the stand
         | revises « Limonade 25 cl » to 2,50 € |
         | removes « Limonade 25 cl »           |
         | sets its cup deposit to 2,00 €       |
+        | declares that its stand has no payment terminal |
 
   Rule: A stand already open is not opened again
 
@@ -104,4 +105,4 @@ Feature: Open the stand
       Then the opening is refused as not found (`EventNotFound`)
 ```
 
-A change of the menu or of the cup deposit refused because the stand opened meanwhile is told on the page of the event: see [Compose the menu](compose-the-menu.md) and [Set the cup deposit](set-the-cup-deposit.md).
+A change of the menu, of the cup deposit or of the payment terminal refused because the stand opened meanwhile is told on the page of the event: see [Compose the menu](compose-the-menu.md), [Set the cup deposit](set-the-cup-deposit.md) and [Set the payment terminal](set-the-payment-terminal.md).

@@ -25,7 +25,7 @@ Feature: Compose the menu
       And its stand was opened meanwhile
       When the organizer <changes>
       Then the change is refused as the event is no longer in preparation (`EventNotInPreparation`)
-      And they read « La buvette est ouverte : la carte et la consigne ne se modifient plus. »
+      And they read « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. »
       And they see « Fête du village » as it is now saved, « Ouverte », with « Limonade 25 cl » at « 2,00 € »
 
       Examples:

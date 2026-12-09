@@ -600,6 +600,51 @@
         ]
       }
     },
+    "/api/events/{eventId}/payment-terminal": {
+      "put": {
+        "operationId": "paymentTerminalSet",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentTerminalBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {},
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "payment-terminal-controller"
+        ]
+      }
+    },
     "/api/events/{id}": {
       "get": {
         "operationId": "eventShow",
@@ -793,6 +838,9 @@
           },
           "setTheCupDeposit": {
             "$ref": "#/components/schemas/Link"
+          },
+          "setThePaymentTerminal": {
+            "$ref": "#/components/schemas/Link"
           }
         },
         "required": [
@@ -836,6 +884,13 @@
           "name": {
             "type": "string"
           },
+          "paymentTerminal": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NONE"
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -856,6 +911,7 @@
           "lendsCups",
           "menu",
           "name",
+          "paymentTerminal",
           "status",
           "volunteerAccessCode"
         ]
@@ -1130,6 +1186,21 @@
           "cups",
           "quantities",
           "saleId"
+        ]
+      },
+      "PaymentTerminalBody": {
+        "type": "object",
+        "properties": {
+          "paymentTerminal": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NONE"
+            ]
+          }
+        },
+        "required": [
+          "paymentTerminal"
         ]
       },
       "PrepareAnEventBody": {

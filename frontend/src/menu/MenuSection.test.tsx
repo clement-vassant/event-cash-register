@@ -58,7 +58,7 @@ const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
-const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
+const SETTINGS_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 
 const lemonade = menuItem({
   id: LEMONADE_ID,
@@ -897,7 +897,7 @@ describe('Menu of the event page', () => {
 
         await write(user)
 
-        expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(MENU_FROZEN)
+        expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(SETTINGS_FROZEN)
         expect(await screen.findByText('Ouverte')).toBeInTheDocument()
         expect(menuItems()).toHaveLength(1)
         expect(menuItems()[0]).toHaveTextContent(/2,00\s€/)

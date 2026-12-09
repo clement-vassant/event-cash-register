@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
@@ -106,6 +107,26 @@ class OpenTheStandTest {
         openTheStand(ourAssociation, event.id)
 
         assertThat(events).hasOpenEvent(event.id).hasCupDepositOfCents(0).doesNotLendCups()
+    }
+
+    @Test
+    fun `should open the stand of an event that has a payment terminal with its payment terminal`() {
+        val event =
+            villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), paymentTerminal = PaymentTerminal.AVAILABLE).also(events::save)
+
+        openTheStand(ourAssociation, event.id)
+
+        assertThat(events).hasOpenEvent(event.id).hasAPaymentTerminal()
+    }
+
+    @Test
+    fun `should open the stand of an event that has no payment terminal without one`() {
+        val event =
+            villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), paymentTerminal = PaymentTerminal.NONE).also(events::save)
+
+        openTheStand(ourAssociation, event.id)
+
+        assertThat(events).hasOpenEvent(event.id).hasNoPaymentTerminal()
     }
 
     @Test

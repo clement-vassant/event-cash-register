@@ -161,6 +161,7 @@ export const reviseAMenuItemHref = (eventId: string, itemId: string) =>
 
 export const setTheCupDepositHref = (eventId: string) => `${eventSelfHref(eventId)}/deposit-per-cup`
 export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/stand-opening`
+export const setThePaymentTerminalHref = (eventId: string) => `${eventSelfHref(eventId)}/card-acceptance`
 
 // The path of the volunteer cash register, as the view of an open event carries it.
 export const cashRegisterPath = (eventId: string) => `/caisse/${eventId}`
@@ -205,6 +206,7 @@ export function withLinks(
       self: { href: eventSelfHref(event.id), method: 'GET' },
       ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
       ...offered('setTheCupDeposit', { href: setTheCupDepositHref(event.id), method: 'PUT' }),
+      ...offered('setThePaymentTerminal', { href: setThePaymentTerminalHref(event.id), method: 'PUT' }),
       ...(event.menu.length > 0 ? offered('openTheStand', { href: openTheStandHref(event.id), method: 'POST' }) : {}),
     },
   }
@@ -219,6 +221,7 @@ export const villageFair: EventView = {
   status: 'IN_PREPARATION',
   cupDepositCents: 0,
   lendsCups: false,
+  paymentTerminal: 'AVAILABLE',
   menu: [],
 }
 
@@ -340,6 +343,14 @@ export function eventWithMenu(
       withSessionToken(async ({ request }) => {
         const { cupDepositCents } = (await request.json()) as { cupDepositCents: number }
         current = { ...current, cupDepositCents, lendsCups: cupDepositCents > 0 }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.put(
+      setThePaymentTerminalHref(event.id),
+      withSessionToken(async ({ request }) => {
+        const { paymentTerminal } = (await request.json()) as schema.PaymentTerminalBody
+        current = { ...current, paymentTerminal }
         return new HttpResponse(null, { status: 204 })
       }),
     ),
@@ -468,6 +479,47 @@ export function cupDepositWriteNetworkError() {
 
 export function cupDepositWritePending() {
   return http.put(ANY_SET_THE_CUP_DEPOSIT, () => delay('infinite'))
+}
+
+export type PaymentTerminal = schema.EventResponse['paymentTerminal']
+
+export type PaymentTerminalErrorCode = 'EVENT_NOT_IN_PREPARATION' | 'EVENT_CHANGED_MEANWHILE' | 'EVENT_NOT_FOUND'
+
+const ANY_SET_THE_PAYMENT_TERMINAL = setThePaymentTerminalHref(':eventId')
+
+// As the back answers a refused change of the payment terminal: one code, in `errors`.
+export function paymentTerminalRefused(code: PaymentTerminalErrorCode) {
+  const problems: Record<PaymentTerminalErrorCode, [status: number, title: string, detail: string]> = {
+    EVENT_NOT_IN_PREPARATION: [409, 'Event not in preparation', 'The event is no longer in preparation.'],
+    EVENT_CHANGED_MEANWHILE: [
+      409,
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: [404, 'Event not found', 'No event has this id.'],
+  }
+  const [status, title, detail] = problems[code]
+  return http.put(
+    ANY_SET_THE_PAYMENT_TERMINAL,
+    withSessionToken(({ request }) => problem(status, title, detail, new URL(request.url).pathname, { errors: [code] })),
+    { once: true },
+  )
+}
+
+export function paymentTerminalWriteUnauthorized() {
+  return http.put(ANY_SET_THE_PAYMENT_TERMINAL, ({ request }) => sessionRequired(new URL(request.url).pathname))
+}
+
+export function paymentTerminalWriteServerError() {
+  return http.put(ANY_SET_THE_PAYMENT_TERMINAL, () => new HttpResponse(null, { status: 500 }))
+}
+
+export function paymentTerminalWriteNetworkError() {
+  return http.put(ANY_SET_THE_PAYMENT_TERMINAL, () => HttpResponse.error())
+}
+
+export function paymentTerminalWritePending() {
+  return http.put(ANY_SET_THE_PAYMENT_TERMINAL, () => delay('infinite'))
 }
 
 export type StandOpeningErrorCode =

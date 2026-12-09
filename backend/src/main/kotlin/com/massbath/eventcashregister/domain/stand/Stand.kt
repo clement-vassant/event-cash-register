@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.stand
 
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
+import com.massbath.eventcashregister.domain.error.StandTakesNoCardPayments
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
@@ -10,6 +11,7 @@ import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
@@ -34,7 +36,7 @@ sealed interface Stand {
         fun of(event: Event): Stand =
             when (event) {
                 is EventInPreparation -> StandNotYetOpen(event.id)
-                is OpenEvent -> OpenStand(event.id, event.name, event.accessCode, event.menu, event.cupDeposit)
+                is OpenEvent -> OpenStand(event.id, event.name, event.accessCode, event.menu, event.cupDeposit, event.paymentTerminal)
             }
     }
 }
@@ -48,7 +50,7 @@ data class StandNotYetOpen internal constructor(
     override val availableActions: Set<StandAction> get() = emptySet()
 }
 
-/** The stand during service, with the menu and the cup deposit frozen when the organizer opened it. */
+/** The stand during service, with the menu, the cup deposit and the payment terminal frozen when the organizer opened it. */
 @AggregateRoot
 @ConsistentCopyVisibility
 data class OpenStand internal constructor(
@@ -57,6 +59,7 @@ data class OpenStand internal constructor(
     val accessCode: VolunteerAccessCode,
     val menu: Menu,
     val cupDeposit: CupDeposit,
+    val paymentTerminal: PaymentTerminal,
 ) : Stand {
     override val availableActions: Set<StandAction> get() = setOf(StandAction.TAKE_AN_ORDER)
 
@@ -68,7 +71,7 @@ data class OpenStand internal constructor(
     /** Prices an order at the frozen menu and cup deposit of the stand: nothing is recorded, the order stays on the phone. */
     fun takeAnOrder(selection: OrderSelection): Order {
         if (selection.takesCups() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
-        return Order.of(menu, selection, cupDeposit)
+        return Order.of(menu, selection, cupDeposit, paymentTerminal)
     }
 
     /** Prices the order as [takeAnOrder] does, then records it as a sale of the event paid in cash at [now]. */
@@ -83,7 +86,10 @@ data class OpenStand internal constructor(
         saleId: SaleId,
         selection: OrderSelection,
         now: Instant,
-    ): PaidSale = pay(saleId, selection, PaymentMethod.CARD, now)
+    ): PaidSale {
+        if (!paymentTerminal.takesCardPayments()) throw StandTakesNoCardPayments()
+        return pay(saleId, selection, PaymentMethod.CARD, now)
+    }
 
     private fun pay(
         saleId: SaleId,

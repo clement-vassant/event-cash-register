@@ -7,7 +7,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Une seule caisse par événement.
 - Pas de mode hors ligne.
 - L'organisateur se connecte avec un mot de passe unique, fixé à l'installation.
-- Paiement en espèces, ou par carte bancaire sur un terminal de paiement où le bénévole saisit le montant à la main : l'app ne pilote pas le terminal et ne nomme pas sa marque.
+- Paiement en espèces, ou par carte bancaire sur un terminal de paiement où le bénévole saisit le montant à la main : l'app ne pilote pas le terminal et ne nomme pas sa marque. Une buvette sans terminal de paiement n'encaisse qu'en espèces (voir [Encaissement](#encaissement)).
 - Catégories d'articles fermées : Boissons et Nourriture.
 
 ## Consigne gobelets
@@ -19,7 +19,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 
 ## Ouverture de la buvette
 
-- Seul l'organisateur ouvre la buvette d'un événement, et seulement si sa carte a au moins un article ; la carte et la consigne gobelet sont alors figées.
+- Seul l'organisateur ouvre la buvette d'un événement, et seulement si sa carte a au moins un article ; la carte, la consigne gobelet et le réglage du terminal de paiement sont alors figés.
 - La date de l'événement dit seulement quand il a lieu : elle ne conditionne ni l'ouverture ni la clôture de la buvette.
 - Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
 - L'organisateur partage aux bénévoles le lien de leur caisse par un QR code ; le bénévole y saisit le code d'accès (voir [Caisse bénévoles](#caisse-bénévoles)).
@@ -49,8 +49,9 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - La vente garde les noms, les prix et la consigne payés, son moyen de paiement et l'heure du paiement, celle du serveur, qu'aucun écran n'affiche encore. Une vente n'a pas de numéro.
 - Le téléphone tire l'identifiant de la vente avant de demander le paiement : encaisser de nouveau la même commande quand la réponse s'est perdue n'enregistre qu'une vente ; si la commande a changé entre-temps, c'est une nouvelle vente.
 - Après la vente, la caisse revient d'elle-même à une commande vide pour le client suivant, avec « Vente enregistrée » jusqu'au premier appui de la commande suivante.
-- Espèces et carte sont deux actions distinctes, chacune proposée seulement quand la caisse l'offre, pour qu'une buvette sans terminal de paiement ne propose que les espèces. Ce réglage (« la buvette a un terminal de carte ») est un use case à part, à venir juste après ; d'ici là, les deux moyens sont toujours proposés.
-- Use case à venir : le réglage « la buvette a un terminal de carte ».
+- Espèces et carte sont deux actions distinctes, chacune proposée seulement quand la caisse l'offre : une buvette sans terminal de paiement ne propose que « Espèces », sans autre mention, et refuse un paiement par carte envoyé quand même.
+- L'organisateur dit, sur la page de l'événement en préparation, si la buvette a un terminal de paiement (« Paiement par carte bancaire : accepté » ou « non accepté »). Un nouvel événement en a un : un oubli ne coûte qu'un bouton « Carte » en trop. L'app ne demande pas ce réglage dès « Nouvel événement ».
+- Ce réglage est figé à l'ouverture de la buvette, comme la carte et la consigne gobelet ; la confirmation d'ouverture le rappelle. Si le terminal tombe en panne pendant le service, les bénévoles n'appuient pas sur « Carte ». Un use case qui permettrait à l'organisateur de retirer ou de rétablir le paiement par carte pendant le service se décidera plus tard, s'il s'avère nécessaire.
 
 ## Annulation d'une vente
 
