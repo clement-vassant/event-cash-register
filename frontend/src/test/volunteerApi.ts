@@ -39,6 +39,13 @@ export const cancelASalePath = (eventId: string, saleId: string) =>
 
 export type SaleView = schema.SaleResponse;
 
+// Not an entry point either: the front follows the returnCups link of the cash register.
+export const returnCupsPath = (eventId: string) =>
+  `/api/cash-registers/${eventId}/cup-returns`;
+
+export type ReturnCupsBody = schema.ReturnCupsBody;
+export type CupReturnView = schema.CupReturnResponse;
+
 // The payments a stand offers for an order that holds something: one link per payment method.
 export type PaymentLinks = schema.OrderLinks;
 
@@ -65,8 +72,8 @@ export const CREPE_ID = "b4d8e2a6-1c5f-4a9b-8e3d-7a2c6f1b5d30";
 // On the menu of another event only.
 export const CANDY_FLOSS_ID = "e7c3b9d1-5a2f-4e8c-b6d4-1f9a3c7e2b58";
 
-// What the back answers to a volunteer of the village fair: its name, its menu in order, its cup deposit
-// and the link to take an order, nothing of the organizer.
+// What the back answers to a volunteer of the village fair: its name, its menu in order, its cup deposit,
+// the link to take an order and, as it lends cups, the link to return cups; nothing of the organizer.
 export const villageFairCashRegister: CashRegisterView = {
   eventName: "Village fair",
   menu: [
@@ -77,14 +84,22 @@ export const villageFairCashRegister: CashRegisterView = {
   cupDepositCents: 100,
   _links: {
     takeAnOrder: { href: takeAnOrderPath(VILLAGE_FAIR_ID), method: "POST" },
+    returnCups: { href: returnCupsPath(VILLAGE_FAIR_ID), method: "POST" },
   },
 };
 
-// A stand whose cup deposit is 0: it lends no cups.
+// A stand whose cup deposit is 0: it lends no cups, so the back gives no link to return any.
 export const villageFairWithoutCups: CashRegisterView = {
   ...villageFairCashRegister,
   lendsCups: false,
   cupDepositCents: 0,
+  _links: { takeAnOrder: villageFairCashRegister._links.takeAnOrder },
+};
+
+// A stand that lends cups, whose cash register gives no link to return cups.
+export const villageFairWithoutCupReturns: CashRegisterView = {
+  ...villageFairCashRegister,
+  _links: { takeAnOrder: villageFairCashRegister._links.takeAnOrder },
 };
 
 // A cash register that gives no link to take an order.
@@ -830,6 +845,189 @@ export function cancellationAnsweredOnce(
         _links: {},
       };
       return HttpResponse.json(body);
+    },
+    { once: true },
+  );
+}
+
+// The returned cups, as the front keeps them on the phone for each event: written as given, readable or not.
+export function keepReturnedCupsOnThePhone(eventId: string, kept: unknown) {
+  localStorage.setItem(
+    `volunteerReturnedCups:${eventId}`,
+    typeof kept === "string" ? kept : JSON.stringify(kept),
+  );
+}
+
+// Whatever the phone keeps of the returned cups of an event, as written: their number and, once a refund was tried,
+// the id of its cup return.
+export function keptReturnedCupsOnThePhone(eventId: string): unknown {
+  const kept = localStorage.getItem(`volunteerReturnedCups:${eventId}`);
+  return kept === null ? null : JSON.parse(kept);
+}
+
+export type CupReturnRefusalCode =
+  | "NO_CUPS_TO_RETURN"
+  | "STAND_LENDS_NO_CUPS"
+  | "CUP_RETURN_ALREADY_RECORDED"
+  | "EVENT_NOT_FOUND"
+  | "EVENT_NOT_OPEN";
+
+// As DomainExceptionHandler answers each refusal to return cups (CashRegisterIntegrationTest of the back).
+function cupReturnRefusal(
+  code: CupReturnRefusalCode,
+  path: string,
+  eventId: string,
+) {
+  const problems: Record<
+    CupReturnRefusalCode,
+    [status: number, title: string, detail: string]
+  > = {
+    NO_CUPS_TO_RETURN: [
+      400,
+      "No cups to return",
+      "A cup return counts at least 1 cup.",
+    ],
+    STAND_LENDS_NO_CUPS: [
+      400,
+      "Stand lends no cups",
+      "The stand lends no cups: its cup deposit is 0.",
+    ],
+    CUP_RETURN_ALREADY_RECORDED: [
+      409,
+      "Cup return already recorded",
+      "Other returned cups were already refunded under this cup return id.",
+    ],
+    EVENT_NOT_FOUND: [
+      404,
+      "Event not found",
+      `No event has the id ${eventId}.`,
+    ],
+    EVENT_NOT_OPEN: [
+      409,
+      "Event not open",
+      "The stand of the event is not open.",
+    ],
+  };
+  const [status, title, detail] = problems[code];
+  return problem(status, title, detail, path, { errors: [code] });
+}
+
+// A cup return as the back records it: the answer, without its links.
+export type RecordedCupReturn = Omit<CupReturnView, "_links">;
+
+// Records the cup returns as the back does, in the order of its refusals: returned cups sent to where the returnCups
+// link of `view` leads become a cup return under the id drawn by the phone, refunded at the cup deposit of the stand;
+// the same cups refunded again under the same id are answered the same cup return, without a second one; another
+// number of cups under a recorded id is refused.
+export function cupReturnsRecorded(
+  view: CashRegisterView = villageFairCashRegister,
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  const link: Link = view._links.returnCups ?? {
+    href: returnCupsPath(eventId),
+    method: "POST",
+  };
+  const cupReturns: RecordedCupReturn[] = [];
+
+  async function record(request: Request): Promise<Response> {
+    if (request.headers.get("Authorization") !== `Bearer ${VOLUNTEER_TOKEN}`) {
+      return volunteerSessionRequired(eventId, link.href);
+    }
+    const { cupReturnId, cups } = (await request.json()) as ReturnCupsBody;
+    if (cups < 1)
+      return cupReturnRefusal("NO_CUPS_TO_RETURN", link.href, eventId);
+    if (!view.lendsCups)
+      return cupReturnRefusal("STAND_LENDS_NO_CUPS", link.href, eventId);
+    let cupReturn = cupReturns.find((recorded) => recorded.id === cupReturnId);
+    if (cupReturn === undefined) {
+      cupReturn = {
+        id: cupReturnId,
+        cups,
+        refundCents: cups * view.cupDepositCents,
+      };
+      cupReturns.push(cupReturn);
+    } else if (cupReturn.cups !== cups) {
+      return cupReturnRefusal(
+        "CUP_RETURN_ALREADY_RECORDED",
+        link.href,
+        eventId,
+      );
+    }
+    const body: CupReturnView = { ...cupReturn, _links: {} };
+    return HttpResponse.json(body, { status: 201 });
+  }
+
+  return {
+    handlers: [
+      routeOf[link.method](link.href, ({ request }) => record(request)),
+    ],
+    // The next cup return is recorded, but its answer never reaches the phone.
+    answerLostOnce: () =>
+      routeOf[link.method](
+        link.href,
+        async ({ request }) => {
+          await record(request);
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+    recorded: (): RecordedCupReturn[] =>
+      cupReturns.map((cupReturn) => ({ ...cupReturn })),
+  };
+}
+
+export type CupReturnsRecorded = ReturnType<typeof cupReturnsRecorded>;
+
+export function cupReturnPending(eventId: string = VILLAGE_FAIR_ID) {
+  return http.post(returnCupsPath(eventId), () => delay("infinite"));
+}
+
+export function cupReturnFailsOnce(
+  answer: "serverError" | "networkError",
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.post(
+    returnCupsPath(eventId),
+    () =>
+      answer === "serverError"
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.error(),
+    { once: true },
+  );
+}
+
+export function cupReturnRefusedOnce(
+  code: CupReturnRefusalCode,
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.post(
+    returnCupsPath(eventId),
+    () => cupReturnRefusal(code, returnCupsPath(eventId), eventId),
+    { once: true },
+  );
+}
+
+// A kept token the back no longer accepts, refused when the returned cups are refunded.
+export function cupReturnSessionRefusedOnce(eventId: string = VILLAGE_FAIR_ID) {
+  return http.post(
+    returnCupsPath(eventId),
+    () => volunteerSessionRequired(eventId, returnCupsPath(eventId)),
+    { once: true },
+  );
+}
+
+// Answers the next cup return with this number of cups and this refund, whatever the returned cups sent:
+// what the screen reads then can only come from this answer.
+export function cupReturnAnsweredOnce(
+  answered: Pick<CupReturnView, "cups" | "refundCents">,
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.post(
+    returnCupsPath(eventId),
+    async ({ request }) => {
+      const { cupReturnId } = (await request.json()) as ReturnCupsBody;
+      const body: CupReturnView = { id: cupReturnId, ...answered, _links: {} };
+      return HttpResponse.json(body, { status: 201 });
     },
     { once: true },
   );
