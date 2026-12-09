@@ -11,6 +11,8 @@ value class CupDeposit private constructor(
 ) {
     fun lendsCups(): Boolean = amount.isPositive()
 
+    fun orStarting(): CupDeposit = if (lendsCups()) this else STARTING
+
     operator fun times(cups: CupCount): Money = amount * cups.value
 
     companion object {

@@ -40,6 +40,7 @@ Feature: Common behaviours
         | remove « Limonade 25 cl »                                  |
         | set the cup deposit of « Fête du village » to 1,00 €       |
         | declare that the stand of « Fête du village » lends cups   |
+        | declare that the stand of « Fête du village » lends no cups |
         | declare that the stand of « Fête du village » has no payment terminal |
         | open the stand of « Fête du village »                      |
 
@@ -75,6 +76,7 @@ Feature: Common behaviours
         | removes « Limonade 25 cl »           | La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.   | the menu  |
         | sets its cup deposit to 1,00 €       | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | declares that its stand lends cups   | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
+        | declares that its stand lends no cups | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | declares that its stand has no payment terminal | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | opens its stand                      | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
 
@@ -94,6 +96,7 @@ Feature: Common behaviours
         | removes « Limonade 25 cl »                           |
         | sets the cup deposit of « Fête du village » to 1,00 € |
         | declares that the stand of « Fête du village » lends cups |
+        | declares that the stand of « Fête du village » lends no cups |
         | declares that the stand of « Fête du village » has no payment terminal |
 
     Example: The server cannot be reached while opening the stand

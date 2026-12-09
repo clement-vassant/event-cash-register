@@ -39,6 +39,7 @@ export function CupDepositRow({ event, editing, lendingPending, onToggleLending,
             <LinkButton
               variant="outlined"
               data-focus="edit-cup-deposit"
+              disabled={lendingPending}
               link={event._links.setTheCupDeposit}
               onFollow={onEdit}
             >
@@ -58,6 +59,7 @@ export function CupDepositRow({ event, editing, lendingPending, onToggleLending,
                 input: {
                   role: 'switch',
                   'aria-label': 'Prêter des gobelets consignés',
+                  id: 'cup-lending-switch',
                 },
               }}
             />

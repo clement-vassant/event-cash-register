@@ -159,7 +159,7 @@ Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. 
 
 À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet. La consigne est la même pour tous les gobelets de l'événement. Avant le jour J, vous dites si la buvette prête des gobelets, puis à quel montant, depuis la page de l'événement, tant qu'il est « En préparation ».
 
-Prêter des gobelets n'est pas obligatoire : un nouvel événement n'en prête pas, et sa page affiche « Consigne gobelet : aucune » en tête de la carte, avec un interrupteur désactivé au bout de la ligne. Si la buvette ne prête pas de gobelets, il n'y a donc rien à faire.
+Prêter des gobelets n'est pas obligatoire : un nouvel événement n'en prête pas, et sa page affiche « Consigne gobelet : aucune » en tête de la carte, avec un interrupteur éteint au bout de la ligne. Si la buvette ne prête pas de gobelets, il n'y a donc rien à faire.
 
 #### Dire si la buvette prête des gobelets
 

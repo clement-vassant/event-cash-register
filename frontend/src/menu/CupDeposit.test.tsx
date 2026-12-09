@@ -12,6 +12,7 @@ import {
   cupLendingWriteNetworkError,
   cupLendingWritePending,
   cupLendingWriteServerError,
+  cupLendingWriteSlow,
   cupLendingWriteUnauthorized,
   eventFound,
   eventNotFound,
@@ -26,6 +27,7 @@ import {
   type EventView,
 } from '../test/organizerApi'
 import {
+  addItemForm,
   cupDepositField,
   cupDepositLine,
   cupLendingSwitch,
@@ -350,6 +352,29 @@ describe('Cup deposit of the event page', () => {
 
       await waitFor(() => expect(cupLendingSwitch()).toBeDisabled())
       expect(requestsTo('PUT', lendingHref)).toHaveLength(1)
+    })
+
+    it('disables "Modifier" while cup lending is being saved', async () => {
+      server.use(cupLendingWritePending(), ...eventWithMenu(villageFairLending(100)))
+      const { user } = renderAppAt(eventPage)
+
+      await toggleCupLending(user)
+
+      await waitFor(() => expect(cupLendingSwitch()).toBeDisabled())
+      expect(editCupDepositButton()).toBeDisabled()
+    })
+
+    it('keeps the focus where the organizer moved it while cup lending was being saved', async () => {
+      server.use(cupLendingWriteSlow(), ...eventWithMenu(villageFair))
+      const { user } = renderAppAt(eventPage)
+      await toggleCupLending(user)
+      await waitFor(() => expect(cupLendingSwitch()).toBeDisabled())
+      const itemName = within(addItemForm()).getByRole('textbox', { name: 'Nom' })
+
+      await user.click(itemName)
+
+      await waitFor(() => expect(cupLendingSwitch()).toBeEnabled())
+      expect(itemName).toHaveFocus()
     })
 
     it('leaves the switch off and "aucune" until the API has answered', async () => {

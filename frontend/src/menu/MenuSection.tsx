@@ -26,7 +26,7 @@ const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vé
 const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
-const CUP_LENDING_SWITCH = 'input[role="switch"]'
+const CUP_LENDING_SWITCH = '#cup-lending-switch'
 const CUP_DEPOSIT_LINE = '[data-focus="cup-deposit-line"]'
 
 // The open row keeps the link it was opened with, the one its submission follows.
@@ -174,8 +174,11 @@ export function MenuSection({ event, reload }: Props) {
     )
     if (outcome.kind === 'serverUnreachable') setRegionAlert(SERVER_UNREACHABLE)
     setCupLendingPending(false)
-    // The switch was disabled while its change was sent, which dropped the focus.
-    focus(CUP_LENDING_SWITCH, CUP_DEPOSIT_LINE)
+    // The switch was disabled while its change was sent, which dropped the focus: it is given back, unless the
+    // organizer moved on to something else meanwhile.
+    const focused = document.activeElement
+    if (focused === null || focused === document.body || focused.matches(CUP_LENDING_SWITCH))
+      focus(CUP_LENDING_SWITCH, CUP_DEPOSIT_LINE)
   }
 
   function nameIn(reloaded: EventView | null, id: string, fallback: string) {

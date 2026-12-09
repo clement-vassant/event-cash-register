@@ -550,6 +550,14 @@ export function cupLendingWritePending() {
   return http.all(ANY_CUP_LENDING, () => delay('infinite'))
 }
 
+// Accepted, late enough for the organizer to move on to something else meanwhile.
+export function cupLendingWriteSlow() {
+  return http.all(ANY_CUP_LENDING, async () => {
+    await delay(300)
+    return new HttpResponse(null, { status: 204 })
+  })
+}
+
 export type PaymentTerminal = schema.EventResponse['paymentTerminal']
 
 export type PaymentTerminalErrorCode = 'EVENT_NOT_IN_PREPARATION' | 'EVENT_CHANGED_MEANWHILE' | 'EVENT_NOT_FOUND'

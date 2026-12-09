@@ -108,12 +108,11 @@ data class EventInPreparation private constructor(
     fun removeAMenuItem(id: MenuItemId): EventInPreparation = copy(menu = menu.remove(id), version = version + 1)
 
     // Sent again from a page that was not up to date, at a stand that already lends cups, it keeps the cup deposit.
-    fun startLendingCups(): EventInPreparation =
-        copy(cupDeposit = if (cupDeposit.lendsCups()) cupDeposit else CupDeposit.STARTING, version = version + 1)
+    fun startLendingCups(): EventInPreparation = copy(cupDeposit = cupDeposit.orStarting(), version = version + 1)
 
     fun stopLendingCups(): EventInPreparation = copy(cupDeposit = CupDeposit.NONE, version = version + 1)
 
-    // Whether the stand lends cups is checked before the amount.
+    // Checked before the amount: a page that is no longer up to date is told the event changed, not that its amount is wrong.
     fun setTheCupDeposit(amount: Money): EventInPreparation {
         if (!cupDeposit.lendsCups()) throw EventLendsNoCups()
         return copy(cupDeposit = CupDeposit.create(amount), version = version + 1)
