@@ -198,27 +198,16 @@ export class Organizer {
     await this.cupDepositRow.cancel();
   }
 
-  /** « Paiement par carte bancaire » to « Non accepté ». Waits until the screen confirms it was saved. */
+  /** Switches « Paiement par carte bancaire » off. Waits until the screen confirms it was saved. */
   async declaresThatTheStandHasNoPaymentTerminal(): Promise<void> {
-    await this.paymentTerminalRow.startChanging();
-    await this.paymentTerminalRow.choose('Non accepté');
-    await this.paymentTerminalRow.save();
+    await this.paymentTerminalRow.refuse();
     await this.paymentTerminalRow.expectSaved();
   }
 
-  /** « Paiement par carte bancaire » to « Accepté ». Waits until the screen confirms it was saved. */
+  /** Switches « Paiement par carte bancaire » on. Waits until the screen confirms it was saved. */
   async declaresThatTheStandHasAPaymentTerminal(): Promise<void> {
-    await this.paymentTerminalRow.startChanging();
-    await this.paymentTerminalRow.choose('Accepté');
-    await this.paymentTerminalRow.save();
+    await this.paymentTerminalRow.accept();
     await this.paymentTerminalRow.expectSaved();
-  }
-
-  /** Chooses « Non accepté », then « Annuler » instead of « Enregistrer ». */
-  async startsDeclaringNoPaymentTerminalButCancels(): Promise<void> {
-    await this.paymentTerminalRow.startChanging();
-    await this.paymentTerminalRow.choose('Non accepté');
-    await this.paymentTerminalRow.cancel();
   }
 
   /** « Ouvrir la buvette »: the confirmation shows, nothing is opened yet. */

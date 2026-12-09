@@ -38,7 +38,7 @@ test.describe('SetThePaymentTerminal', () => {
       await organizer.opensTheEventPage(eventId);
     });
 
-    await then(page, 'the page shows « Paiement par carte bancaire : accepté », with « Modifier »', async () => {
+    await then(page, 'the page shows « Paiement par carte bancaire : accepté », with its switch', async () => {
       await organizer.seesCardPayment('accepté');
       await organizer.canChangeCardPayment();
     });
@@ -53,16 +53,7 @@ test.describe('SetThePaymentTerminal', () => {
       await organizer.seesCardPayment('accepté');
     });
 
-    await when('the organizer chooses « Non accepté », then cancels', async () => {
-      await organizer.startsDeclaringNoPaymentTerminalButCancels();
-    });
-
-    await then(page, 'the page still shows « Paiement par carte bancaire : accepté »', async () => {
-      await organizer.seesCardPayment('accepté');
-      await organizer.canChangeCardPayment();
-    });
-
-    await when('they declare that the stand has no payment terminal', async () => {
+    await when('the organizer declares that the stand has no payment terminal', async () => {
       await organizer.declaresThatTheStandHasNoPaymentTerminal();
     });
 
@@ -115,7 +106,7 @@ test.describe('SetThePaymentTerminal', () => {
       await organizer.confirmsOpeningTheStand();
     });
 
-    await then(page, 'the page still shows « Paiement par carte bancaire : accepté », with no « Modifier »', async () => {
+    await then(page, 'the page still shows « Paiement par carte bancaire : accepté », with no switch', async () => {
       await organizer.seesTheEventStatus('Ouverte');
       await organizer.seesCardPayment('accepté');
       await organizer.cannotChangeCardPayment();
@@ -150,7 +141,7 @@ test.describe('SetThePaymentTerminal', () => {
       cashRegisterLink = await organizer.readsTheSharedCashRegisterLink();
     });
 
-    await then(organizerPage, 'their page shows « Paiement par carte bancaire : non accepté », with no « Modifier »', async () => {
+    await then(organizerPage, 'their page shows « Paiement par carte bancaire : non accepté », with no switch', async () => {
       await organizer.seesTheEventStatus('Ouverte');
       await organizer.seesCardPayment('non accepté');
       await organizer.cannotChangeCardPayment();

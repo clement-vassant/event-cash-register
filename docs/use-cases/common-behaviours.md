@@ -125,6 +125,6 @@ Feature: Common behaviours
         | `REVISE_A_MENU_ITEM` on « Limonade 25 cl »  | « Modifier » on « Limonade 25 cl »          |
         | `REMOVE_A_MENU_ITEM` on « Limonade 25 cl »  | « Retirer » on « Limonade 25 cl »           |
         | `SET_THE_CUP_DEPOSIT`                       | « Modifier » on « Consigne gobelet »        |
-        | `SET_THE_PAYMENT_TERMINAL`                  | « Modifier » on « Paiement par carte bancaire » |
+        | `SET_THE_PAYMENT_TERMINAL`                  | the switch of « Paiement par carte bancaire » |
         | `OPEN_THE_STAND`                            | « Ouvrir la buvette »                       |
 ```

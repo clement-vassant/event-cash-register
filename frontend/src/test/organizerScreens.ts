@@ -242,11 +242,7 @@ export async function setCupDeposit(user: UserEvent, amount: string) {
   await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
 }
 
-export const PAYMENT_TERMINAL_LABELS = { AVAILABLE: 'Accepté', NONE: 'Non accepté' } as const
-
-export type PaymentTerminalLabel = (typeof PAYMENT_TERMINAL_LABELS)[keyof typeof PAYMENT_TERMINAL_LABELS]
-
-const EDIT_PAYMENT_TERMINAL = 'Modifier le paiement par carte bancaire'
+const ACCEPT_CARD_PAYMENTS = 'Accepter le paiement par carte bancaire'
 
 function paymentTerminalText(value: 'accepté' | 'non accepté') {
   return `Paiement par carte bancaire : ${value}`
@@ -260,36 +256,21 @@ export function findPaymentTerminalLine(value: 'accepté' | 'non accepté') {
   return screen.findByText(paymentTerminalText(value))
 }
 
-export function editPaymentTerminalButton() {
-  return screen.getByRole('button', { name: EDIT_PAYMENT_TERMINAL })
+export function paymentTerminalSwitch() {
+  return screen.getByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
 }
 
-export function queryEditPaymentTerminalButton() {
-  return screen.queryByRole('button', { name: EDIT_PAYMENT_TERMINAL })
+export function findPaymentTerminalSwitch() {
+  return screen.findByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
 }
 
-export function paymentTerminalForm() {
-  return screen.getByRole('form', { name: EDIT_PAYMENT_TERMINAL })
+export function queryPaymentTerminalSwitch() {
+  return screen.queryByRole('switch', { name: ACCEPT_CARD_PAYMENTS })
 }
 
-export function queryPaymentTerminalForm() {
-  return screen.queryByRole('form', { name: EDIT_PAYMENT_TERMINAL })
-}
-
-export function paymentTerminalChoice(label: PaymentTerminalLabel) {
-  const choices = within(paymentTerminalForm()).getByRole('radiogroup', { name: 'Paiement par carte bancaire' })
-  return within(choices).getByRole('radio', { name: label })
-}
-
-export async function openPaymentTerminal(user: UserEvent) {
-  await user.click(await screen.findByRole('button', { name: EDIT_PAYMENT_TERMINAL }))
-  return paymentTerminalForm()
-}
-
-export async function setPaymentTerminal(user: UserEvent, label: PaymentTerminalLabel) {
-  const form = await openPaymentTerminal(user)
-  await user.click(paymentTerminalChoice(label))
-  await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
+// One press is the whole gesture: the switch asks for the value opposite to the one it shows.
+export async function togglePaymentTerminal(user: UserEvent) {
+  await user.click(await findPaymentTerminalSwitch())
 }
 
 export const MY_EVENTS_PAGE = '/admin/events'

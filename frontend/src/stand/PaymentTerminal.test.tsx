@@ -19,17 +19,14 @@ import {
   type EventView,
 } from '../test/organizerApi'
 import {
-  editPaymentTerminalButton,
   findMenuRegion,
   findPaymentTerminalLine,
+  findPaymentTerminalSwitch,
   menuRegion,
-  openPaymentTerminal,
-  paymentTerminalChoice,
-  paymentTerminalForm,
   paymentTerminalLine,
-  queryEditPaymentTerminalButton,
-  queryPaymentTerminalForm,
-  setPaymentTerminal,
+  paymentTerminalSwitch,
+  queryPaymentTerminalSwitch,
+  togglePaymentTerminal,
 } from '../test/organizerScreens'
 import { currentPath, renderAppAt } from '../test/renderApp'
 import { lastRequestTo, requestsTo, server } from '../test/server'
@@ -69,19 +66,21 @@ describe('Payment terminal of the event page', () => {
   beforeEach(() => server.use(...organizerSession({ signedIn: true })))
 
   describe('display', () => {
-    it('shows "Paiement par carte bancaire : accepté" with "Modifier" for a new event', async () => {
+    it('shows "Paiement par carte bancaire : accepté" with the switch on for a new event', async () => {
       server.use(...eventWithMenu(villageFair))
       renderAppAt(eventPage)
 
       expect(await findPaymentTerminalLine('accepté')).toBeInTheDocument()
-      expect(editPaymentTerminalButton()).toBeEnabled()
+      expect(paymentTerminalSwitch()).toBeChecked()
+      expect(paymentTerminalSwitch()).toBeEnabled()
     })
 
-    it('shows "Paiement par carte bancaire : non accepté" when the stand has no payment terminal', async () => {
+    it('shows "Paiement par carte bancaire : non accepté" with the switch off when the stand has no payment terminal', async () => {
       server.use(...eventWithMenu(cashOnlyVillageFair))
       renderAppAt(eventPage)
 
       expect(await findPaymentTerminalLine('non accepté')).toBeInTheDocument()
+      expect(paymentTerminalSwitch()).not.toBeChecked()
     })
 
     it('shows the line between the event information and the menu, outside the menu section', async () => {
@@ -91,26 +90,38 @@ describe('Payment terminal of the event page', () => {
       const line = await findPaymentTerminalLine('accepté')
 
       const accessCode = screen.getByText("Code d'accès bénévoles")
+      expect(line).toHaveAttribute('data-focus', 'payment-terminal-line')
       expect(menuRegion()).not.toContainElement(line)
+      expect(menuRegion()).not.toContainElement(paymentTerminalSwitch())
       expect(accessCode.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
       expect(line.compareDocumentPosition(menuRegion()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
 
-    it('hides "Modifier" when the API does not offer to set the payment terminal', async () => {
+    it('no longer offers "Modifier" nor a form to change the setting', async () => {
+      server.use(...eventWithMenu(villageFair))
+      renderAppAt(eventPage)
+
+      await findPaymentTerminalSwitch()
+
+      expect(screen.queryByRole('button', { name: 'Modifier le paiement par carte bancaire' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('form', { name: 'Modifier le paiement par carte bancaire' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('radio', { name: 'Accepté' })).not.toBeInTheDocument()
+    })
+
+    it('hides the switch and keeps the line when the API does not offer to set the payment terminal', async () => {
       server.use(...eventWithMenu(villageFair, { unavailable: ['setThePaymentTerminal'] }))
       renderAppAt(eventPage)
 
-      await findPaymentTerminalLine('accepté')
-
-      expect(queryEditPaymentTerminalButton()).not.toBeInTheDocument()
+      expect(await findPaymentTerminalLine('accepté')).toBeInTheDocument()
+      expect(queryPaymentTerminalSwitch()).not.toBeInTheDocument()
     })
 
-    it('hides "Modifier" and keeps the line when the stand is open', async () => {
+    it('hides the switch and keeps the line when the stand is open', async () => {
       server.use(...eventFound({ ...openVillageFair, paymentTerminal: 'NONE' }))
       renderAppAt(eventPage)
 
       expect(await findPaymentTerminalLine('non accepté')).toBeInTheDocument()
-      expect(queryEditPaymentTerminalButton()).not.toBeInTheDocument()
+      expect(queryPaymentTerminalSwitch()).not.toBeInTheDocument()
     })
 
     it('keeps the sentence about the open stand under "Carte"', async () => {
@@ -124,153 +135,100 @@ describe('Payment terminal of the event page', () => {
     })
   })
 
-  describe('editing', () => {
-    it('opens the two choices in place, with "Accepté" checked for a stand that has a payment terminal', async () => {
+  describe('switching', () => {
+    it('sends NONE at once through the setThePaymentTerminal link of the event when the switch is turned off', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      const form = await openPaymentTerminal(user)
-
-      expect(paymentTerminalChoice('Accepté')).toBeChecked()
-      expect(paymentTerminalChoice('Non accepté')).not.toBeChecked()
-      expect(within(form).getByRole('button', { name: 'Enregistrer' })).toBeEnabled()
-      expect(within(form).getByRole('button', { name: 'Annuler' })).toBeEnabled()
-      expect(screen.queryByText(/^Paiement par carte bancaire :/)).not.toBeInTheDocument()
-    })
-
-    it('opens with "Non accepté" checked for a stand that has no payment terminal', async () => {
-      server.use(...eventWithMenu(cashOnlyVillageFair))
-      const { user } = renderAppAt(eventPage)
-
-      await openPaymentTerminal(user)
-
-      expect(paymentTerminalChoice('Non accepté')).toBeChecked()
-      expect(paymentTerminalChoice('Accepté')).not.toBeChecked()
-    })
-
-    it('puts the focus on the checked choice when the form opens', async () => {
-      server.use(...eventWithMenu(cashOnlyVillageFair))
-      const { user } = renderAppAt(eventPage)
-
-      await openPaymentTerminal(user)
-
-      await waitFor(() => expect(paymentTerminalChoice('Non accepté')).toHaveFocus())
-    })
-
-    it('sends NONE through the setThePaymentTerminal link of the event when "Non accepté" is saved', async () => {
-      server.use(...eventWithMenu(villageFair))
-      const { user } = renderAppAt(eventPage)
-
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       await announcement(SAVED)
       expect(requestsTo('PUT', setHref)).toHaveLength(1)
       expect(await lastRequestTo('PUT', setHref).json()).toEqual({ paymentTerminal: 'NONE' })
     })
 
-    it('shows "non accepté" as the API stored it and confirms "Paiement par carte bancaire enregistré."', async () => {
+    it('shows "non accepté" and the switch off as the API stored it, and confirms "Paiement par carte bancaire enregistré."', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       await announcement(SAVED)
       expect(paymentTerminalLine('non accepté')).toBeInTheDocument()
-      expect(queryPaymentTerminalForm()).not.toBeInTheDocument()
+      expect(paymentTerminalSwitch()).not.toBeChecked()
+      expect(paymentTerminalSwitch()).toBeEnabled()
       expect(requestsTo('GET', eventSelfHref(villageFair.id))).toHaveLength(1)
     })
 
-    it('accepts card payments again, sending AVAILABLE and showing "accepté"', async () => {
+    it('accepts card payments again, sending AVAILABLE and showing "accepté" with the switch on', async () => {
       server.use(...eventWithMenu(cashOnlyVillageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Accepté')
+      await togglePaymentTerminal(user)
 
       expect(await findPaymentTerminalLine('accepté')).toBeInTheDocument()
-      expect(await lastRequestTo('PUT', setHref).json()).toEqual({ paymentTerminal: 'AVAILABLE' })
-    })
-
-    it('sends the choice even when it was left unchanged', async () => {
-      server.use(...eventWithMenu(villageFair))
-      const { user } = renderAppAt(eventPage)
-      const form = await openPaymentTerminal(user)
-
-      await user.click(within(form).getByRole('button', { name: 'Enregistrer' }))
-
-      await announcement(SAVED)
+      expect(paymentTerminalSwitch()).toBeChecked()
       expect(await lastRequestTo('PUT', setHref).json()).toEqual({ paymentTerminal: 'AVAILABLE' })
     })
 
     it('still shows "non accepté" once the page is reloaded', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
       await announcement(SAVED)
 
       cleanup()
       renderAppAt(eventPage)
 
       expect(await findPaymentTerminalLine('non accepté')).toBeInTheDocument()
+      expect(paymentTerminalSwitch()).not.toBeChecked()
     })
 
-    it('puts the focus back on "Modifier" once the payment terminal is saved', async () => {
+    it('keeps the focus on the switch once the payment terminal is saved', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       await announcement(SAVED)
-      await waitFor(() => expect(editPaymentTerminalButton()).toHaveFocus())
+      await waitFor(() => expect(paymentTerminalSwitch()).toHaveFocus())
     })
 
-    it('disables the save button, labelled "Enregistrement…", while the payment terminal is being saved', async () => {
+    it('disables the switch while the payment terminal is being saved', async () => {
       server.use(paymentTerminalWritePending(), ...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
-      expect(await within(paymentTerminalForm()).findByRole('button', { name: 'Enregistrement…' })).toBeDisabled()
+      await waitFor(() => expect(paymentTerminalSwitch()).toBeDisabled())
+      expect(requestsTo('PUT', setHref)).toHaveLength(1)
     })
 
-    it('cancels without calling the API, keeps "accepté" and puts the focus back on "Modifier"', async () => {
+    it('no longer confirms the previous save once the switch is pressed again', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
-      const form = await openPaymentTerminal(user)
-      await user.click(paymentTerminalChoice('Non accepté'))
-
-      await user.click(within(form).getByRole('button', { name: 'Annuler' }))
-
-      expect(paymentTerminalLine('accepté')).toBeInTheDocument()
-      expect(queryPaymentTerminalForm()).not.toBeInTheDocument()
-      expect(requestsTo('PUT', setHref)).toHaveLength(0)
-      await waitFor(() => expect(editPaymentTerminalButton()).toHaveFocus())
-    })
-
-    it('no longer confirms the previous save once the form is opened again', async () => {
-      server.use(...eventWithMenu(villageFair))
-      const { user } = renderAppAt(eventPage)
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
       await announcement(SAVED)
+      server.use(paymentTerminalWritePending())
 
-      await openPaymentTerminal(user)
+      await togglePaymentTerminal(user)
 
-      expect(screen.queryByText(SAVED)).not.toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByText(SAVED)).not.toBeInTheDocument())
     })
   })
 
   describe('refusals', () => {
-    it('says the settings can no longer change, keeps "accepté" and hides "Modifier" when the stand opened meanwhile', async () => {
+    it('says the settings can no longer change, keeps "accepté" and hides the switch when the stand opened meanwhile', async () => {
       server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
       await findPaymentTerminalLine('accepté')
       server.use(paymentTerminalRefused('EVENT_NOT_IN_PREPARATION'), ...eventFound(openVillageFair))
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       expect(await alertOutsideTheMenu(STAND_FROZEN)).toBeInTheDocument()
       expect(await findPaymentTerminalLine('accepté')).toBeInTheDocument()
-      expect(queryPaymentTerminalForm()).not.toBeInTheDocument()
-      expect(queryEditPaymentTerminalButton()).not.toBeInTheDocument()
+      expect(queryPaymentTerminalSwitch()).not.toBeInTheDocument()
     })
 
     it('puts the focus on the line when the stand opened meanwhile', async () => {
@@ -279,24 +237,37 @@ describe('Payment terminal of the event page', () => {
       await findPaymentTerminalLine('accepté')
       server.use(paymentTerminalRefused('EVENT_NOT_IN_PREPARATION'), ...eventFound(openVillageFair))
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       await alertOutsideTheMenu(STAND_FROZEN)
       await waitFor(() => expect(paymentTerminalLine('accepté')).toHaveFocus())
     })
 
     it('shows the event as another organizer left it when it changed meanwhile', async () => {
-      server.use(...eventWithMenu(cashOnlyVillageFair))
+      server.use(...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
-      await findPaymentTerminalLine('non accepté')
-      server.use(paymentTerminalRefused('EVENT_CHANGED_MEANWHILE'), ...eventFound(villageFair))
+      await findPaymentTerminalLine('accepté')
+      server.use(paymentTerminalRefused('EVENT_CHANGED_MEANWHILE'), ...eventFound(cashOnlyVillageFair))
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       expect(await alertOutsideTheMenu(EVENT_CHANGED_MEANWHILE)).toBeInTheDocument()
-      expect(await findPaymentTerminalLine('accepté')).toBeInTheDocument()
-      expect(queryPaymentTerminalForm()).not.toBeInTheDocument()
-      await waitFor(() => expect(editPaymentTerminalButton()).toHaveFocus())
+      expect(await findPaymentTerminalLine('non accepté')).toBeInTheDocument()
+      expect(paymentTerminalSwitch()).not.toBeChecked()
+      expect(paymentTerminalSwitch()).toBeEnabled()
+      expect(screen.queryByText(SAVED)).not.toBeInTheDocument()
+    })
+
+    it('keeps the focus on the switch when the event changed meanwhile', async () => {
+      server.use(...eventWithMenu(villageFair))
+      const { user } = renderAppAt(eventPage)
+      await findPaymentTerminalLine('accepté')
+      server.use(paymentTerminalRefused('EVENT_CHANGED_MEANWHILE'), ...eventFound(cashOnlyVillageFair))
+
+      await togglePaymentTerminal(user)
+
+      await alertOutsideTheMenu(EVENT_CHANGED_MEANWHILE)
+      await waitFor(() => expect(paymentTerminalSwitch()).toHaveFocus())
     })
 
     it('shows that the event does not exist when it disappeared', async () => {
@@ -305,36 +276,41 @@ describe('Payment terminal of the event page', () => {
       await findPaymentTerminalLine('accepté')
       server.use(paymentTerminalRefused('EVENT_NOT_FOUND'), ...eventNotFound(villageFair.id))
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Événement introuvable' })).toBeInTheDocument()
     })
 
-    it('keeps the choice and the form when the server cannot be reached', async () => {
+    it('keeps "accepté" and the switch on, ready for another try, when the server cannot be reached', async () => {
       server.use(paymentTerminalWriteNetworkError(), ...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
-      expect(await within(paymentTerminalForm()).findByRole('alert')).toHaveTextContent(SERVER_UNREACHABLE)
-      expect(paymentTerminalChoice('Non accepté')).toBeChecked()
-      expect(within(paymentTerminalForm()).getByRole('button', { name: 'Enregistrer' })).toBeEnabled()
+      expect(await alertOutsideTheMenu(SERVER_UNREACHABLE)).toBeInTheDocument()
+      expect(paymentTerminalLine('accepté')).toBeInTheDocument()
+      expect(paymentTerminalSwitch()).toBeChecked()
+      expect(paymentTerminalSwitch()).toBeEnabled()
+      expect(screen.queryByText(SAVED)).not.toBeInTheDocument()
     })
 
-    it('treats an unexpected answer as an unreachable server', async () => {
-      server.use(paymentTerminalWriteServerError(), ...eventWithMenu(villageFair))
+    it('keeps "non accepté" and the switch off when an unexpected answer is treated as an unreachable server', async () => {
+      server.use(paymentTerminalWriteServerError(), ...eventWithMenu(cashOnlyVillageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
-      expect(await within(paymentTerminalForm()).findByRole('alert')).toHaveTextContent(SERVER_UNREACHABLE)
+      expect(await alertOutsideTheMenu(SERVER_UNREACHABLE)).toBeInTheDocument()
+      expect(paymentTerminalLine('non accepté')).toBeInTheDocument()
+      expect(paymentTerminalSwitch()).not.toBeChecked()
+      expect(paymentTerminalSwitch()).toBeEnabled()
     })
 
     it('sends the organizer to the login page when the session expired', async () => {
       server.use(paymentTerminalWriteUnauthorized(), ...eventWithMenu(villageFair))
       const { user } = renderAppAt(eventPage)
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       // The event page always holds an empty live region (role status): wait for the login page first.
       await screen.findByRole('heading', { name: 'Connexion organisateur' })
@@ -349,11 +325,10 @@ describe('Payment terminal of the event page', () => {
       await findPaymentTerminalLine('accepté')
       server.use(...eventLoadFailsOnce(villageFair.id))
 
-      await setPaymentTerminal(user, 'Non accepté')
+      await togglePaymentTerminal(user)
 
       expect(await alertOutsideTheMenu(RELOAD_FAILED)).toBeInTheDocument()
       expect(screen.queryByText(SAVED)).not.toBeInTheDocument()
-      expect(queryPaymentTerminalForm()).not.toBeInTheDocument()
       expect(screen.getByRole('heading', { level: 1, name: 'Village fair' })).toBeInTheDocument()
     })
   })

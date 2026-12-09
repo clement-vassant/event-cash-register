@@ -183,12 +183,10 @@ Si quelqu'un d'autre a modifié l'événement au même moment, par exemple depui
 
 Un nouvel événement accepte la carte bancaire : sa page affiche « Paiement par carte bancaire : accepté », dans un cadre à part, entre les informations de l'événement et « Carte ». Si la buvette a un terminal de paiement, il n'y a donc rien à faire.
 
-1. Sur la ligne « Paiement par carte bancaire », cliquez sur « Modifier » : le choix s'ouvre dans le cadre, avec le réglage actuel coché.
-2. Choisissez « Accepté » si la buvette a un terminal de paiement, « Non accepté » si elle n'en a pas.
-3. Cliquez sur « Enregistrer » (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » pour tout laisser tel quel.
-4. La ligne affiche le nouveau réglage, par exemple « Paiement par carte bancaire : non accepté », et l'app confirme « Paiement par carte bancaire enregistré. ».
+1. Sur la ligne « Paiement par carte bancaire », désactivez l'interrupteur si la buvette n'a pas de terminal de paiement ; réactivez-le si elle en a un. Le changement s'applique aussitôt, sans bouton à valider.
+2. La ligne affiche le nouveau réglage, par exemple « Paiement par carte bancaire : non accepté », et l'app confirme « Paiement par carte bancaire enregistré. ».
 
-Le réglage se change autant de fois que vous voulez tant que l'événement est « En préparation ». Le bouton « Modifier » disparaît une fois la buvette ouverte : le réglage est alors figé, comme la carte et la consigne, et la ligne reste affichée. Pensez-y avant d'ouvrir : si le terminal tombe en panne pendant le service, les bénévoles encaissent en espèces sans appuyer sur « Carte ».
+Le réglage se change autant de fois que vous voulez tant que l'événement est « En préparation ». L'interrupteur disparaît une fois la buvette ouverte : le réglage est alors figé, comme la carte et la consigne, et la ligne reste affichée. Pensez-y avant d'ouvrir : si le terminal tombe en panne pendant le service, les bénévoles encaissent en espèces sans appuyer sur « Carte ».
 
 Il n'y a rien à saisir, donc rien que l'app refuse à la saisie. D'autres messages peuvent s'afficher au-dessus du cadre :
 
