@@ -23,7 +23,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - La date de l'événement dit seulement quand il a lieu : elle ne conditionne ni l'ouverture ni la clôture de la buvette.
 - Plusieurs événements peuvent avoir leur buvette ouverte en même temps.
 - L'organisateur partage aux bénévoles le lien de leur caisse par un QR code ; le bénévole y saisit le code d'accès (voir [Caisse bénévoles](#caisse-bénévoles)).
-- Rouvrir une buvette clôturée se décidera avec la clôture.
+- Une buvette clôturée ne se rouvre pas en V1 (voir [Clôture de la buvette](#clôture-de-la-buvette)).
 
 ## Caisse bénévoles
 
@@ -33,7 +33,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Le bénévole reste entré 12 heures sur ce téléphone, pour cet événement seulement, sans retaper le code, même après avoir fermé l'onglet ; il n'y a pas de bouton pour quitter la caisse. Plusieurs téléphones sont dans la même caisse en même temps.
 - Protection du code d'accès contre qui le devine : 5 codes faux en une minute bloquent ce téléphone seulement ; au-delà de 30 codes faux en une minute, tous téléphones confondus, plus aucun nouveau bénévole n'entre. Les essais reviennent tous d'un coup à la fin de la minute en cours : un blocage dure donc une minute au plus, et un bénévole déjà entré continue à travailler. Le téléphone n'est qu'un identifiant gardé dans le navigateur : en vider les données ou changer de navigateur en donne un nouveau, d'où la limite par événement. Le compte des codes faux est perdu si le serveur redémarre, limite acceptée tant qu'il n'y a qu'un serveur.
 - Le code d'accès reste en clair, retrouvé sur la page de l'événement, et n'est jamais écrit dans les journaux.
-- Ce que devient la session des bénévoles à la clôture de la buvette se décidera avec la clôture.
+- Une fois la buvette clôturée, la session des bénévoles n'ouvre plus rien : la caisse leur dit qu'elle est fermée (voir [Clôture de la buvette](#clôture-de-la-buvette)).
 
 ## Commande
 
@@ -56,12 +56,27 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Annulation d'une vente
 
 - Le bénévole annule la vente qu'il vient d'enregistrer, depuis « Vente enregistrée », tant qu'il n'a pas commencé la commande suivante ni rechargé la page, sans minuterie : « Annuler la vente », puis une confirmation dans une boîte de dialogue (« Annuler la vente de 4,00 € en espèces ? », « Annuler la vente » ou « Garder la vente »). Une vente n'a pas de numéro et aucun écran ne liste les ventes : une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas.
-- Seul le bénévole qui vient de faire la vente l'annule : son téléphone est le seul à la connaître, le serveur ne vérifie que l'événement. Le serveur ne fixe pas de délai ; ce que devient l'annulation après la clôture se décidera avec la clôture.
-- La vente annulée n'est pas supprimée : elle reste enregistrée, avec ce qu'elle contenait et l'heure de l'annulation, celle du serveur, qu'aucun écran n'affiche encore, sans motif. Elle ne comptera dans aucun total du bilan.
+- Seul le bénévole qui vient de faire la vente l'annule : son téléphone est le seul à la connaître, le serveur ne vérifie que l'événement. Le serveur ne fixe pas de délai, mais une vente ne s'annule plus une fois la buvette clôturée.
+- La vente annulée n'est pas supprimée : elle reste enregistrée, avec ce qu'elle contenait et l'heure de l'annulation, celle du serveur, qu'aucun écran n'affiche encore, sans motif. Elle ne compte dans aucun total du bilan, qui la montre à part.
 - L'app ne pilote ni la caisse ni le terminal : après l'annulation, elle rappelle ce qu'il faut rendre, « Vente annulée. Si le client a payé, rendez-lui 4,00 €. » pour des espèces, « Vente annulée. Si le client a payé, remboursez 4,00 € sur le terminal de paiement. » pour une carte. C'est le bénévole qui rembourse.
 - Corriger une vente, c'est l'annuler puis encaisser de nouveau : la commande de la vente annulée revient telle qu'elle était dans la commande en cours, le bénévole peut la modifier et changer le moyen de paiement, ce qui enregistre une nouvelle vente ; si le client repart, il vide la commande.
 - Annuler de nouveau la même vente quand la réponse s'est perdue ne l'annule qu'une fois. Une seule action d'annulation pour les espèces et la carte.
 - Use case à venir : une vue de l'ensemble des ventes pour l'organisateur, qui pourra en annuler après coup, pour diverses raisons.
+
+## Clôture de la buvette
+
+- En fin d'événement, seul l'organisateur clôture la buvette, depuis la page de l'événement, après une confirmation dans une boîte de dialogue (« Clôturer la buvette ? »). Une buvette se clôture même sans aucune vente.
+- La clôture est définitive en V1 : une buvette clôturée ne se rouvre pas. Un use case de réouverture se décidera plus tard, s'il s'avère nécessaire.
+- La clôture ferme la caisse des bénévoles : toute opération y est refusée (entrer avec le code, saisir ou encaisser une commande, annuler une vente, rendre des gobelets), et le bénévole lit « La caisse est fermée. » à son prochain appui, sans être prévenu avant ; sa commande en cours est perdue. Sa session n'est pas révoquée : elle n'ouvre plus rien. L'organisateur clôture donc une fois les gobelets revenus.
+- L'heure de la clôture, celle du serveur, est gardée et affichée sur la page de l'événement.
+- Un paiement parti à la seconde même de la clôture peut encore s'enregistrer, sans verrou pour l'empêcher : il apparaît alors au bilan relu, aucune vente n'est perdue.
+
+## Bilan
+
+- L'organisateur suit les ventes par le bilan de l'événement, pendant le service (« Bilan provisoire », recalculé à chaque lecture) et une fois la buvette clôturée (« Bilan ») ; un bénévole ne le lit jamais. Un événement en préparation n'a pas de bilan.
+- Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces, moins les consignes rendues), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
+- En V1, l'organisateur ne saisit pas les espèces comptées : il compare lui-même la caisse aux espèces attendues. La saisie du compté et l'écart de caisse feront l'objet d'un use case à part.
+- Le bilan montre des totaux : la liste vente par vente reste le use case à venir de la vue organisateur des ventes.
 
 ## Associations
 
