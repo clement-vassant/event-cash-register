@@ -20,6 +20,7 @@ sealed interface Event {
     val accessCode: VolunteerAccessCode
     val menu: Menu
     val cupDeposit: CupDeposit
+    val paymentTerminal: PaymentTerminal
 
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
     val version: Long
@@ -38,6 +39,7 @@ data class EventInPreparation private constructor(
     override val accessCode: VolunteerAccessCode,
     override val menu: Menu,
     override val cupDeposit: CupDeposit,
+    override val paymentTerminal: PaymentTerminal,
     override val version: Long,
 ) : Event {
     override val availableActions: Set<EventAction>
@@ -47,6 +49,7 @@ data class EventInPreparation private constructor(
                 add(EventAction.REVISE_A_MENU_ITEM)
                 add(EventAction.REMOVE_A_MENU_ITEM)
                 add(EventAction.SET_THE_CUP_DEPOSIT)
+                add(EventAction.SET_THE_PAYMENT_TERMINAL)
                 if (canOpenTheStand()) add(EventAction.OPEN_THE_STAND)
             }
 
@@ -73,6 +76,9 @@ data class EventInPreparation private constructor(
 
     fun setTheCupDeposit(amount: Money): EventInPreparation = copy(cupDeposit = CupDeposit.create(amount), version = version + 1)
 
+    fun setThePaymentTerminal(paymentTerminal: PaymentTerminal): EventInPreparation =
+        copy(paymentTerminal = paymentTerminal, version = version + 1)
+
     companion object {
         // Every refusal is reported at once, so that the organizer can fix the whole form in one go.
         fun prepare(
@@ -96,6 +102,7 @@ data class EventInPreparation private constructor(
                     validAccessCode,
                     Menu.empty(),
                     CupDeposit.NONE,
+                    PaymentTerminal.AVAILABLE,
                     version = 0,
                 )
             }
@@ -109,8 +116,10 @@ data class EventInPreparation private constructor(
             accessCode: VolunteerAccessCode,
             menu: Menu,
             cupDeposit: CupDeposit,
+            paymentTerminal: PaymentTerminal,
             version: Long,
-        ): EventInPreparation = EventInPreparation(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+        ): EventInPreparation =
+            EventInPreparation(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
     }
 }
 
@@ -126,6 +135,7 @@ data class OpenEvent private constructor(
     override val accessCode: VolunteerAccessCode,
     override val menu: Menu,
     override val cupDeposit: CupDeposit,
+    override val paymentTerminal: PaymentTerminal,
     override val version: Long,
 ) : Event {
     override val availableActions: Set<EventAction> get() = emptySet()
@@ -135,7 +145,7 @@ data class OpenEvent private constructor(
         fun openedFrom(event: EventInPreparation): OpenEvent {
             if (!event.canOpenTheStand()) throw EmptyMenu()
             return with(event) {
-                OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version + 1)
+                OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version + 1)
             }
         }
 
@@ -148,7 +158,8 @@ data class OpenEvent private constructor(
             accessCode: VolunteerAccessCode,
             menu: Menu,
             cupDeposit: CupDeposit,
+            paymentTerminal: PaymentTerminal,
             version: Long,
-        ): OpenEvent = OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+        ): OpenEvent = OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
     }
 }

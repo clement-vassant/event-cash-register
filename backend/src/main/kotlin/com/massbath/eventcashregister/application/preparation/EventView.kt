@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import java.time.LocalDate
 import java.util.UUID
 
@@ -19,6 +20,7 @@ data class EventView(
     val status: EventStatus,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
+    val paymentTerminal: PaymentTerminal,
     // Items in order of addition.
     val menu: List<MenuItemView>,
     // Actions on the event itself; those on a menu item are on the item.
@@ -43,6 +45,7 @@ data class EventView(
                     },
                 cupDepositCents = event.cupDeposit.amount.cents,
                 lendsCups = event.cupDeposit.lendsCups(),
+                paymentTerminal = event.paymentTerminal,
                 menu =
                     event.menu.items.map { (id, item) ->
                         MenuItemView.from(id, item, event.availableActions intersect MENU_ITEM_ACTIONS)

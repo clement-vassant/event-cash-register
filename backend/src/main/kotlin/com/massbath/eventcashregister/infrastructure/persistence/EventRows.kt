@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
@@ -54,12 +55,13 @@ private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
     val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
     val accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!)
     val cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!))
+    val paymentTerminal = PaymentTerminal.valueOf(paymentTerminal!!)
     val version = version!!
     val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
     return when (status) {
         IN_PREPARATION ->
-            EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
-        OPEN -> OpenEvent.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, version)
+            EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
+        OPEN -> OpenEvent.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
         else -> error("Unknown event status $status for event $id")
     }
 }

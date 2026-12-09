@@ -17,6 +17,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
 import com.massbath.eventcashregister.domain.sale.SaleId
@@ -45,12 +46,16 @@ class PayAnOrderInCashTest {
     private val crepeId = MenuItemId.generate()
     private val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 250)
 
-    private fun givenTheVillageFairOpen(cupDepositCents: Long = 100): OpenEvent =
+    private fun givenTheVillageFairOpen(
+        cupDepositCents: Long = 100,
+        paymentTerminal: PaymentTerminal = PaymentTerminal.AVAILABLE,
+    ): OpenEvent =
         events.saveWithItsStandOpen(
             villageFairInPreparation(
                 name = "Village fair",
                 menu = menuOf(lemonadeId to lemonade, crepeId to crepe),
                 cupDepositCents = cupDepositCents,
+                paymentTerminal = paymentTerminal,
             ),
         )
 
@@ -245,6 +250,25 @@ class PayAnOrderInCashTest {
         // Then
         refusal shouldBe InvalidCupCount::class
         assertThat(sales).hasNoSale()
+    }
+
+    // Rule: Card is offered only at a stand that has a payment terminal
+
+    @Test
+    fun `should record an order paid in cash at a stand that has no payment terminal`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
+        val saleId = aSaleId()
+
+        // When
+        villageFair.payInCash(saleId, crepeId to 1)
+
+        // Then
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .ofEvent(villageFair.id)
+            .paidBy(CASH)
+            .totalingCents(250)
     }
 
     // Rule: Several phones take payments at once

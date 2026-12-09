@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/payment-terminal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["paymentTerminalSet"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{id}": {
         parameters: {
             query?: never;
@@ -234,6 +250,7 @@ export interface components {
             openTheStand?: components["schemas"]["Link"];
             self: components["schemas"]["Link"];
             setTheCupDeposit?: components["schemas"]["Link"];
+            setThePaymentTerminal?: components["schemas"]["Link"];
         };
         EventResponse: {
             _links: components["schemas"]["EventLinks"];
@@ -249,6 +266,8 @@ export interface components {
             lendsCups: boolean;
             menu: components["schemas"]["MenuItemResponse"][];
             name: string;
+            /** @enum {string} */
+            paymentTerminal: "AVAILABLE" | "NONE";
             /** @enum {string} */
             status: "IN_PREPARATION" | "OPEN";
             volunteerAccessCode: string;
@@ -336,6 +355,10 @@ export interface components {
             /** Format: uuid */
             saleId: string;
         };
+        PaymentTerminalBody: {
+            /** @enum {string} */
+            paymentTerminal: "AVAILABLE" | "NONE";
+        };
         PrepareAnEventBody: {
             /** Format: int64 */
             cashFloatCents: number;
@@ -408,6 +431,7 @@ export type OrderLineResponse = components['schemas']['OrderLineResponse'];
 export type OrderLinks = components['schemas']['OrderLinks'];
 export type OrderResponse = components['schemas']['OrderResponse'];
 export type PayAnOrderBody = components['schemas']['PayAnOrderBody'];
+export type PaymentTerminalBody = components['schemas']['PaymentTerminalBody'];
 export type PrepareAnEventBody = components['schemas']['PrepareAnEventBody'];
 export type PreparedEventResponse = components['schemas']['PreparedEventResponse'];
 export type ProblemDetail = components['schemas']['ProblemDetail'];
@@ -792,6 +816,39 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    paymentTerminalSet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentTerminalBody"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

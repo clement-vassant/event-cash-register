@@ -82,6 +82,7 @@ class JooqEventRepository(
                     is OpenEvent -> OPEN
                 }
             this.cupDepositCents = cupDeposit.amount.cents
+            this.paymentTerminal = this@toRecord.paymentTerminal.name
             this.version = this@toRecord.version
         }
 

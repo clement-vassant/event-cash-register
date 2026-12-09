@@ -10,6 +10,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.stand.StandNotYetOpen
 import com.massbath.eventcashregister.domain.stand.StandRepository
@@ -48,6 +49,25 @@ interface StandRepositoryContract {
         assertThat(stand.accessCode).isEqualTo(openEvent.accessCode)
         assertThat(stand.cupDeposit).isEqualTo(openEvent.cupDeposit)
         assertThat(stand.menu.items.keys).containsExactly(lemonadeId, crepeId)
+    }
+
+    @Test
+    fun `should get the open stand of an event that has a payment terminal with its payment terminal`() {
+        val prepared =
+            villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), paymentTerminal = PaymentTerminal.AVAILABLE)
+
+        val openEvent = events.saveWithItsStandOpen(prepared)
+
+        assertThat(stands.getOpen(openEvent.id).paymentTerminal).isEqualTo(PaymentTerminal.AVAILABLE)
+    }
+
+    @Test
+    fun `should get the open stand of an event that has no payment terminal without one`() {
+        val prepared = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), paymentTerminal = PaymentTerminal.NONE)
+
+        val openEvent = events.saveWithItsStandOpen(prepared)
+
+        assertThat(stands.getOpen(openEvent.id).paymentTerminal).isEqualTo(PaymentTerminal.NONE)
     }
 
     @Test

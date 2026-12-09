@@ -17,6 +17,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.addAMenuItem
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.testing.refusalOf
@@ -90,6 +91,50 @@ interface EventRepositoryContract {
 
         // Then
         assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withoutCups)
+    }
+
+    @Test
+    fun `should reload an event whose stand has a payment terminal`() {
+        val event = villageFairInPreparation(paymentTerminal = PaymentTerminal.AVAILABLE)
+
+        events.save(event)
+
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should reload an event whose stand has no payment terminal`() {
+        val event = villageFairInPreparation(paymentTerminal = PaymentTerminal.NONE)
+
+        events.save(event)
+
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(event)
+    }
+
+    @Test
+    fun `should reload a changed payment terminal`() {
+        // Given
+        val event = villageFairInPreparation(paymentTerminal = PaymentTerminal.AVAILABLE)
+        events.save(event)
+        val withoutTerminal = villageFairInPreparation(id = event.id, paymentTerminal = PaymentTerminal.NONE, version = 1)
+
+        // When
+        events.save(withoutTerminal)
+
+        // Then
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(withoutTerminal)
+    }
+
+    @Test
+    fun `should reload an open event whose stand has no payment terminal`() {
+        // Given
+        val prepared = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val openEvent = events.saveWithItsStandOpen(prepared)
+
+        // Then
+        assertThat(events.findBy(openEvent.id, ourAssociation)).isEqualTo(openEvent)
     }
 
     @Test

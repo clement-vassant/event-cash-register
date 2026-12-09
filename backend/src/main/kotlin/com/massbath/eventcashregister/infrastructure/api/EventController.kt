@@ -13,6 +13,7 @@ import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
@@ -56,6 +57,7 @@ data class EventResponse(
     val status: EventStatus,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
+    val paymentTerminal: PaymentTerminal,
     val menu: List<MenuItemResponse>,
     // Left out, rather than null, for an event in preparation: there is no cash register to reach yet.
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
@@ -67,6 +69,7 @@ data class EventLinks(
     val self: Link,
     val addAMenuItem: Link?,
     val setTheCupDeposit: Link?,
+    val setThePaymentTerminal: Link?,
     val openTheStand: Link?,
 )
 
@@ -152,6 +155,7 @@ class EventController(
             status = status,
             cupDepositCents = cupDepositCents,
             lendsCups = lendsCups,
+            paymentTerminal = paymentTerminal,
             menu = menu.map { it.toResponse(eventId = id) },
             cashRegisterPath = if (hasAVolunteerCashRegister) volunteerCashRegisterPath(id) else null,
             links =
@@ -159,6 +163,8 @@ class EventController(
                     self = linkTo(EventController::show, id),
                     addAMenuItem = actions.ifPresent(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) },
                     setTheCupDeposit = actions.ifPresent(EventAction.SET_THE_CUP_DEPOSIT) { linkTo(CupDepositController::set, id) },
+                    setThePaymentTerminal =
+                        actions.ifPresent(EventAction.SET_THE_PAYMENT_TERMINAL) { linkTo(PaymentTerminalController::set, id) },
                     openTheStand = actions.ifPresent(EventAction.OPEN_THE_STAND) { linkTo(StandOpeningController::open, id) },
                 ),
         )
