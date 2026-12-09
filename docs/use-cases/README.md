@@ -16,7 +16,7 @@ One file per use case, plus the behaviours they share:
 - [UC6. Take an order](take-an-order.md)
 - [UC7. Pay an order](pay-an-order.md)
 - [UC8. Cancel a sale](cancel-a-sale.md)
-- [UC9. Return cups](return-cups.md) (draft, not shipped yet)
+- [UC9. Return cups](return-cups.md) (not shipped yet)
 - [List my events](list-my-events.md)
 
 A new use case gets its own file, named after the use case in kebab case (`ListMyEvents` → `list-my-events.md`), and its line in this list.
