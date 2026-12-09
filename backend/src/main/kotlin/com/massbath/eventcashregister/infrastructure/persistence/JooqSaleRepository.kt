@@ -32,27 +32,20 @@ class JooqSaleRepository(
             is CancelledSale -> cancel(sale)
         }
 
-    override fun find(
-        eventId: EventId,
-        saleId: SaleId,
-    ): Sale? = dsl.recordedSale(saleId)?.takeIf { it.eventId == eventId }
+    override fun find(saleId: SaleId): Sale? = dsl.recordedSale(saleId)
 
     private fun record(sale: PaidSale) {
         dsl.transaction { configuration ->
             val tx = configuration.dsl()
-            // A replay running at the same time waits on the primary key until the first insert commits, then inserts nothing:
-            // the sale it reads next is the committed one, lines included.
+            // The same payment sent twice at once: the second insert waits on the primary key until the first commits, then inserts
+            // nothing, and its lines must not be inserted a second time.
             val inserted =
                 tx
                     .insertInto(SALE)
                     .set(sale.toRecord())
                     .onConflictDoNothing()
                     .execute()
-            if (inserted == 1) {
-                tx.batchInsert(sale.lineRecords()).execute()
-            } else {
-                tx.recordedSale(sale.id)!!.replayedBy(sale)
-            }
+            if (inserted == 1) tx.batchInsert(sale.lineRecords()).execute()
         }
     }
 

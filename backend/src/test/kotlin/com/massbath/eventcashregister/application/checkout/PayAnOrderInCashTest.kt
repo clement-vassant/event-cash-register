@@ -152,7 +152,7 @@ class PayAnOrderInCashTest {
     // Rule: Paying the same order twice records one sale
 
     @Test
-    fun `should record one sale, at the time it was first paid, when the same order is paid again after the answer was lost`() {
+    fun `should answer the sale first recorded, and keep it alone at the time it was first paid, when the same order is paid again`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
@@ -170,6 +170,7 @@ class PayAnOrderInCashTest {
             .totalingCents(400)
             .paidAt(firstPaidAt)
         assertThat(answer).isEqualTo(firstAnswer)
+        assertThat(answer).isEqualTo(SaleView(id = saleId.value, totalCents = 400, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     @Test
@@ -188,6 +189,33 @@ class PayAnOrderInCashTest {
             .hasOnlySale(saleId)
             .holdsLinesInOrder("Lemonade 25 cl")
             .totalingCents(400)
+    }
+
+    @Test
+    fun `should refuse an order paid under a sale id already recorded for another event, and keep the first sale in its event`() {
+        // Given the summer festival sells the same lemonade at the same price
+        val villageFair = givenTheVillageFairOpen()
+        val summerLemonadeId = MenuItemId.generate()
+        val summerFestival =
+            events.saveWithItsStandOpen(
+                villageFairInPreparation(name = "Summer festival", menu = menuOf(summerLemonadeId to lemonade), cupDepositCents = 100),
+            )
+        val saleId = aSaleId()
+        val firstPaidAt = clock.instant()
+        villageFair.payInCash(saleId, lemonadeId to 2)
+        clock.advanceBy(Duration.ofSeconds(30))
+
+        // When
+        val refusal = refusalOf { summerFestival.payInCash(saleId, summerLemonadeId to 2) }
+
+        // Then
+        refusal shouldBe SaleAlreadyRecorded::class
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .ofEvent(villageFair.id)
+            .paidBy(CASH)
+            .totalingCents(400)
+            .paidAt(firstPaidAt)
     }
 
     // Rule: An order the cash register does not take is not paid

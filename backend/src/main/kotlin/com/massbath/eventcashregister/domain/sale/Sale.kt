@@ -35,8 +35,13 @@ sealed interface Sale {
     /** Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost. */
     fun cancel(now: Instant): CancelledSale
 
-    /** Judges [payment], made under the id of this sale already recorded: it is this sale paid again, or it is refused. */
-    fun replayedBy(payment: PaidSale)
+    fun isOf(eventId: EventId): Boolean = this.eventId == eventId
+
+    /**
+     * Judges [payment], made under the id of this sale already recorded: it is this sale paid again, which answers itself
+     * with the time it was first paid at, or it is refused.
+     */
+    fun replayedBy(payment: PaidSale): PaidSale
 }
 
 @AggregateRoot
@@ -54,9 +59,7 @@ data class PaidSale private constructor(
 
     override fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
 
-    override fun replayedBy(payment: PaidSale) {
-        if (!isSamePaymentAs(payment)) throw SaleAlreadyRecorded()
-    }
+    override fun replayedBy(payment: PaidSale): PaidSale = if (isSamePaymentAs(payment)) this else throw SaleAlreadyRecorded()
 
     // Whenever it was made: the phone pays an order again when the answer of the first payment was lost.
     private fun isSamePaymentAs(other: PaidSale): Boolean = this == other.copy(paidAt = paidAt)
@@ -105,7 +108,7 @@ data class CancelledSale private constructor(
     override fun cancel(now: Instant): CancelledSale = this
 
     // Even the very same order: the id of a cancelled sale is never used again, its order is paid under a new one.
-    override fun replayedBy(payment: PaidSale): Unit = throw SaleCancelled()
+    override fun replayedBy(payment: PaidSale): Nothing = throw SaleCancelled()
 
     companion object {
         internal fun of(

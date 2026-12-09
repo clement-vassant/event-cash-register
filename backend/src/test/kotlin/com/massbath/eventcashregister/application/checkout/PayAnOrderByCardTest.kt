@@ -115,7 +115,7 @@ class PayAnOrderByCardTest {
     // Rule: Paying the same order twice records one sale
 
     @Test
-    fun `should record one card sale, at the time it was first paid, when the same order is paid by card again`() {
+    fun `should answer the card sale first recorded, and keep it alone at the time it was first paid, when it is paid by card again`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
@@ -133,6 +133,7 @@ class PayAnOrderByCardTest {
             .totalingCents(400)
             .paidAt(firstPaidAt)
         assertThat(answer).isEqualTo(firstAnswer)
+        assertThat(answer).isEqualTo(SaleView(id = saleId.value, totalCents = 400, paymentMethod = CARD, actions = setOf(CANCEL_A_SALE)))
     }
 
     @Test
@@ -150,6 +151,48 @@ class PayAnOrderByCardTest {
         assertThat(sales)
             .hasOnlySale(saleId)
             .paidBy(CASH)
+            .totalingCents(400)
+    }
+
+    @Test
+    fun `should refuse to pay in cash a sale already paid by card, and keep the card sale`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+        val saleId = aSaleId()
+        villageFair.payByCard(saleId, lemonadeId to 2)
+
+        // When
+        val refusal = refusalOf { villageFair.payInCash(saleId, lemonadeId to 2) }
+
+        // Then
+        refusal shouldBe SaleAlreadyRecorded::class
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .paidBy(CARD)
+            .totalingCents(400)
+    }
+
+    @Test
+    fun `should refuse to pay by card under a sale id already recorded for another event, and keep the first sale in its event`() {
+        // Given the summer festival sells the same lemonade at the same price
+        val villageFair = givenTheVillageFairOpen()
+        val summerLemonadeId = MenuItemId.generate()
+        val summerFestival =
+            events.saveWithItsStandOpen(
+                villageFairInPreparation(name = "Summer festival", menu = menuOf(summerLemonadeId to lemonade), cupDepositCents = 100),
+            )
+        val saleId = aSaleId()
+        villageFair.payByCard(saleId, lemonadeId to 2)
+
+        // When
+        val refusal = refusalOf { summerFestival.payByCard(saleId, summerLemonadeId to 2) }
+
+        // Then
+        refusal shouldBe SaleAlreadyRecorded::class
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .ofEvent(villageFair.id)
+            .paidBy(CARD)
             .totalingCents(400)
     }
 

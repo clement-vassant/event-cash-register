@@ -13,12 +13,9 @@ class PayAnOrderInCash(
 ) {
     operator fun invoke(request: PayAnOrderRequest): SaleView {
         val stand = stands.getOpen(request.eventId)
-        val sale =
-            stand.payAnOrderInCash(
-                request.saleId,
-                request.selection,
-                clock.instant(),
-            )
+        val payment = stand.payAnOrderInCash(request.saleId, request.selection, clock.instant())
+        val recorded = sales.find(request.saleId)
+        val sale = recorded?.replayedBy(payment) ?: payment
         sales.save(sale)
         return SaleView.from(sale)
     }
