@@ -4,6 +4,8 @@ import com.massbath.eventcashregister.infrastructure.persistence.ORGANIZER_TOKEN
 import com.massbath.eventcashregister.testing.TestClock
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.ValueSource
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.test.json.JsonCompareMode
@@ -260,6 +262,49 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             .body()
             .link("cancelASale")
     }
+
+    private fun returnCupsLinkOf(
+        stand: Stand,
+        token: String,
+    ): Link = showTheCashRegister(stand.id, token).body().link("returnCups")
+
+    // The phone draws the id of the cup return before it asks for the refund.
+    private fun returnedCups(
+        cupReturnId: UUID,
+        cups: Int,
+    ): String = """{"cupReturnId": "$cupReturnId", "cups": $cups}"""
+
+    // A stand that lends no cups, or that is not open, gives no link returnCups to follow: these refusals are reached by building the URL.
+    private fun returnCupsWithoutItsLink(
+        eventId: String,
+        token: String,
+        body: String,
+    ): ResultActionsDsl =
+        mockMvc.post("/api/cash-registers/$eventId/cup-returns") {
+            with(bearer(token))
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }
+
+    /** The cup return just recorded, which offers nothing: it cannot be cancelled yet. */
+    private fun ResultActionsDsl.isTheCupReturn(
+        cupReturnId: UUID,
+        cups: Int,
+        refundCents: Long,
+    ): ResultActionsDsl =
+        andExpect {
+            status { isCreated() }
+            content { contentType(MediaType.APPLICATION_JSON) }
+            content {
+                json(
+                    """{"id": "$cupReturnId", "cups": $cups, "refundCents": $refundCents, "_links": {}}""",
+                    JsonCompareMode.STRICT,
+                )
+            }
+        }
+
+    private fun ResultActionsDsl.isRefusedAsThereAreNoCupsToReturn(): ResultActionsDsl =
+        andExpectProblem(400, "No cups to return", "A cup return counts at least 1 cup.", "NO_CUPS_TO_RETURN")
 
     /** A volunteer session token signed as the server signs them, for whatever secret or lifetime the test needs. */
     private fun volunteerTokenFor(
@@ -584,6 +629,47 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             status { isOk() }
             jsonPath("$.lendsCups") { value(true) }
             jsonPath("$.cupDepositCents") { value(100) }
+        }
+    }
+
+    // Link returnCups of the cash register: only a stand that lends cups refunds returned cups
+
+    @Test
+    fun `should offer to return cups, next to taking an order, in the cash register of a stand that lends cups`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        showTheCashRegister(stand.id, token).andExpect {
+            status { isOk() }
+            content {
+                json(
+                    """
+                    {
+                      "_links": {
+                        "takeAnOrder": { "href": "/api/cash-registers/${stand.id}/order-total", "method": "POST" },
+                        "returnCups": { "href": "/api/cash-registers/${stand.id}/cup-returns", "method": "POST" }
+                      }
+                    }
+                    """,
+                )
+            }
+            jsonPath("$._links.length()") { value(2) }
+        }
+    }
+
+    @Test
+    fun `should not offer to return cups in the cash register of a stand that lends no cups`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 0)
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        showTheCashRegister(stand.id, token).andExpect {
+            status { isOk() }
+            jsonPath("$._links.takeAnOrder.href") { value("/api/cash-registers/${stand.id}/order-total") }
+            jsonPath("$._links.returnCups") { doesNotExist() }
         }
     }
 
@@ -1323,6 +1409,152 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         // When / Then
         follow(cancelASale, summerFestivalToken).isRefusedForWantOfAVolunteerSession()
         follow(cancelASale, villageFairToken).isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CASH")
+    }
+
+    // POST /api/cash-registers/{eventId}/cup-returns, followed from the link returnCups of the cash register
+
+    @Test
+    fun `should record returned cups and answer the cup return with its id, number of cups and refund, without any link`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+        val returnCups = returnCupsLinkOf(stand, token)
+        val cupReturnId = UUID.randomUUID()
+
+        // When
+        val cupReturn = follow(returnCups, token, returnedCups(cupReturnId, cups = 2))
+
+        // Then
+        cupReturn.isTheCupReturn(cupReturnId, cups = 2, refundCents = 200)
+    }
+
+    @Test
+    fun `should answer the same cup return when the same returned cups are refunded again after the answer was lost`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+        val returnCups = returnCupsLinkOf(stand, token)
+        val cupReturnId = UUID.randomUUID()
+        follow(returnCups, token, returnedCups(cupReturnId, cups = 2)).andExpect { status { isCreated() } }
+
+        // When
+        val replay = follow(returnCups, token, returnedCups(cupReturnId, cups = 2))
+
+        // Then
+        replay.isTheCupReturn(cupReturnId, cups = 2, refundCents = 200)
+    }
+
+    @Test
+    fun `should refuse another number of cups under a cup return id already recorded, with its error code, and keep its 2 cups`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+        val returnCups = returnCupsLinkOf(stand, token)
+        val cupReturnId = UUID.randomUUID()
+        follow(returnCups, token, returnedCups(cupReturnId, cups = 2)).andExpect { status { isCreated() } }
+
+        // When / Then
+        follow(returnCups, token, returnedCups(cupReturnId, cups = 3)).andExpectProblem(
+            409,
+            "Cup return already recorded",
+            "Other returned cups were already refunded under this cup return id.",
+            "CUP_RETURN_ALREADY_RECORDED",
+        )
+        // Refunding its 2 cups again still answers the cup return, which a cup return replaced by 3 cups would refuse.
+        follow(returnCups, token, returnedCups(cupReturnId, cups = 2)).isTheCupReturn(cupReturnId, cups = 2, refundCents = 200)
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = [0, -1])
+    fun `should refuse a cup return below 1 cup, with its error code`(cups: Int) {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+        val returnCups = returnCupsLinkOf(stand, token)
+
+        // When / Then
+        follow(returnCups, token, returnedCups(UUID.randomUUID(), cups)).isRefusedAsThereAreNoCupsToReturn()
+    }
+
+    @Test
+    fun `should refuse 0 returned cups at a stand that lends no cups as there are no cups to return`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 0)
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then the number of cups is checked before the stand is read: not STAND_LENDS_NO_CUPS
+        returnCupsWithoutItsLink(stand.id, token, returnedCups(UUID.randomUUID(), cups = 0)).isRefusedAsThereAreNoCupsToReturn()
+    }
+
+    @Test
+    fun `should refuse returned cups at a stand that lends no cups, with its error code`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 0)
+        val token = givenAVolunteerIn(stand.id)
+
+        // When / Then
+        returnCupsWithoutItsLink(stand.id, token, returnedCups(UUID.randomUUID(), cups = 1)).andExpectProblem(
+            400,
+            "Stand lends no cups",
+            "The stand lends no cups: its cup deposit is 0.",
+            "STAND_LENDS_NO_CUPS",
+        )
+    }
+
+    @Test
+    fun `should refuse to return cups while the event is in preparation, with its error code`() {
+        // Given a session signed as the server would sign it: nobody enters the cash register of a stand that is not open
+        val stand = givenAStand(cupDepositCents = 100, open = false)
+        val token = volunteerTokenFor(stand.id)
+
+        // When / Then
+        returnCupsWithoutItsLink(stand.id, token, returnedCups(UUID.randomUUID(), cups = 1)).andExpectProblem(
+            409,
+            "Event not open",
+            "The stand of the event is not open.",
+            "EVENT_NOT_OPEN",
+        )
+    }
+
+    @Test
+    fun `should refuse to return cups for an unknown event, with its error code`() {
+        returnCupsWithoutItsLink(UNKNOWN_ID, volunteerTokenFor(UNKNOWN_ID), returnedCups(UUID.randomUUID(), cups = 1))
+            .andExpectProblem(404, "Event not found", "No event has the id $UNKNOWN_ID.", "EVENT_NOT_FOUND")
+    }
+
+    @Test
+    fun `should refuse to return cups without a volunteer session`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val returnCups = returnCupsLinkOf(stand, givenAVolunteerIn(stand.id))
+
+        // When / Then
+        follow(returnCups, token = null, body = returnedCups(UUID.randomUUID(), cups = 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to return cups for an organizer session`() {
+        // Given
+        val stand = givenAStand(cupDepositCents = 100)
+        val returnCups = returnCupsLinkOf(stand, givenAVolunteerIn(stand.id))
+
+        // When / Then
+        follow(returnCups, logInAsOrganizer(), returnedCups(UUID.randomUUID(), cups = 1)).isRefusedForWantOfAVolunteerSession()
+    }
+
+    @Test
+    fun `should refuse to return cups of a stand for the volunteer session of another stand, and leave them to refund`() {
+        // Given
+        val villageFair = givenAStand(name = "Village fair", volunteerAccessCode = "4821", cupDepositCents = 100)
+        val summerFestival = givenAStand(name = "Summer festival", volunteerAccessCode = "7310", cupDepositCents = 100)
+        val villageFairToken = givenAVolunteerIn(villageFair.id, "4821")
+        val returnCups = returnCupsLinkOf(villageFair, villageFairToken)
+        val summerFestivalToken = givenAVolunteerIn(summerFestival.id, "7310")
+        val cupReturnId = UUID.randomUUID()
+
+        // When / Then
+        follow(returnCups, summerFestivalToken, returnedCups(cupReturnId, cups = 1)).isRefusedForWantOfAVolunteerSession()
+        follow(returnCups, villageFairToken, returnedCups(cupReturnId, cups = 1)).isTheCupReturn(cupReturnId, cups = 1, refundCents = 100)
     }
 
     // Rule: A volunteer session opens no organizer screen

@@ -23,6 +23,12 @@ class RelationsTest {
         assertThat(relationsOf(CashRegisterLinks::class, OrderLinks::class)).containsAll(StandAction.entries.map { it.relation() })
     }
 
+    // Cups are returned apart from the order: the screen shows the returned cups when the cash register carries this link.
+    @Test
+    fun `the action to return cups has its relation on the cash register`() {
+        assertThat(relationsOf(CashRegisterLinks::class)).contains(StandAction.RETURN_CUPS.relation())
+    }
+
     @Test
     fun `every action of a sale has its relation on the sale`() {
         assertThat(relationsOf(SaleLinks::class)).containsAll(SaleAction.entries.map { it.relation() })

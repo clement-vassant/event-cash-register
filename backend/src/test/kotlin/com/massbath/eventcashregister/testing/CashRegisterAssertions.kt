@@ -109,6 +109,17 @@ class CashRegisterViewAssert(
 
     fun offersToTakeAnOrder(): CashRegisterViewAssert = check("actions", actual.actions, setOf(StandAction.TAKE_AN_ORDER))
 
+    /** What the cash register of a stand that lends cups offers, and nothing else. */
+    fun offersToTakeAnOrderAndToReturnCups(): CashRegisterViewAssert =
+        check("actions", actual.actions, setOf(StandAction.TAKE_AN_ORDER, StandAction.RETURN_CUPS))
+
+    fun doesNotOfferToReturnCups(): CashRegisterViewAssert {
+        if (StandAction.RETURN_CUPS in actual.actions) {
+            failWithMessage("Expected the cash register not to offer to return cups but it offers %s", actual.actions)
+        }
+        return this
+    }
+
     private fun menuItemIds(): List<UUID> = actual.menu.map { it.id }
 
     private fun <T> check(
