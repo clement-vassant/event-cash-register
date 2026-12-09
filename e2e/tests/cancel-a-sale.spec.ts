@@ -47,9 +47,8 @@ test.describe('CancelASale', () => {
     return sale.id;
   }
 
-  test('volunteer cancels a sale paid in cash by mistake, and has the order that comes back paid by card @volunteer', async ({ page }) => {
+  test('volunteer is asked before a sale is cancelled, and keeps it @volunteer', async ({ page }) => {
     const volunteer = new Volunteer(page);
-    let cashSaleId = '';
 
     await given(`the stand of « Village fair » is open with « ${lemonade} » at 2,00 €, « ${crepe} » at 2,50 € and a cup deposit of 1,00 €, and the order of a volunteer holds 2 « ${lemonade} » and 2 cups`, async () => {
       const stand = await anOpenStand(new Organizer(page));
@@ -66,7 +65,7 @@ test.describe('CancelASale', () => {
     await then(page, 'they read « Annuler la vente » next to « Vente enregistrée »', async () => {
       await volunteer.readsThatTheSaleIsRecorded();
       await volunteer.isOfferedToCancelTheSale();
-      cashSaleId = (await volunteer.hasRecordedASale({ totalCents: 600, paymentMethod: 'CASH' })).id;
+      await volunteer.hasRecordedASale({ totalCents: 600, paymentMethod: 'CASH' });
     });
 
     await when('they start cancelling the sale', async () => {
@@ -88,8 +87,20 @@ test.describe('CancelASale', () => {
       await volunteer.isOfferedToCancelTheSale();
       volunteer.hasCancelledNoSale();
     });
+  });
 
-    await when('they cancel the sale and confirm', async () => {
+  // Two journeys rather than one: each step is held on screen in the CI, and the whole chain would not fit the time of a test.
+  test('volunteer cancels a sale paid in cash by mistake, and has the order that comes back paid by card @volunteer', async ({ page }) => {
+    const volunteer = new Volunteer(page);
+    let cashSaleId = '';
+
+    await given(`a volunteer in the cash register of an open stand who just had an order of 2 « ${lemonade} » and 2 cups paid in cash by mistake`, async () => {
+      const stand = await anOpenStand(new Organizer(page));
+      await volunteer.hasEnteredTheCashRegister(stand.link, accessCode, stand.eventName);
+      cashSaleId = await hasJustHadTwoLemonadesAndTwoCupsPaidInCash(volunteer);
+    });
+
+    await when('the volunteer cancels the sale and confirms', async () => {
       await volunteer.cancelsTheSale();
     });
 
