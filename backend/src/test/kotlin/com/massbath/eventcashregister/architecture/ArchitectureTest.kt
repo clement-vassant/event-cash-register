@@ -297,7 +297,7 @@ class ArchitectureTest {
             .should()
             .dependOnClassesThat()
             .areAnnotatedWith(AggregateRoot::class.java)
-            .because("a list reads its views straight from storage: only a view that carries actions loads its aggregate")
+            .because("a list reads its summaries straight from storage: only a view that carries actions loads its aggregate")
 
     @ArchTest
     val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =

@@ -10,5 +10,8 @@ class ListMyEvents(
     private val queries: EventQueryService,
     private val clock: Clock,
 ) {
-    operator fun invoke(association: AssociationId): List<EventSummaryView> = queries.findEventsOf(association, LocalDate.now(clock))
+    operator fun invoke(association: AssociationId): List<EventSummaryView> {
+        val myEvents = queries.findEventsOf(association)
+        return myEvents.upcomingFirst(LocalDate.now(clock)).map(EventSummaryView::from)
+    }
 }
