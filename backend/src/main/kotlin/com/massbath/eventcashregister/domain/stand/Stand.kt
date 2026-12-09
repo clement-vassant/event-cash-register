@@ -1,5 +1,8 @@
 package com.massbath.eventcashregister.domain.stand
 
+import com.massbath.eventcashregister.domain.cupreturn.CupReturn
+import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
+import com.massbath.eventcashregister.domain.cupreturn.ReturnedCups
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.StandTakesNoCardPayments
@@ -61,7 +64,8 @@ data class OpenStand internal constructor(
     val cupDeposit: CupDeposit,
     val paymentTerminal: PaymentTerminal,
 ) : Stand {
-    override val availableActions: Set<StandAction> get() = setOf(StandAction.TAKE_AN_ORDER)
+    override val availableActions: Set<StandAction>
+        get() = if (lendsCups()) setOf(StandAction.TAKE_AN_ORDER, StandAction.RETURN_CUPS) else setOf(StandAction.TAKE_AN_ORDER)
 
     /** Lets a volunteer into the cash register if [typedCode] is the volunteer access code. */
     fun letInAVolunteer(typedCode: String) {
@@ -70,7 +74,7 @@ data class OpenStand internal constructor(
 
     /** Prices an order at the frozen menu and cup deposit of the stand: nothing is recorded, the order stays on the phone. */
     fun takeAnOrder(selection: OrderSelection): Order {
-        if (selection.takesCups() && !cupDeposit.lendsCups()) throw StandLendsNoCups()
+        if (selection.takesCups() && !lendsCups()) throw StandLendsNoCups()
         return Order.of(menu, selection, cupDeposit, paymentTerminal)
     }
 
@@ -90,6 +94,18 @@ data class OpenStand internal constructor(
         if (!paymentTerminal.takesCardPayments()) throw StandTakesNoCardPayments()
         return pay(saleId, selection, PaymentMethod.CARD, now)
     }
+
+    /** Records the cups a customer brings back as a cup return of the event, refunded at the frozen cup deposit of the stand. */
+    fun returnCups(
+        cupReturnId: CupReturnId,
+        cups: ReturnedCups,
+        now: Instant,
+    ): CupReturn {
+        if (!lendsCups()) throw StandLendsNoCups()
+        return CupReturn.of(cupReturnId, id, cups, cupDeposit, now)
+    }
+
+    private fun lendsCups(): Boolean = cupDeposit.lendsCups()
 
     private fun pay(
         saleId: SaleId,
