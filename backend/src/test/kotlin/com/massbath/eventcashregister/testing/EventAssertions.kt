@@ -17,6 +17,7 @@ import com.massbath.eventcashregister.domain.event.EventStatus
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import org.assertj.core.api.AbstractAssert
@@ -84,6 +85,10 @@ class EventAssert(
     fun lendsCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), true)
 
     fun doesNotLendCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), false)
+
+    fun hasAPaymentTerminal(): EventAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.AVAILABLE)
+
+    fun hasNoPaymentTerminal(): EventAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.NONE)
 
     // The version counts the changes saved since the event was prepared.
     fun hasBeenChangedTimes(changes: Long): EventAssert = check("number of saved changes", actual.version, changes)
@@ -182,6 +187,10 @@ class EventViewAssert(
     fun lendsCups(): EventViewAssert = check("lending of cups", actual.lendsCups, true)
 
     fun doesNotLendCups(): EventViewAssert = check("lending of cups", actual.lendsCups, false)
+
+    fun hasAPaymentTerminal(): EventViewAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.AVAILABLE)
+
+    fun hasNoPaymentTerminal(): EventViewAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.NONE)
 
     fun hasAnEmptyMenu(): EventViewAssert = hasMenuItemsInOrder(emptyList())
 

@@ -15,6 +15,7 @@ Tout schéma que tu rends (parcours d'écran en écran, états d'un agrégat) es
 - **Organisateur** : prépare l'événement et la carte, ouvre et clôture la buvette, consulte le bilan (total de caisse et détail des ventes), souvent sur ordinateur ou tablette.
 - App web responsive, textes visibles en français, front sans logique métier : tout calcul (total, rendu, consigne) vient de l'API.
 - Ce que couvre la version en cours (moyens de paiement, consigne, périmètre) : `docs/product-scope.md`.
+- Un réglage à deux valeurs (oui ou non, accepté ou non) se change par un interrupteur appliqué aussitôt, sur sa ligne : pas de « Modifier » qui ouvre un formulaire avec « Enregistrer » et « Annuler », réservé aux valeurs à saisir (un montant, un nom).
 
 ## Étapes
 

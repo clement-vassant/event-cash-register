@@ -119,6 +119,7 @@ class StandOpeningIntegrationTest : IntegrationTest() {
                       "status": "OPEN",
                       "cupDepositCents": 0,
                       "lendsCups": false,
+                      "paymentTerminal": "AVAILABLE",
                       "menu": [
                         { "id": "$lemonadeId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {} }
                       ],

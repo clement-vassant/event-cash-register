@@ -6,6 +6,7 @@ import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.domain.sale.PaidSale
@@ -22,13 +23,19 @@ data class Order private constructor(
     val lines: List<OrderLine>,
     val cups: CupCount,
     val cupDeposit: CupDeposit,
+    private val paymentTerminal: PaymentTerminal,
 ) {
     val cupDepositTotal: Money get() = cupDeposit * cups
 
     val total: Money get() = lines.fold(cupDepositTotal) { total, line -> total + line.amount }
 
     val availableActions: Set<StandAction>
-        get() = if (isEmpty()) emptySet() else setOf(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
+        get() =
+            when {
+                isEmpty() -> emptySet()
+                paymentTerminal.takesCardPayments() -> setOf(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
+                else -> setOf(StandAction.PAY_AN_ORDER_IN_CASH)
+            }
 
     /** Neither an item nor a cup: there is nothing to pay. */
     fun isEmpty(): Boolean = lines.isEmpty() && !cups.isAny()
@@ -48,7 +55,8 @@ data class Order private constructor(
             menu: Menu,
             selection: OrderSelection,
             cupDeposit: CupDeposit,
-        ): Order = Order(selection.linesAt(menu), selection.cups, cupDeposit)
+            paymentTerminal: PaymentTerminal,
+        ): Order = Order(selection.linesAt(menu), selection.cups, cupDeposit, paymentTerminal)
     }
 }
 

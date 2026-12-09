@@ -16,6 +16,7 @@ object EventFixtures {
         volunteerAccessCode: String = "4821",
         menu: Menu = Menu.empty(),
         cupDepositCents: Long = 0,
+        paymentTerminal: PaymentTerminal = PaymentTerminal.AVAILABLE,
         version: Long = 0,
     ): EventInPreparation =
         Event.hydrate(
@@ -27,6 +28,7 @@ object EventFixtures {
             accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode),
             menu = menu,
             cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
+            paymentTerminal = paymentTerminal,
             status = EventStatus.IN_PREPARATION,
             version = version,
         ) as EventInPreparation

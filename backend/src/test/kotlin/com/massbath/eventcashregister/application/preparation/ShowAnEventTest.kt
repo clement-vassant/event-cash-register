@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.domain.event.EventAction.OPEN_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
+import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_PAYMENT_TERMINAL
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.Menu
@@ -17,6 +18,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
@@ -89,13 +91,33 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer to add a menu item and to set the cup deposit while the event is in preparation`() {
+    fun `should show an event whose stand has a payment terminal`() {
+        val event = villageFairInPreparation(paymentTerminal = PaymentTerminal.AVAILABLE)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).hasAPaymentTerminal()
+    }
+
+    @Test
+    fun `should show an event whose stand has no payment terminal`() {
+        val event = villageFairInPreparation(paymentTerminal = PaymentTerminal.NONE)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).hasNoPaymentTerminal()
+    }
+
+    @Test
+    fun `should offer to add a menu item, to set the cup deposit and to set the payment terminal while the event is in preparation`() {
         val event = villageFairInPreparation()
         events.save(event)
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT)
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, SET_THE_PAYMENT_TERMINAL)
     }
 
     @Test
@@ -119,7 +141,7 @@ class ShowAnEventTest {
         val view = showAnEvent(ourAssociation, event.id)
 
         // Then
-        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, OPEN_THE_STAND)
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, SET_THE_PAYMENT_TERMINAL, OPEN_THE_STAND)
     }
 
     @Test
@@ -159,6 +181,28 @@ class ShowAnEventTest {
             .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
             .hasCupDepositOfCents(100)
             .lendsCups()
+    }
+
+    @Test
+    fun `should show the payment terminal of an open event as it was when its stand opened`() {
+        // Given
+        val prepared = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), paymentTerminal = PaymentTerminal.NONE)
+        val event = events.saveWithItsStandOpen(prepared)
+
+        // When
+        val view = showAnEvent(ourAssociation, event.id)
+
+        // Then
+        assertThat(view).isOpen().hasNoPaymentTerminal()
+    }
+
+    @Test
+    fun `should not offer to set the payment terminal of an open event`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isOpen().hasAPaymentTerminal().doesNotOffer(SET_THE_PAYMENT_TERMINAL)
     }
 
     @Test

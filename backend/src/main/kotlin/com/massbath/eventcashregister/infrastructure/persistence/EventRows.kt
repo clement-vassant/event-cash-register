@@ -13,6 +13,7 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.MenuItemName
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
 import com.massbath.eventcashregister.domain.money.Money
@@ -55,7 +56,9 @@ private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
     val cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!))
     val version = version!!
     val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
-    return Event.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, EventStatus.valueOf(status!!), version)
+    val paymentTerminal = PaymentTerminal.valueOf(paymentTerminal!!)
+    val status = EventStatus.valueOf(status!!)
+    return Event.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, status, version)
 }
 
 private fun MenuItemRecord.toMenuItem(): MenuItem =

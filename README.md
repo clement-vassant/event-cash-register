@@ -28,10 +28,11 @@ Monorepo :
 - Il ouvre chaque événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
 - Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
-- Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte et la consigne sont figées, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès.
+- Il dit si la buvette accepte le paiement par carte bancaire, selon qu'elle a ou non un terminal de paiement : sans terminal, la caisse des bénévoles ne propose que « Espèces ».
+- Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte, la consigne et le paiement par carte bancaire sont figés, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès.
 - Le bénévole qui scanne le QR code entre dans la caisse avec le code d'accès, sans compte : il y voit le nom de l'événement et sa carte avec les prix, et y reste 12 heures sur son téléphone, sans retaper le code ; trop de codes faux en une minute bloquent les essais, une minute au plus.
 - Il y saisit la commande d'un client avec « + » et « − », article par article et gobelet par gobelet, et lit le total calculé par l'app, consigne comprise ; la commande en cours reste sur son téléphone jusqu'à ce qu'il l'encaisse ou la vide.
-- Il encaisse la commande par « Espèces », en un appui, ou par « Carte », après avoir saisi le montant affiché sur le terminal de paiement et confirmé « Paiement accepté » : la vente est enregistrée avec son moyen de paiement, et la caisse repart d'une commande vide pour le client suivant.
+- Il encaisse la commande par « Espèces », en un appui, ou, si la buvette a un terminal de paiement, par « Carte », après avoir saisi le montant affiché sur le terminal de paiement et confirmé « Paiement accepté » : la vente est enregistrée avec son moyen de paiement, et la caisse repart d'une commande vide pour le client suivant.
 - Juste après, il annule par « Annuler la vente » la vente qu'il vient d'enregistrer, après confirmation dans une boîte de dialogue : la vente reste enregistrée comme annulée, l'app rappelle ce qu'il faut rendre au client, et la commande revient pour être corrigée puis encaissée de nouveau.
 - Chacun passe en thème clair ou sombre depuis la barre du haut, choix mémorisé sur l'appareil.
 

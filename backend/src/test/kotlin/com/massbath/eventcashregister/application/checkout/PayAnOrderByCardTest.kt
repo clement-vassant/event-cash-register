@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixt
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.error.StandTakesNoCardPayments
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
@@ -11,6 +12,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CARD
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
@@ -41,12 +43,16 @@ class PayAnOrderByCardTest {
     private val crepeId = MenuItemId.generate()
     private val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 250)
 
-    private fun givenTheVillageFairOpen(cupDepositCents: Long = 100): OpenEvent =
+    private fun givenTheVillageFairOpen(
+        cupDepositCents: Long = 100,
+        paymentTerminal: PaymentTerminal = PaymentTerminal.AVAILABLE,
+    ): OpenEvent =
         events.saveWithItsStandOpen(
             villageFairInPreparation(
                 name = "Village fair",
                 menu = menuOf(lemonadeId to lemonade, crepeId to crepe),
                 cupDepositCents = cupDepositCents,
+                paymentTerminal = paymentTerminal,
             ),
         )
 
@@ -212,6 +218,64 @@ class PayAnOrderByCardTest {
 
         // Then
         refusal shouldBe MenuItemNotFound::class
+        assertThat(sales).hasNoSale()
+    }
+
+    // Rule: Card is offered only at a stand that has a payment terminal
+
+    @Test
+    fun `should refuse a card payment at a stand that has no payment terminal, and record no sale`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val refusal = refusalOf { villageFair.payByCard(aSaleId(), crepeId to 1) }
+
+        // Then
+        refusal shouldBe StandTakesNoCardPayments::class
+        assertThat(sales).hasNoSale()
+    }
+
+    @Test
+    fun `should refuse an empty order paid by card at a stand that has no payment terminal as it takes no card payments`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val refusal = refusalOf { villageFair.payByCard(aSaleId(), cups = 0) }
+
+        // Then the payment terminal is checked before the order: not NothingToPay
+        refusal shouldBe StandTakesNoCardPayments::class
+        assertThat(sales).hasNoSale()
+    }
+
+    @Test
+    fun `should refuse an item of another menu paid by card at a stand that has no payment terminal as it takes no card payments`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
+        val candyFlossId = MenuItemId.generate()
+        events.saveWithItsStandOpen(
+            villageFairInPreparation(name = "Summer festival", menu = menuOf(candyFlossId to menuItem("Candy floss", Category.FOOD, 300))),
+        )
+
+        // When
+        val refusal = refusalOf { villageFair.payByCard(aSaleId(), candyFlossId to 1) }
+
+        // Then the payment terminal is checked before the order: not MenuItemNotFound
+        refusal shouldBe StandTakesNoCardPayments::class
+        assertThat(sales).hasNoSale()
+    }
+
+    @Test
+    fun `should refuse cups paid by card at a stand that lends none and has no payment terminal as it takes no card payments`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 0, paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val refusal = refusalOf { villageFair.payByCard(aSaleId(), lemonadeId to 1, cups = 1) }
+
+        // Then the payment terminal is checked before the order: not StandLendsNoCups
+        refusal shouldBe StandTakesNoCardPayments::class
         assertThat(sales).hasNoSale()
     }
 }

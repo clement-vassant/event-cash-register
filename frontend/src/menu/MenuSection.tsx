@@ -15,6 +15,7 @@ import { MenuItemRow, type RowMode } from './MenuItemRow'
 import { refusalOf, type SharedRefusal } from './menuRefusals'
 import { Banner } from '../ui/Banner'
 import { visuallyHidden } from '../ui/visuallyHidden'
+import { SETTINGS_FROZEN } from '../stand/settingsFrozen'
 
 export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'failed' } | { kind: 'handled' }
 
@@ -22,7 +23,6 @@ const ITEM_GONE = "Cet article n'est plus sur la carte."
 const RELOAD_FAILED = 'Impossible de recharger la carte. Rechargez la page.'
 const MENU_CHANGED_MEANWHILE = 'La carte a été modifiée entre-temps. Vérifiez-la puis recommencez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
-const MENU_FROZEN = 'La buvette est ouverte : la carte et la consigne ne se modifient plus.'
 const CUP_DEPOSIT_SAVED = 'Consigne gobelet enregistrée.'
 const EDIT_CUP_DEPOSIT = '[data-focus="edit-cup-deposit"]'
 
@@ -100,7 +100,7 @@ export function MenuSection({ event, reload }: Props) {
         return { kind: 'handledElsewhere' }
       case 'notInPreparation':
         setOpenRow(null)
-        setRegionAlert(MENU_FROZEN)
+        setRegionAlert(SETTINGS_FROZEN)
         await reloadSafely()
         return { kind: 'handledElsewhere' }
       case 'itemGone':
@@ -218,7 +218,7 @@ export function MenuSection({ event, reload }: Props) {
       {event.status === 'OPEN' && (
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', color: 'text.secondary' }}>
           <LockOutlined aria-hidden fontSize="small" />
-          <Typography>{MENU_FROZEN}</Typography>
+          <Typography>{SETTINGS_FROZEN}</Typography>
         </Stack>
       )}
       {regionAlert !== null && <Banner tone="error">{regionAlert}</Banner>}

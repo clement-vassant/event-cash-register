@@ -207,7 +207,7 @@ class EventIntegrationTest : IntegrationTest() {
     @Nested
     inner class ShowAnEventEndpoint {
         @Test
-        fun `should show a prepared event in preparation with its volunteer access code, an empty menu, no cup lending and its links`() {
+        fun `should show a prepared event in preparation with an empty menu, no cup lending, a payment terminal and its links`() {
             // Given
             val organizer = logInAsOrganizer()
             val prepared = prepareAnEvent(villageFair, organizer).body()
@@ -228,11 +228,13 @@ class EventIntegrationTest : IntegrationTest() {
                           "status": "IN_PREPARATION",
                           "cupDepositCents": 0,
                           "lendsCups": false,
+                          "paymentTerminal": "AVAILABLE",
                           "menu": [],
                           "_links": {
                             "self": { "href": "/api/events/$id", "method": "GET" },
                             "addAMenuItem": { "href": "/api/events/$id/menu/items", "method": "POST" },
-                            "setTheCupDeposit": { "href": "/api/events/$id/cup-deposit", "method": "PUT" }
+                            "setTheCupDeposit": { "href": "/api/events/$id/cup-deposit", "method": "PUT" },
+                            "setThePaymentTerminal": { "href": "/api/events/$id/payment-terminal", "method": "PUT" }
                           }
                         }
                         """,

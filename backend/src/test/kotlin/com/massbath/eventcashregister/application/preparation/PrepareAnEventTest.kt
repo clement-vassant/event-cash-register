@@ -59,6 +59,13 @@ class PrepareAnEventTest {
     }
 
     @Test
+    fun `should prepare an event whose stand has a payment terminal`() {
+        val id = prepareAnEvent(ourAssociation, villageFair())
+
+        assertThat(events).hasEventInPreparation(id).hasAPaymentTerminal()
+    }
+
+    @Test
     fun `should give each prepared event its own id`() {
         val firstId = prepareAnEvent(ourAssociation, villageFair())
         val secondId = prepareAnEvent(ourAssociation, villageFair().copy(name = "Summer festival"))

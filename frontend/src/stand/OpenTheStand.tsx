@@ -99,7 +99,7 @@ function Confirmation({
         <Typography variant="h3" component="p" id="open-the-stand-question">
           Ouvrir la buvette ?
         </Typography>
-        <Typography>Les prix et la consigne ne pourront plus être modifiés.</Typography>
+        <Typography>Les prix, la consigne et le paiement par carte bancaire ne pourront plus être modifiés.</Typography>
         {serverUnreachable && <Banner tone="error">Impossible de joindre le serveur. Réessayez.</Banner>}
         <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
           <Button variant="contained" disabled={pending} onClick={confirm}>

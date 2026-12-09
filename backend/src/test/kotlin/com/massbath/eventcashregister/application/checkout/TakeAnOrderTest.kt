@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction
@@ -37,12 +38,16 @@ class TakeAnOrderTest {
     private val crepeId = MenuItemId.generate()
     private val crepe = menuItem("Crêpe", Category.FOOD, priceCents = 250)
 
-    private fun givenTheVillageFairOpen(cupDepositCents: Long = 100): OpenEvent =
+    private fun givenTheVillageFairOpen(
+        cupDepositCents: Long = 100,
+        paymentTerminal: PaymentTerminal = PaymentTerminal.AVAILABLE,
+    ): OpenEvent =
         events.saveWithItsStandOpen(
             villageFairInPreparation(
                 name = "Village fair",
                 menu = menuOf(lemonadeId to lemonade, crepeId to crepe),
                 cupDepositCents = cupDepositCents,
+                paymentTerminal = paymentTerminal,
             ),
         )
 
@@ -183,6 +188,56 @@ class TakeAnOrderTest {
     fun `should offer neither cash nor card for an empty order`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
+
+        // When
+        val order = villageFair.order()
+
+        // Then
+        assertThat(order).offersNoAction()
+    }
+
+    // Pay an order — Rule: Card is offered only at a stand that has a payment terminal
+
+    @Test
+    fun `should offer to pay in cash and by card an order of a stand that has a payment terminal`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.AVAILABLE)
+
+        // When
+        val order = villageFair.order(crepeId to 1)
+
+        // Then
+        assertThat(order).offers(StandAction.PAY_AN_ORDER_IN_CASH, StandAction.PAY_AN_ORDER_BY_CARD)
+    }
+
+    @Test
+    fun `should offer to pay in cash only an order of a stand that has no payment terminal`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val order = villageFair.order(crepeId to 1)
+
+        // Then
+        assertThat(order).offers(StandAction.PAY_AN_ORDER_IN_CASH)
+    }
+
+    @Test
+    fun `should offer to pay in cash only an order of cups without any item of a stand that has no payment terminal`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cupDepositCents = 100, paymentTerminal = PaymentTerminal.NONE)
+
+        // When
+        val order = villageFair.order(cups = 1)
+
+        // Then
+        assertThat(order).offers(StandAction.PAY_AN_ORDER_IN_CASH)
+    }
+
+    @Test
+    fun `should offer no payment for an empty order of a stand that has no payment terminal`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(paymentTerminal = PaymentTerminal.NONE)
 
         // When
         val order = villageFair.order()
