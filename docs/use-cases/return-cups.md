@@ -1,12 +1,10 @@
 # UC9. Return cups (`ReturnCups`)
 
-> **Screen labels are provisional** until the mock-up of the screen is chosen.
+**What it does.** At the counter, a customer brings back one or more reusable cups, and a volunteer in the cash register refunds their cup deposit. Below the cups of the order, the cash register of a stand that lends cups shows « Gobelets rendus », « 1,00 € par gobelet » and the number of cups, 0 until the volunteer counts one with « + », never typing a figure (« − » from 1 cup). « Rembourser la consigne », offered from 1 cup, asks in a dialog « Rembourser la consigne de 2 gobelets ? » (« Rembourser la consigne de 1 gobelet ? » for a single cup), with « 1,00 € par gobelet » but no amount, and records the cup return on « Rembourser »; « Annuler », or closing the dialog, records nothing and keeps the returned cups as counted. A cup return recorded by mistake cannot be cancelled yet, hence the question. The API computes the refund, the number of cups at the cup deposit frozen when the stand opened, and records the cup return for the event, with its number of cups, the cup deposit refunded for each and the time it was recorded at, read on the clock of the server, which no screen shows yet. A cup return has no number and no screen lists the cup returns. The app does not drive the cash box: the volunteer then reads what to give back, « 2 gobelets rendus. Rendez 2,00 € au client. » (« 1 gobelet rendu. Rendez 1,00 € au client. » for a single cup), until they next change the order or the returned cups, or reload the page; having the order in progress paid as it is leaves it next to « Vente enregistrée ». The returned cups start again at 0 for the next customer. The refund is always in cash, even for cups whose deposit was paid by card: a cup is tied to no sale, so the app cannot tell how its deposit was paid. With the sales paid in cash, the cup returns tell what the cash box should hold at the end of the event, and how many cups never came back.
 
-**What it does.** At the counter, a customer brings back one or more reusable cups, and a volunteer in the cash register refunds their cup deposit. Next to the order, the cash register of a stand that lends cups shows « Gobelets rendus » with « − », the number of cups and « + », 0 until the volunteer counts one, never typing a figure; « Rembourser la consigne », offered from 1 cup, asks in a dialog « Rembourser la consigne de 2 gobelets ? » and records the cup return on « Rembourser »; « Annuler », or closing the dialog, records nothing and keeps the returned cups as counted. A cup return recorded by mistake cannot be cancelled yet, hence the question. The API computes the refund, the number of cups at the cup deposit frozen when the stand opened, and records the cup return for the event, with its number of cups, the cup deposit refunded for each and the time it was recorded at, read on the clock of the server, which no screen shows yet. A cup return has no number and no screen lists the cup returns. The app does not drive the cash box: the volunteer then reads what to give back, « 2 gobelets rendus. Rendez 2,00 € au client. », until the first change of the order or of the returned cups, and the returned cups start again at 0 for the next customer. The refund is always in cash, even for cups whose deposit was paid by card: a cup is tied to no sale, so the app cannot tell how its deposit was paid. With the sales paid in cash, the cup returns tell what the cash box should hold at the end of the event, and how many cups never came back.
+Returned cups are refunded apart from the order: the order in progress keeps its items, its cups and its total, and a customer who brings cups back and orders again is refunded, then pays. The stand does not check the returned cups against the cups it lent: the volunteer has the cups in hand, and more cups can come back than the sales hold (a sale cancelled, a sale never recorded); the difference shows at the end of the event. Returning cups is an action of the open stand (`RETURN_CUPS`), offered only by a stand that lends cups (`lendsCups()`), with its link (`returnCups`) on the cash register: the screen shows « Gobelets rendus » only when that link is there. The number of returned cups (`ReturnedCups`) is 1 or more: anything below is refused before the stand is read (`NoCupsToReturn`). `ReturnCups` reads the stand through `StandRepository.getOpen`, asks the `OpenStand` to return the cups (`returnCups`), which refuses at a stand that lends no cups (`StandLendsNoCups`) and otherwise gives the `CupReturn` of the event, an aggregate of its own, tied to no sale, looks for the cup return already recorded under that id (`CupReturnRepository.find`), asks it whether this one is that cup return again (`CupReturn.replayedBy`: the recorded cup return, or a refusal), then saves the `CupReturn` through `CupReturnRepository.save`, which only records it. The stand and the event do not change, so two phones never clash. What returning cups becomes once the stand is closed will be decided with the closing.
 
-Returned cups are refunded apart from the order: the order in progress keeps its items, its cups and its total, and a customer who brings cups back and orders again is refunded, then pays. The stand does not check the returned cups against the cups it lent: the volunteer has the cups in hand, and more cups can come back than the sales hold (a sale cancelled, a sale never recorded); the difference shows at the end of the event. Returning cups is an action of the open stand (`RETURN_CUPS`), offered only by a stand that lends cups (`lendsCups()`), with its link (`returnCups`) on the cash register: the screen shows « Gobelets rendus » only when that link is there. The number of returned cups (`ReturnedCups`) is 1 or more: anything below is refused before the stand is read (`NoCupsToReturn`). `ReturnCups` reads the stand through `StandRepository.getOpen`, asks the `OpenStand` to return the cups (`returnCups`), which refuses at a stand that lends no cups (`StandLendsNoCups`) and otherwise gives the `CupReturn` of the event, an aggregate of its own, tied to no sale, looks for the cup return already recorded under that id (`CupReturnRepository.find`), asks it whether this one is that cup return again (`CupReturn.replayedBy`: the recorded cup return, or a refusal), then saves the `CupReturn` through `CupReturnRepository.save`, which only records it. The stand and the event do not change, so two phones never clash.
-
-The phone draws the id of each cup return (`CupReturnId`) before it asks for the refund: refunding the same returned cups again under the same id, when the answer was lost, records one cup return, which keeps the time it was first recorded at; another number of cups under an id already recorded is refused (`CupReturnAlreadyRecorded`). Returned cups changed after a refund that got no answer are refunded as a new cup return, under a new id. The returned cups stay on the phone, kept through a reload like the order in progress.
+The phone draws the id of each cup return (`CupReturnId`) before it asks for the refund: refunding the same returned cups again under the same id, when the answer was lost, records one cup return, which keeps the time it was first recorded at; another number of cups under an id already recorded is refused (`CupReturnAlreadyRecorded`). When the refund gets no answer, the dialog reads « Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez. » above the question, which stays: « Rembourser » tries again under the same id. A volunteer who declines then still reads it under « Gobelets rendus », with the returned cups as counted, until the returned cups change: the cup return may be recorded though nothing was given back. Returned cups changed after a refund that got no answer are refunded as a new cup return, under a new id. The returned cups stay on the phone, kept through a reload like the order in progress. Should the API still refuse a cup return the screen never sends on its own (`NoCupsToReturn`, `StandLendsNoCups`, `CupReturnAlreadyRecorded`: returned cups kept on the phone that no longer hold, from two tabs of the same phone for instance), the dialog closes, the returned cups start again at 0 and the volunteer reads « Ce retour n'a pas été enregistré : recomptez les gobelets. » until they count a cup again.
 
 **Who.** A volunteer in the cash register of the event, on their phone.
 
@@ -34,15 +32,20 @@ Feature: Return cups
 
   Rule: A cup return is recorded only once the volunteer confirms
 
-    Example: The volunteer is asked before the cup return is recorded
-      Given the returned cups are at 2
+    Scenario Outline: The volunteer is asked before the cup return is recorded
+      Given the returned cups are at <cups>
       When the volunteer starts refunding the returned cups
-      Then they read « Rembourser la consigne de 2 gobelets ? »
+      Then they read « <question> »
       And no cup return is recorded
 
+      Examples:
+        | cups | question                               |
+        | 1    | Rembourser la consigne de 1 gobelet ?  |
+        | 2    | Rembourser la consigne de 2 gobelets ? |
+
     Example: Not refunding after all
-      Given the returned cups are at 2
-      When the volunteer starts refunding the returned cups but cancels
+      Given the volunteer is asked « Rembourser la consigne de 2 gobelets ? »
+      When they decline the refund
       Then no cup return is recorded
       And the returned cups are still at 2
 
@@ -74,6 +77,12 @@ Feature: Return cups
         | change                     |
         | add « Crêpe » to the order |
         | set the returned cups to 1 |
+
+    Example: The order in progress is paid as it is
+      Given the order holds 2 « Limonade 25 cl »
+      And the volunteer just read « 2 gobelets rendus. Rendez 2,00 € au client. »
+      When they have the order paid in cash
+      Then they still read « 2 gobelets rendus. Rendez 2,00 € au client. » next to « Vente enregistrée »
 
   Rule: Once refunded, the returned cups start again at 0
 
@@ -154,11 +163,24 @@ Feature: Return cups
       Then the cup return is refused as already recorded (`CupReturnAlreadyRecorded`)
       And the cup return still holds 2 cups
 
+    Example: Returned cups changed after a refund that got no answer make a new cup return
+      Given 2 returned cups were refunded
+      And their cup return was recorded but the answer never reached the phone
+      And the volunteer then set the returned cups to 3
+      When they refund the returned cups
+      Then « Fête du village » has a cup return of 2 cups and a cup return of 3 cups
+
     Example: The server cannot be reached while refunding
       Given the returned cups are at 2
       And the server cannot be reached
       When the volunteer refunds the returned cups
       Then they read « Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez. »
+      And they are still asked « Rembourser la consigne de 2 gobelets ? »
+
+    Example: Declining once the server could not be reached
+      Given the volunteer read « Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez. » while refunding 2 returned cups
+      When they decline the refund
+      Then they still read « Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez. »
       And the returned cups are still at 2
 
   Rule: The returned cups survive a reload of the page

@@ -476,6 +476,7 @@ describe("Return cups", () => {
       await findSaleRecorded();
       await waitForTotal("Total : 0,00 €");
       expect(await findRefundReminder(GIVE_BACK_2_EUROS)).toBeInTheDocument();
+      expect(querySaleRecorded()).toBeInTheDocument();
     });
 
     it("no longer reads what to give back after a reload", async () => {
