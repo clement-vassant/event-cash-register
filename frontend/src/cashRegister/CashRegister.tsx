@@ -176,9 +176,6 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
       const refusal = cancellationRefusalOf(response)
       if (refusal.kind === 'sessionExpired') {
         onExit('sessionExpired')
-      } else if (refusal.kind === 'eventGone') {
-        forgetOrder(eventId)
-        onExit('eventGone')
       } else if (refusal.kind === 'saleNotFound') {
         setNotice({ kind: 'saleNotFound' })
         setCancellation('closed')

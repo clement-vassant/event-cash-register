@@ -308,7 +308,6 @@ Ce que l'app signale :
 | Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Appuyez de nouveau sur « Annuler la vente » : même si le premier essai était passé, la vente n'est annulée qu'une fois. « Garder la vente » referme la boîte de dialogue, et « Annuler la vente » reste proposé |
 | L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; la vente n'est pas annulée. Une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Annuler la vente » : cette vente ne peut plus être annulée depuis la caisse |
-| La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. » |
 
 ## Pas encore possible
 

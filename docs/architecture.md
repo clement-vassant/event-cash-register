@@ -159,6 +159,5 @@ L'annulation part du bandeau « Vente enregistrée » : il porte le bouton « An
 | Situation pendant une annulation | Ce que fait la caisse (`saleRefusals.ts`) |
 |---|---|
 | 401 | Jeton oublié ; formulaire du code et bandeau « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Vente enregistrée » ni « Annuler la vente » |
-| `EVENT_NOT_FOUND` | Jeton et commande oubliés ; formulaire du code et bandeau « Cette caisse n'existe pas. » |
 | `SALE_NOT_FOUND` | Boîte de dialogue fermée, bandeau « Vente introuvable : elle n'est pas annulée. » à la place de « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide, focus sur le titre « Carte » |
 | Autre échec, ou serveur injoignable | La boîte de dialogue reste ouverte, avec le bandeau « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » et le focus sur « Garder la vente » ; « Annuler la vente » renvoie l'annulation au même lien, sans risque puisque annuler deux fois n'annule qu'une fois |

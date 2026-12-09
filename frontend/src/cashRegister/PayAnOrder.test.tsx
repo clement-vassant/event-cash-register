@@ -30,6 +30,7 @@ import {
 } from "../test/volunteerApi";
 import {
   addButton,
+  cancelSaleButton,
   cardButton,
   cardStep,
   cashButton,
@@ -889,6 +890,21 @@ describe("Pay an order", () => {
       expect(first.saleId).toMatch(UUID);
       expect(replay.saleId).toBe(first.saleId);
       expect(sales.recorded()).toHaveLength(1);
+    });
+
+    it("offers « Annuler la vente » for the sale recorded by the replay after a reload", async () => {
+      const { user, sales } = await openTheCashRegister({ kept: twoLemonades });
+      await waitForTotal("Total : 4,00 €");
+      server.use(sales.answerLostOnce());
+      await user.click(cashButton());
+      await findOrderAlert();
+      const reloaded = await reloadThePage();
+      await waitForTotal("Total : 4,00 €");
+
+      await reloaded.user.click(cashButton());
+
+      await findSaleRecorded();
+      expect(cancelSaleButton()).toBeInTheDocument();
     });
 
     it("pays with another sale id when the order changed after the reload", async () => {
