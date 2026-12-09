@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { CashRegisterCancellation, type CancelledPaymentMethod } from '../screens/CashRegisterCancellation';
 import { CashRegisterOrder, type OrderLine } from '../screens/CashRegisterOrder';
 import { CashRegisterPayment, type SaleAnswer } from '../screens/CashRegisterPayment';
 import { VolunteerCashRegisterScreen, type CashRegisterMenuItem } from '../screens/VolunteerCashRegisterScreen';
@@ -8,8 +9,10 @@ export class Volunteer {
   private readonly cashRegisterScreen: VolunteerCashRegisterScreen;
   private readonly order: CashRegisterOrder;
   private readonly payment: CashRegisterPayment;
+  private readonly cancellation: CashRegisterCancellation;
 
   constructor(page: Page) {
+    this.cancellation = new CashRegisterCancellation(page);
     this.cashRegisterScreen = new VolunteerCashRegisterScreen(page);
     this.order = new CashRegisterOrder(page);
     this.payment = new CashRegisterPayment(page);
@@ -103,7 +106,79 @@ export class Volunteer {
     await this.payment.loseTheNextAnswer();
   }
 
+  /** « Annuler la vente » next to « Vente enregistrée »: the volunteer is asked, nothing is cancelled yet. */
+  async startsCancellingTheSale(): Promise<void> {
+    await this.cancellation.ask();
+  }
+
+  /** « Annuler la vente » in the question. */
+  async confirmsTheCancellation(): Promise<void> {
+    await this.cancellation.confirm();
+  }
+
+  /** « Garder la vente » in the question. */
+  async keepsTheSale(): Promise<void> {
+    await this.cancellation.keep();
+  }
+
+  /** « Annuler la vente », then « Annuler la vente » in the question. */
+  async cancelsTheSale(): Promise<void> {
+    await this.cancellation.ask();
+    await this.cancellation.confirm();
+  }
+
+  /** The phone loses the network right after its next cancellation reached the server: the sale is cancelled, its answer lost. */
+  async losesTheAnswerOfTheNextCancellation(): Promise<void> {
+    await this.cancellation.loseTheNextAnswer();
+  }
+
   // --- Then ----------------------------------------------------------------
+
+  /** « Annuler la vente » next to « Vente enregistrée ». */
+  async isOfferedToCancelTheSale(): Promise<void> {
+    await this.cancellation.expectOffered();
+  }
+
+  async isNotOfferedToCancelTheSale(): Promise<void> {
+    await this.cancellation.expectNotOffered();
+  }
+
+  /** `amount` as the question reads it: `6,00 €`. */
+  async isAskedWhetherToCancelTheSale(amount: string, paymentMethod: CancelledPaymentMethod): Promise<void> {
+    await this.cancellation.expectAsked(amount, paymentMethod);
+  }
+
+  async isNoLongerAskedWhetherToCancelTheSale(): Promise<void> {
+    await this.cancellation.expectNoLongerAsked();
+  }
+
+  async isToldTheSaleMayNotBeCancelled(): Promise<void> {
+    await this.cancellation.expectSaleMaybeNotCancelled();
+  }
+
+  /** « Vente annulée. Si le client a payé, … »: `amount` as the reminder reads it, `6,00 €`. */
+  async readsWhatToGiveBack(amount: string, paymentMethod: CancelledPaymentMethod): Promise<void> {
+    await this.cancellation.expectReminderToGiveBack(amount, paymentMethod);
+  }
+
+  async noLongerReadsWhatToGiveBack(): Promise<void> {
+    await this.cancellation.expectNoReminder();
+  }
+
+  /** The phone never asked the API to cancel a sale. */
+  hasCancelledNoSale(): void {
+    this.cancellation.expectNoCancellationSent();
+  }
+
+  /** The API cancelled the sale `saleId`, asked once. */
+  async hasCancelledTheSale(saleId: string): Promise<void> {
+    await this.cancellation.expectSaleCancelled(saleId);
+  }
+
+  /** The cancellation whose answer was lost and the one sent again cancelled the single sale `saleId`. */
+  async hasCancelledTheSaleOnceAcrossTheRetry(saleId: string): Promise<void> {
+    await this.cancellation.expectSaleCancelledOnceAcrossTheRetry(saleId);
+  }
 
   /** `amount` as the card step reads it: `8,50 €`. */
   readsTheAmountToTypeOnThePaymentTerminal(amount: string): Promise<void> {
