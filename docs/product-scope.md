@@ -15,7 +15,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Elle est facultative selon l'événement ; quand elle existe, il y en a une seule par événement.
 - Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé : 0 par défaut, par exemple pour un client qui a déjà son gobelet. Une commande peut ne compter que des gobelets, sans article.
 - Une buvette dont la consigne est à 0 ne prête pas de gobelets : la caisse ne les montre pas, et une commande avec des gobelets est refusée.
-- Le retour des gobelets est un use case de la V1, sans agrégat dédié.
+- La consigne d'un gobelet rapporté est remboursée au comptoir, en espèces (voir [Retour des gobelets](#retour-des-gobelets)).
 
 ## Ouverture de la buvette
 
@@ -45,7 +45,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Encaissement
 
 - Le bénévole encaisse la commande composée par « Espèces » ou par « Carte ». « Espèces » enregistre la vente en un appui. « Carte » affiche le montant à saisir sur le terminal de paiement (« Saisissez 8,50 € sur le terminal de paiement ») : « Paiement accepté » enregistre la vente, « Annuler » garde la commande. L'app ne pilote pas le terminal et ne vérifie pas le paiement : c'est le bénévole qui confirme.
-- En V1, la vente distingue seulement les espèces de la carte, pour savoir en fin d'événement ce que la caisse doit contenir : l'app ne demande pas les espèces reçues et ne calcule pas la monnaie à rendre.
+- En V1, la vente distingue seulement les espèces de la carte, pour savoir en fin d'événement ce que la caisse doit contenir, une fois retirées les consignes remboursées en espèces (voir [Retour des gobelets](#retour-des-gobelets)) : l'app ne demande pas les espèces reçues et ne calcule pas la monnaie à rendre.
 - La vente garde les noms, les prix et la consigne payés, son moyen de paiement et l'heure du paiement, celle du serveur, qu'aucun écran n'affiche encore. Une vente n'a pas de numéro.
 - Le téléphone tire l'identifiant de la vente avant de demander le paiement : encaisser de nouveau la même commande quand la réponse s'est perdue n'enregistre qu'une vente ; si la commande a changé entre-temps, c'est une nouvelle vente.
 - Après la vente, la caisse revient d'elle-même à une commande vide pour le client suivant, avec « Vente enregistrée » jusqu'au premier appui de la commande suivante.
@@ -62,6 +62,18 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Corriger une vente, c'est l'annuler puis encaisser de nouveau : la commande de la vente annulée revient telle qu'elle était dans la commande en cours, le bénévole peut la modifier et changer le moyen de paiement, ce qui enregistre une nouvelle vente ; si le client repart, il vide la commande.
 - Annuler de nouveau la même vente quand la réponse s'est perdue ne l'annule qu'une fois. Une seule action d'annulation pour les espèces et la carte.
 - Use case à venir : une vue de l'ensemble des ventes pour l'organisateur, qui pourra en annuler après coup, pour diverses raisons.
+
+## Retour des gobelets
+
+- Le bénévole rembourse la consigne des gobelets qu'un client rapporte au comptoir, buvette ouverte seulement, et seulement dans une buvette qui prête des gobelets : une buvette dont la consigne est à 0 ne le propose pas et refuse un retour envoyé quand même.
+- Le retour se fait à part de la commande : un compteur des gobelets rendus, qui change par « + » et « − », sans chiffre à taper, puis une action qui enregistre le retour. La commande en cours et son total ne bougent pas : rendre 2 gobelets et reprendre une crêpe, c'est rendre 2,00 € puis encaisser 2,50 €.
+- Un retour compte au moins 1 gobelet. L'app calcule ce qu'il faut rendre, le nombre de gobelets multiplié par la consigne figée à l'ouverture ; l'écran l'affiche une fois le retour enregistré.
+- Le remboursement est toujours en espèces, même si la consigne a été payée par carte : un gobelet n'est rattaché à aucune vente, l'app ne sait donc pas comment sa consigne a été payée. La boîte à espèces rembourse donc aussi des consignes payées par carte : le fond de caisse doit y suffire. L'app ne le vérifie pas et ne suit pas le contenu de la boîte à espèces ; c'est le bénévole qui rend l'argent.
+- Les gobelets rendus ne sont pas contrôlés contre les gobelets prêtés : plus de gobelets peuvent revenir que les ventes n'en comptent (une vente annulée, une vente jamais enregistrée). L'écart se lira au bilan.
+- Une confirmation dans une boîte de dialogue précède l'enregistrement, parce qu'un retour enregistré ne s'annule pas.
+- Le retour s'enregistre à part des ventes, pour l'événement : son nombre de gobelets, la consigne remboursée pour chacun et son heure, celle du serveur, qu'aucun écran n'affiche encore. Un retour n'a pas de numéro et aucun écran ne liste les retours.
+- Le téléphone tire l'identifiant du retour avant de demander le remboursement : rembourser de nouveau les mêmes gobelets quand la réponse s'est perdue n'enregistre qu'un retour, à l'heure du premier.
+- Les espèces attendues en fin d'événement tiendront compte des consignes remboursées. Ce que devient le retour des gobelets après la clôture se décidera avec la clôture.
 
 ## Associations
 
