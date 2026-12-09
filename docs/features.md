@@ -206,7 +206,7 @@ Le bénévole tient la caisse de la buvette pendant l'événement, sur son tél�
 
 ### Entrer dans la caisse
 
-À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients, puis les encaisser (voir [Saisir une commande](#saisir-une-commande) et [Encaisser une commande](#encaisser-une-commande)).
+À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients, les encaisser et, en cas d'erreur, annuler la vente tout juste enregistrée (voir [Saisir une commande](#saisir-une-commande), [Encaisser une commande](#encaisser-une-commande) et [Annuler une vente](#annuler-une-vente)).
 
 1. Scannez le QR code que l'organisateur montre une fois la buvette ouverte, ou ouvrez le lien qu'il vous a envoyé. Le téléphone affiche « Caisse bénévoles », sans demander de mot de passe ; la page ne montre rien de l'événement tant que le code n'est pas tapé.
 2. Tapez le code d'accès bénévoles que l'organisateur vous a donné dans « Code d'accès » (le téléphone propose son clavier de chiffres), puis appuyez sur « Entrer » (le bouton affiche « Vérification… » pendant la vérification).
@@ -270,11 +270,11 @@ Par carte :
 2. Tapez ce montant sur le terminal de paiement et faites payer le client. L'app ne pilote pas le terminal et ne sait pas si le paiement est passé : c'est vous qui le confirmez.
 3. Si le terminal accepte le paiement, appuyez sur « Paiement accepté » : la vente est enregistrée (le bouton affiche « Enregistrement… »). Si le paiement est refusé ou si le client change d'avis, appuyez sur « Annuler » : rien n'est enregistré et la commande reste telle quelle, à encaisser autrement ou à modifier.
 
-Une fois la vente enregistrée, la caisse revient d'elle-même à une commande vide (« Commande vide », « Total : 0,00 € ») et confirme « Vente enregistrée » ; ce message disparaît au premier appui de la commande suivante.
+Une fois la vente enregistrée, la caisse revient d'elle-même à une commande vide (« Commande vide », « Total : 0,00 € ») et confirme « Vente enregistrée », avec à côté le bouton « Annuler la vente » (voir [Annuler une vente](#annuler-une-vente)) ; ce message disparaît au premier appui de la commande suivante.
 
 Pendant l'étape « Carte » et pendant l'enregistrement, « + » et « − » ne répondent pas : la commande ne change plus tant que le paiement est en cours.
 
-Attention : une vente enregistrée ne s'annule pas encore dans l'app. Un appui par erreur sur « Espèces » enregistre la vente.
+Attention : un appui par erreur sur « Espèces » enregistre la vente. Annulez-la aussitôt, avant de commencer la commande suivante (voir [Annuler une vente](#annuler-une-vente)).
 
 Ce que l'app signale :
 
@@ -282,11 +282,33 @@ Ce que l'app signale :
 |---|---|
 | Le serveur ne répond pas pendant l'enregistrement | « Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez. », et le bouton « Réessayer » remplace « Espèces » et « Carte ». La commande reste en place. Appuyez sur « Réessayer » sans modifier la commande : même si le premier essai était passé, l'app n'enregistre qu'une seule vente. Pour une carte, « Réessayer » ne redemande pas le montant |
 | Vous modifiez ou videz la commande au lieu de réessayer | Le message disparaît, et la commande modifiée s'encaisse comme une nouvelle vente : si le premier essai était passé, il reste enregistré |
-| La page s'est rechargée avant la réponse | La commande revient avec « Espèces » et « Carte » : appuyez sur le même moyen de paiement, l'app n'enregistre qu'une seule vente |
-| Un essai resté sans réponse avait déjà enregistré la vente, et vous touchez ensuite l'autre moyen de paiement | « Cette commande était déjà encaissée : la vente est enregistrée. » ; la caisse repart d'une commande vide, sans seconde vente. La vente garde le moyen de paiement du premier essai |
+| La page s'est rechargée avant la réponse | La commande revient avec « Espèces » et « Carte » : appuyez sur le même moyen de paiement, l'app n'enregistre qu'une seule vente, et propose « Annuler la vente » comme après tout encaissement |
+| Un essai resté sans réponse avait déjà enregistré la vente, et vous touchez ensuite l'autre moyen de paiement | « Cette commande était déjà encaissée : la vente est enregistrée. » ; la caisse repart d'une commande vide, sans seconde vente. La vente garde le moyen de paiement du premier essai, et ne peut plus être annulée : « Annuler la vente » n'est pas proposé |
 | La commande gardée sur le téléphone ne correspond plus à la buvette | « Cette commande n'était plus valable : elle a été vidée. », rien n'est enregistré et la commande repart vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande revient avec « Espèces » et « Carte », et l'encaisser de nouveau n'enregistre qu'une seule vente |
 | La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
+
+### Annuler une vente
+
+À quoi ça sert : revenir sur la vente que vous venez d'enregistrer, après un appui par erreur, un mauvais moyen de paiement ou un client qui change d'avis. La vente n'est pas effacée : elle reste enregistrée comme annulée. Sa commande revient à l'écran, pour être corrigée et encaissée de nouveau.
+
+1. Juste après l'encaissement, à côté de « Vente enregistrée », appuyez sur « Annuler la vente ».
+2. Une boîte de dialogue demande, par exemple, « Annuler la vente de 4,00 € en espèces ? » (« Annuler la vente de 2,50 € par carte ? » pour une vente payée par carte). Appuyez sur « Annuler la vente » pour confirmer (le bouton affiche « Annulation… » pendant l'enregistrement), ou sur « Garder la vente » : rien ne change, et « Vente enregistrée » reste affiché avec « Annuler la vente ». Fermer la boîte de dialogue sans choisir garde aussi la vente.
+3. L'app rappelle ce qu'il faut rendre au client : « Vente annulée. Si le client a payé, rendez-lui 4,00 €. » pour des espèces, « Vente annulée. Si le client a payé, remboursez 4,00 € sur le terminal de paiement. » pour une carte. C'est vous qui rendez l'argent : l'app ne pilote ni la caisse ni le terminal de paiement.
+4. La commande de la vente annulée revient telle qu'elle était, articles et gobelets compris, avec son total. Modifiez-la si besoin, puis encaissez-la de nouveau, au besoin par l'autre moyen de paiement : c'est une nouvelle vente, et la vente annulée le reste. Si le client repart, appuyez sur « Vider la commande ».
+
+Jusqu'à quand : seule la vente que vous venez d'enregistrer sur ce téléphone s'annule, tant que « Vente enregistrée » est affiché, sans limite de temps. Le premier appui de la commande suivante ou un rechargement de la page retire « Annuler la vente » : la vente ne peut alors plus être annulée depuis la caisse. Une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas.
+
+Le rappel de ce qu'il faut rendre disparaît au premier changement de la commande revenue, quand vous la videz ou quand vous l'encaissez ; il ne revient pas après un rechargement de la page, mais la commande, elle, est gardée.
+
+Ce que l'app signale :
+
+| Situation | Ce qui se passe |
+|---|---|
+| Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Appuyez de nouveau sur « Annuler la vente » : même si le premier essai était passé, la vente n'est annulée qu'une fois. « Garder la vente » referme la boîte de dialogue, et « Annuler la vente » reste proposé |
+| L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
+| L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; la vente n'est pas annulée. Une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Annuler la vente » : cette vente ne peut plus être annulée depuis la caisse |
+| La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. » |
 
 ## Pas encore possible
 
@@ -298,7 +320,8 @@ Ce que l'app signale :
 - Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
 - Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
 - Ne proposer que « Espèces » quand la buvette n'a pas de terminal de carte : « Espèces » et « Carte » sont toujours proposés tous les deux.
-- Corriger ou annuler une vente une fois encaissée, même après un appui par erreur sur « Espèces ».
+- Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup.
+- Rembourser le client depuis l'app : après une annulation, l'app rappelle seulement ce qu'il faut rendre.
 - Retrouver les ventes enregistrées, leur heure ou un numéro de vente : aucun écran ne les affiche.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
