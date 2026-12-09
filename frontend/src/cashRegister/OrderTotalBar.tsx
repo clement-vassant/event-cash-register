@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
-import type { OrderView } from '../api/volunteerApi'
+import type { Order, OrderView, SaleView } from '../api/volunteerApi'
 import { formatCents } from '../format/euros'
 import { Banner } from '../ui/Banner'
 import { LinkButton } from '../ui/LinkButton'
@@ -23,7 +23,13 @@ export type Payment =
   | { kind: 'recording'; relation: PaymentRelation; retried: boolean }
   | { kind: 'unconfirmed'; relation: PaymentRelation }
 
-export type OrderNotice = 'saleRecorded' | 'staleOrderEmptied' | 'saleAlreadyRecorded'
+export type OrderNotice =
+  // The sale just recorded is known by this banner only: when it goes, the sale can no longer be cancelled.
+  | { kind: 'saleRecorded'; sale: SaleView; selection: Order }
+  | { kind: 'saleCancelled'; sale: SaleView }
+  | { kind: 'saleNotFound' }
+  | { kind: 'staleOrderEmptied' }
+  | { kind: 'saleAlreadyRecorded' }
 
 type Props = {
   pricing: Pricing
@@ -37,12 +43,40 @@ type Props = {
   onChooseCard: () => void
   onCancelCard: () => void
   onRetrySale: () => void
+  onAskToCancel: () => void
 }
 
-const NOTICES = {
-  saleRecorded: <Banner tone="success">Vente enregistrée</Banner>,
-  staleOrderEmptied: <Banner tone="info">Cette commande n'était plus valable : elle a été vidée.</Banner>,
-  saleAlreadyRecorded: <Banner tone="info">Cette commande était déjà encaissée : la vente est enregistrée.</Banner>,
+function Notice({ notice, onAskToCancel }: { notice: OrderNotice; onAskToCancel: () => void }) {
+  switch (notice.kind) {
+    case 'saleRecorded':
+      return (
+        <Banner
+          tone="success"
+          action={
+            <LinkButton variant="text" link={notice.sale._links.cancelASale} onFollow={onAskToCancel}>
+              Annuler la vente
+            </LinkButton>
+          }
+        >
+          Vente enregistrée
+        </Banner>
+      )
+    case 'saleCancelled':
+      return (
+        <Banner tone="info">
+          Vente annulée. Si le client a payé,{' '}
+          {notice.sale.paymentMethod === 'CASH'
+            ? `rendez-lui ${formatCents(notice.sale.totalCents)}.`
+            : `remboursez ${formatCents(notice.sale.totalCents)} sur le terminal de paiement.`}
+        </Banner>
+      )
+    case 'saleNotFound':
+      return <Banner tone="error">Vente introuvable : elle n'est pas annulée.</Banner>
+    case 'staleOrderEmptied':
+      return <Banner tone="info">Cette commande n'était plus valable : elle a été vidée.</Banner>
+    case 'saleAlreadyRecorded':
+      return <Banner tone="info">Cette commande était déjà encaissée : la vente est enregistrée.</Banner>
+  }
 }
 const SALE_MAYBE_NOT_RECORDED =
   "Impossible de joindre le serveur. La vente n'est peut-être pas enregistrée : réessayez."
@@ -59,6 +93,7 @@ export function OrderTotalBar({
   onChooseCard,
   onCancelCard,
   onRetrySale,
+  onAskToCancel,
 }: Props) {
   const [confirming, setConfirming] = useState(false)
   const cancelRef = useRef<HTMLButtonElement>(null)
@@ -113,7 +148,7 @@ export function OrderTotalBar({
         />
       ) : (
         <Stack spacing={2}>
-          {notice !== undefined && NOTICES[notice]}
+          {notice !== undefined && <Notice notice={notice} onAskToCancel={onAskToCancel} />}
           {payment.kind === 'unconfirmed' && <Banner tone="error">{SALE_MAYBE_NOT_RECORDED}</Banner>}
           {pricing.kind === 'unreachable' && (
             <Stack spacing={1}>
