@@ -19,7 +19,7 @@ object EventFixtures {
         paymentTerminal: PaymentTerminal = PaymentTerminal.AVAILABLE,
         version: Long = 0,
     ): EventInPreparation =
-        EventInPreparation.hydrate(
+        Event.hydrate(
             id = id,
             association = association,
             name = EventName.hydrate(name),
@@ -29,8 +29,9 @@ object EventFixtures {
             menu = menu,
             cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
             paymentTerminal = paymentTerminal,
+            status = EventStatus.IN_PREPARATION,
             version = version,
-        )
+        ) as EventInPreparation
 }
 
 /** Saves [event] as prepared, then with its stand open: the repository only takes each version of an event after the previous one. */

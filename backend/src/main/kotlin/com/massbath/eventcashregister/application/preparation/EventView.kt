@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventInPreparation
+import com.massbath.eventcashregister.domain.event.EventStatus
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
@@ -38,11 +39,7 @@ data class EventView(
                 date = event.date.value,
                 cashFloatCents = event.cashFloat.amount.cents,
                 volunteerAccessCode = event.accessCode.value,
-                status =
-                    when (event) {
-                        is EventInPreparation -> EventStatus.IN_PREPARATION
-                        is OpenEvent -> EventStatus.OPEN
-                    },
+                status = event.status,
                 cupDepositCents = event.cupDeposit.amount.cents,
                 lendsCups = event.cupDeposit.lendsCups(),
                 paymentTerminal = event.paymentTerminal,
@@ -59,8 +56,6 @@ data class EventView(
             )
     }
 }
-
-enum class EventStatus { IN_PREPARATION, OPEN }
 
 data class MenuItemView(
     val id: UUID,

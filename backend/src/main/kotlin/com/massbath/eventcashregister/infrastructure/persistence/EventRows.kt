@@ -7,13 +7,12 @@ import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
-import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
+import com.massbath.eventcashregister.domain.event.EventStatus
 import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.MenuItemName
-import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
@@ -55,17 +54,11 @@ private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
     val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
     val accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!)
     val cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!))
-    val paymentTerminal =
-        PaymentTerminal.entries.find { it.name == paymentTerminal }
-            ?: error("Unknown payment terminal $paymentTerminal for event $id")
     val version = version!!
     val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
-    return when (status) {
-        IN_PREPARATION ->
-            EventInPreparation.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
-        OPEN -> OpenEvent.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
-        else -> error("Unknown event status $status for event $id")
-    }
+    val paymentTerminal = PaymentTerminal.valueOf(paymentTerminal!!)
+    val status = EventStatus.valueOf(status!!)
+    return Event.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, status, version)
 }
 
 private fun MenuItemRecord.toMenuItem(): MenuItem =
