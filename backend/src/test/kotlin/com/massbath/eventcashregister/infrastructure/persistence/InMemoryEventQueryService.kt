@@ -1,12 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.application.preparation.EventQueryService
-import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.Event
-import com.massbath.eventcashregister.domain.event.EventInPreparation
-import com.massbath.eventcashregister.domain.event.OpenEvent
 import java.time.LocalDate
 import java.util.Arrays
 
@@ -45,9 +42,6 @@ class InMemoryEventQueryService(
             id.value,
             name.value,
             date.value,
-            when (this) {
-                is EventInPreparation -> EventStatus.IN_PREPARATION
-                is OpenEvent -> EventStatus.OPEN
-            },
+            status,
         )
 }

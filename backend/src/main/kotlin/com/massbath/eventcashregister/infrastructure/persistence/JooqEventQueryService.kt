@@ -1,9 +1,9 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.application.preparation.EventQueryService
-import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.domain.association.AssociationId
+import com.massbath.eventcashregister.domain.event.EventStatus
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
 import org.jooq.DSLContext
 import org.jooq.impl.DSL
@@ -35,15 +35,8 @@ class JooqEventQueryService(
                     id = record[EVENT.ID]!!,
                     name = record[EVENT.NAME]!!,
                     date = record[EVENT.DATE]!!,
-                    status = record[EVENT.STATUS]!!.toEventStatus(),
+                    status = EventStatus.valueOf(record[EVENT.STATUS]!!),
                 )
             }
     }
-
-    private fun String.toEventStatus(): EventStatus =
-        when (this) {
-            IN_PREPARATION -> EventStatus.IN_PREPARATION
-            OPEN -> EventStatus.OPEN
-            else -> error("Unknown event status $this")
-        }
 }
