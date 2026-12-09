@@ -83,6 +83,8 @@ class EventAssert(
 
     fun hasCupDepositOfCents(cents: Long): EventAssert = check("cup deposit", actual.cupDeposit, CupDeposit.hydrate(Money.ofCents(cents)))
 
+    fun hasNoCupDeposit(): EventAssert = check("cup deposit", actual.cupDeposit, CupDeposit.NONE)
+
     fun lendsCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), true)
 
     fun doesNotLendCups(): EventAssert = check("lending of cups", actual.cupDeposit.lendsCups(), false)
@@ -201,8 +203,15 @@ class EventViewAssert(
 
     fun offersNoAction(): EventViewAssert = offersOnly()
 
-    fun doesNotOffer(action: EventAction): EventViewAssert {
-        if (action in actual.actions) failWithMessage("Expected the shown event not to offer %s but it offers %s", action, actual.actions)
+    fun offers(vararg actions: EventAction): EventViewAssert {
+        val missing = actions.toSet() - actual.actions
+        if (missing.isNotEmpty()) failWithMessage("Expected the shown event to offer %s but it only offers %s", missing, actual.actions)
+        return this
+    }
+
+    fun doesNotOffer(vararg actions: EventAction): EventViewAssert {
+        val offered = actions.toSet() intersect actual.actions
+        if (offered.isNotEmpty()) failWithMessage("Expected the shown event not to offer %s but it offers %s", offered, actual.actions)
         return this
     }
 

@@ -13,8 +13,12 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Consigne gobelets
 
 - Elle est facultative selon l'événement ; quand elle existe, il y en a une seule par événement.
+- L'organisateur dit, sur la page de l'événement en préparation, si la buvette prête des gobelets, par un interrupteur sur la ligne « Consigne gobelet » (« Prêter des gobelets consignés »). Il s'applique aussitôt, sans rien à valider, comme celui du paiement par carte bancaire (voir [Encaissement](#encaissement)). Un nouvel événement ne prête pas de gobelets.
+- Une buvette qui commence à prêter des gobelets part d'une consigne de 1,00 €, la consigne de départ : c'est l'app qui la donne, et l'organisateur la change ensuite par « Modifier ».
+- Éteindre l'interrupteur oublie le montant : la buvette n'a plus de consigne (« Consigne gobelet : aucune »), et le rallumer repart de 1,00 €.
+- La consigne est strictement supérieure à 0 : un montant de 0 est refusé, seul l'interrupteur dit « aucune ».
 - Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé : 0 par défaut, par exemple pour un client qui a déjà son gobelet. Une commande peut ne compter que des gobelets, sans article.
-- Une buvette dont la consigne est à 0 ne prête pas de gobelets : la caisse ne les montre pas, et une commande avec des gobelets est refusée.
+- La caisse d'une buvette qui ne prête pas de gobelets ne les montre pas, et une commande avec des gobelets y est refusée.
 - La consigne d'un gobelet rapporté est remboursée au comptoir, en espèces (voir [Retour des gobelets](#retour-des-gobelets)).
 
 ## Ouverture de la buvette

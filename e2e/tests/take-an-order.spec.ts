@@ -20,7 +20,7 @@ test.describe('TakeAnOrder', () => {
    * The organizer opened the stand earlier, from their own laptop: the phone holds no organizer session.
    * Returns the name of the event and the link of its cash register.
    */
-  async function anOpenStand(organizer: Organizer, cupDepositCents: number): Promise<{ eventName: string; link: string }> {
+  async function anOpenStand(organizer: Organizer, cupDepositCents: number | 'no cups'): Promise<{ eventName: string; link: string }> {
     const eventName = uniqueName('Village fair');
     const eventId = await organizer.hasPreparedAnEventInAnEarlierSession({
       name: eventName,
@@ -30,7 +30,7 @@ test.describe('TakeAnOrder', () => {
     });
     await organizer.hasAddedAnItemToTheMenu(eventId, { name: lemonade, category: 'DRINK', priceCents: 200 });
     await organizer.hasAddedAnItemToTheMenu(eventId, { name: crepe, category: 'FOOD', priceCents: 250 });
-    if (cupDepositCents > 0) await organizer.hasSetTheCupDeposit(eventId, cupDepositCents);
+    if (cupDepositCents !== 'no cups') await organizer.hasSetTheCupDeposit(eventId, cupDepositCents);
     await organizer.hasOpenedTheStand(eventId);
     return { eventName, link: await organizer.sharesTheCashRegisterLink(eventId) };
   }
@@ -148,8 +148,8 @@ test.describe('TakeAnOrder', () => {
   test('volunteer takes an order on a stand that lends no cups @volunteer', async ({ page }) => {
     const volunteer = new Volunteer(page);
 
-    await given('a volunteer in the cash register of an open stand whose cup deposit is 0', async () => {
-      const stand = await anOpenStand(new Organizer(page), 0);
+    await given('a volunteer in the cash register of an open stand that lends no cups', async () => {
+      const stand = await anOpenStand(new Organizer(page), 'no cups');
       await volunteer.hasEnteredTheCashRegister(stand.link, accessCode, stand.eventName);
     });
 

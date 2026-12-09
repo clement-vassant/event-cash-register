@@ -349,7 +349,7 @@ function orderRefusal(code: SaleRefusalCode, path: string, detail?: string) {
     STAND_LENDS_NO_CUPS: [
       400,
       "Stand lends no cups",
-      "The stand lends no cups: its cup deposit is 0.",
+      "The stand lends no cups.",
     ],
     INVALID_QUANTITY: [
       400,
@@ -890,7 +890,7 @@ function cupReturnRefusal(
     STAND_LENDS_NO_CUPS: [
       400,
       "Stand lends no cups",
-      "The stand lends no cups: its cup deposit is 0.",
+      "The stand lends no cups.",
     ],
     CUP_RETURN_ALREADY_RECORDED: [
       409,

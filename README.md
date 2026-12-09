@@ -27,7 +27,7 @@ Monorepo :
 - Il prépare un événement : nom, date, fond de caisse et code d'accès des bénévoles ; l'événement naît en préparation, avec une carte vide.
 - Il ouvre chaque événement sur sa page, code d'accès des bénévoles compris.
 - Il compose la carte depuis la page de l'événement tant qu'il est en préparation : il ajoute, modifie ou retire des articles (nom, catégorie Boissons ou Nourriture, prix).
-- Il fixe la consigne gobelet de l'événement, ou la laisse à « aucune » si la buvette ne prête pas de gobelets.
+- Il dit par un interrupteur si la buvette prête des gobelets consignés : la consigne gobelet part alors de 1,00 €, et il en change le montant s'il le veut ; sinon l'événement reste à « Consigne gobelet : aucune ».
 - Il dit si la buvette accepte le paiement par carte bancaire, selon qu'elle a ou non un terminal de paiement : sans terminal, la caisse des bénévoles ne propose que « Espèces ».
 - Le jour J, il ouvre la buvette d'un événement dont la carte a au moins un article : la carte, la consigne et le paiement par carte bancaire sont figés, et il partage aux bénévoles le lien de leur caisse par un QR code, avec le code d'accès.
 - Le bénévole qui scanne le QR code entre dans la caisse avec le code d'accès, sans compte : il y voit le nom de l'événement et sa carte avec les prix, et y reste 12 heures sur son téléphone, sans retaper le code ; trop de codes faux en une minute bloquent les essais, une minute au plus.

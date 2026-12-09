@@ -71,6 +71,15 @@ export class OrganizerApi {
     return body.id;
   }
 
+  /** A stand that starts lending cups starts at the starting cup deposit, 1,00 €. */
+  async startLendingCups(eventId: string): Promise<void> {
+    const response = await this.request.put(`/api/events/${encodeURIComponent(eventId)}/cup-lending`, {
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'cup lending started through the API').toBe(204);
+  }
+
+  /** The stand of the event must lend cups: `startLendingCups` first on a new event. */
   async setTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
     const response = await this.request.put(`/api/events/${encodeURIComponent(eventId)}/cup-deposit`, {
       data: { cupDepositCents },

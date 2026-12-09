@@ -10,6 +10,8 @@ import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITE
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_PAYMENT_TERMINAL
+import com.massbath.eventcashregister.domain.event.EventAction.START_LENDING_CUPS
+import com.massbath.eventcashregister.domain.event.EventAction.STOP_LENDING_CUPS
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.Menu
@@ -71,7 +73,7 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should show a cup deposit of 0 as a stand that does not lend cups`() {
+    fun `should show a stand that lends no cups without a cup deposit`() {
         val event = villageFairInPreparation(cupDepositCents = 0)
         events.save(event)
 
@@ -81,7 +83,7 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should show a cup deposit above 0 as a stand that lends cups`() {
+    fun `should show the cup deposit of a stand that lends cups`() {
         val event = villageFairInPreparation(cupDepositCents = 100)
         events.save(event)
 
@@ -111,13 +113,53 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer to add a menu item, to set the cup deposit and to set the payment terminal while the event is in preparation`() {
+    fun `should offer to add a menu item, to start lending cups and to set the payment terminal on a newly prepared event`() {
         val event = villageFairInPreparation()
         events.save(event)
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, SET_THE_PAYMENT_TERMINAL)
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, START_LENDING_CUPS, SET_THE_PAYMENT_TERMINAL)
+    }
+
+    @Test
+    fun `should offer to start lending cups while the stand of an event in preparation lends none`() {
+        val event = villageFairInPreparation(cupDepositCents = 0)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isInPreparation().offers(START_LENDING_CUPS)
+    }
+
+    @Test
+    fun `should offer neither to set the cup deposit nor to stop lending cups while the stand lends no cups`() {
+        val event = villageFairInPreparation(cupDepositCents = 0)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isInPreparation().doesNotOffer(SET_THE_CUP_DEPOSIT, STOP_LENDING_CUPS)
+    }
+
+    @Test
+    fun `should offer to set the cup deposit and to stop lending cups while the stand of an event in preparation lends cups`() {
+        val event = villageFairInPreparation(cupDepositCents = 100)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isInPreparation().offers(SET_THE_CUP_DEPOSIT, STOP_LENDING_CUPS)
+    }
+
+    @Test
+    fun `should not offer to start lending cups while the stand already lends them`() {
+        val event = villageFairInPreparation(cupDepositCents = 100)
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isInPreparation().doesNotOffer(START_LENDING_CUPS)
     }
 
     @Test
@@ -141,7 +183,7 @@ class ShowAnEventTest {
         val view = showAnEvent(ourAssociation, event.id)
 
         // Then
-        assertThat(view).offersOnly(ADD_A_MENU_ITEM, SET_THE_CUP_DEPOSIT, SET_THE_PAYMENT_TERMINAL, OPEN_THE_STAND)
+        assertThat(view).offersOnly(ADD_A_MENU_ITEM, START_LENDING_CUPS, SET_THE_PAYMENT_TERMINAL, OPEN_THE_STAND)
     }
 
     @Test
@@ -212,6 +254,19 @@ class ShowAnEventTest {
         val view = showAnEvent(ourAssociation, event.id)
 
         assertThat(view).offersNoAction()
+    }
+
+    @Test
+    fun `should offer no action on an open event that lends cups, its cup deposit being frozen`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 100))
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view)
+            .isOpen()
+            .lendsCups()
+            .hasCupDepositOfCents(100)
+            .offersNoAction()
     }
 
     @Test
