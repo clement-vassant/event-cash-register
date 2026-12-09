@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CARD
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
+import com.massbath.eventcashregister.domain.sale.SaleAction.CANCEL_A_SALE
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemorySaleRepository
@@ -84,7 +85,7 @@ class PayAnOrderByCardTest {
     }
 
     @Test
-    fun `should answer the sale paid by card with its id, total and payment method`() {
+    fun `should answer the sale paid by card with its id, total and payment method, and offer to cancel it`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
         val saleId = aSaleId()
@@ -93,7 +94,7 @@ class PayAnOrderByCardTest {
         val sale = villageFair.payByCard(saleId, lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CARD))
+        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CARD, actions = setOf(CANCEL_A_SALE)))
     }
 
     // Rule: An empty order cannot be paid

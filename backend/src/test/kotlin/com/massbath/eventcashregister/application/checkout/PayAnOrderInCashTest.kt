@@ -19,6 +19,7 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
+import com.massbath.eventcashregister.domain.sale.SaleAction.CANCEL_A_SALE
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemorySaleRepository
@@ -88,7 +89,7 @@ class PayAnOrderInCashTest {
     }
 
     @Test
-    fun `should answer the sale recorded with its id, total and payment method`() {
+    fun `should answer the sale recorded with its id, total and payment method, and offer to cancel it`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 100)
         val saleId = aSaleId()
@@ -97,7 +98,7 @@ class PayAnOrderInCashTest {
         val sale = villageFair.payInCash(saleId, lemonadeId to 2, crepeId to 1, cups = 2)
 
         // Then
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CASH))
+        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 850, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     @Test
@@ -145,7 +146,7 @@ class PayAnOrderInCashTest {
             .withCups(1)
             .paidBy(CASH)
             .totalingCents(100)
-        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 100, paymentMethod = CASH))
+        assertThat(sale).isEqualTo(SaleView(id = saleId.value, totalCents = 100, paymentMethod = CASH, actions = setOf(CANCEL_A_SALE)))
     }
 
     // Rule: Paying the same order twice records one sale

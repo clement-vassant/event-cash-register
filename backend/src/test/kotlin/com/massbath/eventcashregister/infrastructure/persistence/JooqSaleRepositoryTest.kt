@@ -8,6 +8,8 @@ import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.sale.CancelledSale
+import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
@@ -38,21 +40,24 @@ class JooqSaleRepositoryTest :
     // The port only records: the rows are read back here, column by column, whatever the Java types jOOQ maps them to.
     override fun recordedSalesOf(event: EventId): List<Sale> =
         dsl
-            .select(SALE.ID, SALE.CUPS, SALE.CUP_DEPOSIT_CENTS, SALE.PAYMENT_METHOD, SALE.PAID_AT)
+            .select(SALE.ID, SALE.CUPS, SALE.CUP_DEPOSIT_CENTS, SALE.PAYMENT_METHOD, SALE.PAID_AT, SALE.CANCELLED_AT)
             .from(SALE)
             .where(SALE.EVENT_ID.eq(event.value))
             .fetch()
             .map { row ->
                 val id = row.get(SALE.ID, UUID::class.java)
-                Sale.hydrate(
-                    id = SaleId(id),
-                    eventId = event,
-                    lines = linesOf(id),
-                    cups = CupCount.hydrate(row.get(SALE.CUPS, Int::class.javaObjectType)),
-                    cupDeposit = CupDeposit.hydrate(Money.ofCents(row.get(SALE.CUP_DEPOSIT_CENTS, Long::class.javaObjectType))),
-                    paymentMethod = PaymentMethod.valueOf(row.get(SALE.PAYMENT_METHOD, String::class.java)),
-                    paidAt = row.get(SALE.PAID_AT, Instant::class.java),
-                )
+                val paid =
+                    PaidSale.hydrate(
+                        id = SaleId(id),
+                        eventId = event,
+                        lines = linesOf(id),
+                        cups = CupCount.hydrate(row.get(SALE.CUPS, Int::class.javaObjectType)),
+                        cupDeposit = CupDeposit.hydrate(Money.ofCents(row.get(SALE.CUP_DEPOSIT_CENTS, Long::class.javaObjectType))),
+                        paymentMethod = PaymentMethod.valueOf(row.get(SALE.PAYMENT_METHOD, String::class.java)),
+                        paidAt = row.get(SALE.PAID_AT, Instant::class.java),
+                    )
+                val cancelledAt: Instant? = row.get(SALE.CANCELLED_AT, Instant::class.java)
+                if (cancelledAt == null) paid else CancelledSale.hydrate(paid, cancelledAt)
             }
 
     private fun linesOf(sale: UUID): List<SaleLine> =
