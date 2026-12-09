@@ -1,5 +1,7 @@
 package com.massbath.eventcashregister.domain.sale
 
+import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.error.SaleCancelled
 import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventId
@@ -17,20 +19,47 @@ import java.time.Instant
  * were paid, so that a later change of the menu never changes what was taken.
  */
 @AggregateRoot
-@ConsistentCopyVisibility
-data class Sale private constructor(
-    @field:Identity val id: SaleId,
-    val eventId: EventId,
-    val lines: List<SaleLine>,
-    val cups: CupCount,
-    val cupDeposit: CupDeposit,
-    val paymentMethod: PaymentMethod,
-    val paidAt: Instant,
-) {
+sealed interface Sale {
+    @get:Identity
+    val id: SaleId
+    val eventId: EventId
+    val lines: List<SaleLine>
+    val cups: CupCount
+    val cupDeposit: CupDeposit
+    val paymentMethod: PaymentMethod
+    val paidAt: Instant
     val total: Money get() = lines.fold(cupDeposit * cups) { total, line -> total + line.amount }
 
-    /** The same payment, whenever it was made: the phone pays an order again when the answer of the first payment was lost. */
-    fun isSamePaymentAs(other: Sale): Boolean = this == other.copy(paidAt = paidAt)
+    val availableActions: Set<SaleAction>
+
+    /** Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost. */
+    fun cancel(now: Instant): CancelledSale
+
+    /** Judges [payment], made under the id of this sale already recorded: it is this sale paid again, or it is refused. */
+    fun replayedBy(payment: PaidSale)
+}
+
+@AggregateRoot
+@ConsistentCopyVisibility
+data class PaidSale private constructor(
+    @field:Identity override val id: SaleId,
+    override val eventId: EventId,
+    override val lines: List<SaleLine>,
+    override val cups: CupCount,
+    override val cupDeposit: CupDeposit,
+    override val paymentMethod: PaymentMethod,
+    override val paidAt: Instant,
+) : Sale {
+    override val availableActions: Set<SaleAction> get() = setOf(SaleAction.CANCEL_A_SALE)
+
+    override fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
+
+    override fun replayedBy(payment: PaidSale) {
+        if (!isSamePaymentAs(payment)) throw SaleAlreadyRecorded()
+    }
+
+    // Whenever it was made: the phone pays an order again when the answer of the first payment was lost.
+    private fun isSamePaymentAs(other: PaidSale): Boolean = this == other.copy(paidAt = paidAt)
 
     companion object {
         internal fun of(
@@ -41,7 +70,7 @@ data class Sale private constructor(
             cupDeposit: CupDeposit,
             paymentMethod: PaymentMethod,
             paidAt: Instant,
-        ): Sale = Sale(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
+        ): PaidSale = PaidSale(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
 
         fun hydrate(
             id: SaleId,
@@ -51,7 +80,44 @@ data class Sale private constructor(
             cupDeposit: CupDeposit,
             paymentMethod: PaymentMethod,
             paidAt: Instant,
-        ): Sale = Sale(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
+        ): PaidSale = PaidSale(id, eventId, lines, cups, cupDeposit, paymentMethod, paidAt)
+    }
+}
+
+/**
+ * A sale recorded by mistake, or whose customer changed their mind: it stays recorded with everything it held, and counts in no total.
+ * It holds what the paid sale held rather than the paid sale itself: an aggregate root does not hold another one.
+ */
+@AggregateRoot
+@ConsistentCopyVisibility
+data class CancelledSale private constructor(
+    @field:Identity override val id: SaleId,
+    override val eventId: EventId,
+    override val lines: List<SaleLine>,
+    override val cups: CupCount,
+    override val cupDeposit: CupDeposit,
+    override val paymentMethod: PaymentMethod,
+    override val paidAt: Instant,
+    val cancelledAt: Instant,
+) : Sale {
+    override val availableActions: Set<SaleAction> get() = emptySet()
+
+    override fun cancel(now: Instant): CancelledSale = this
+
+    // Even the very same order: the id of a cancelled sale is never used again, its order is paid under a new one.
+    override fun replayedBy(payment: PaidSale): Unit = throw SaleCancelled()
+
+    companion object {
+        internal fun of(
+            sale: PaidSale,
+            cancelledAt: Instant,
+        ): CancelledSale = hydrate(sale, cancelledAt)
+
+        fun hydrate(
+            sale: PaidSale,
+            cancelledAt: Instant,
+        ): CancelledSale =
+            CancelledSale(sale.id, sale.eventId, sale.lines, sale.cups, sale.cupDeposit, sale.paymentMethod, sale.paidAt, cancelledAt)
     }
 }
 

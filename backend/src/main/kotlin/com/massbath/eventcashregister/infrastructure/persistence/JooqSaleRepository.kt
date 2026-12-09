@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
-import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
 import com.massbath.eventcashregister.domain.event.CupCount
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventId
@@ -8,6 +7,8 @@ import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.Price
 import com.massbath.eventcashregister.domain.event.Quantity
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.sale.CancelledSale
+import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
@@ -25,7 +26,18 @@ import java.time.ZoneOffset
 class JooqSaleRepository(
     private val dsl: DSLContext,
 ) : SaleRepository {
-    override fun save(sale: Sale) {
+    override fun save(sale: Sale) =
+        when (sale) {
+            is PaidSale -> record(sale)
+            is CancelledSale -> cancel(sale)
+        }
+
+    override fun find(
+        eventId: EventId,
+        saleId: SaleId,
+    ): Sale? = dsl.recordedSale(saleId)?.takeIf { it.eventId == eventId }
+
+    private fun record(sale: PaidSale) {
         dsl.transaction { configuration ->
             val tx = configuration.dsl()
             // A replay running at the same time waits on the primary key until the first insert commits, then inserts nothing:
@@ -38,14 +50,24 @@ class JooqSaleRepository(
                     .execute()
             if (inserted == 1) {
                 tx.batchInsert(sale.lineRecords()).execute()
-            } else if (!tx.recordedSale(sale.id).isSamePaymentAs(sale)) {
-                throw SaleAlreadyRecorded()
+            } else {
+                tx.recordedSale(sale.id)!!.replayedBy(sale)
             }
         }
     }
 
-    private fun DSLContext.recordedSale(id: SaleId): Sale {
-        val record = selectFrom(SALE).where(SALE.ID.eq(id.value)).fetchSingle()
+    // A sale already cancelled keeps the time it was first cancelled at, even when two cancellations run at once.
+    private fun cancel(sale: CancelledSale) {
+        dsl
+            .update(SALE)
+            .set(SALE.CANCELLED_AT, sale.cancelledAt.atOffset(ZoneOffset.UTC))
+            .where(SALE.ID.eq(sale.id.value))
+            .and(SALE.CANCELLED_AT.isNull)
+            .execute()
+    }
+
+    private fun DSLContext.recordedSale(id: SaleId): Sale? {
+        val record = selectFrom(SALE).where(SALE.ID.eq(id.value)).fetchOne() ?: return null
         val lines =
             selectFrom(SALE_LINE)
                 .where(SALE_LINE.SALE_ID.eq(id.value))
@@ -54,7 +76,7 @@ class JooqSaleRepository(
         return record.toSale(lines)
     }
 
-    private fun Sale.toRecord(): SaleRecord =
+    private fun PaidSale.toRecord(): SaleRecord =
         SaleRecord().apply {
             this.id = this@toRecord.id.value
             this.eventId = this@toRecord.eventId.value
@@ -64,7 +86,7 @@ class JooqSaleRepository(
             this.paidAt = this@toRecord.paidAt.atOffset(ZoneOffset.UTC)
         }
 
-    private fun Sale.lineRecords(): List<SaleLineRecord> =
+    private fun PaidSale.lineRecords(): List<SaleLineRecord> =
         lines.mapIndexed { position, line ->
             SaleLineRecord().apply {
                 this.saleId = this@lineRecords.id.value
@@ -75,16 +97,19 @@ class JooqSaleRepository(
             }
         }
 
-    private fun SaleRecord.toSale(lines: List<SaleLineRecord>): Sale =
-        Sale.hydrate(
-            id = SaleId(id!!),
-            eventId = EventId(eventId!!),
-            lines = lines.map { it.toSaleLine() },
-            cups = CupCount.hydrate(cups!!),
-            cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!)),
-            paymentMethod = PaymentMethod.valueOf(paymentMethod!!),
-            paidAt = paidAt!!.toInstant(),
-        )
+    private fun SaleRecord.toSale(lines: List<SaleLineRecord>): Sale {
+        val paid =
+            PaidSale.hydrate(
+                id = SaleId(id!!),
+                eventId = EventId(eventId!!),
+                lines = lines.map { it.toSaleLine() },
+                cups = CupCount.hydrate(cups!!),
+                cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!)),
+                paymentMethod = PaymentMethod.valueOf(paymentMethod!!),
+                paidAt = paidAt!!.toInstant(),
+            )
+        return cancelledAt?.let { CancelledSale.hydrate(paid, it.toInstant()) } ?: paid
+    }
 
     private fun SaleLineRecord.toSaleLine(): SaleLine =
         SaleLine(MenuItemName.hydrate(itemName!!), Price.hydrate(Money.ofCents(priceCents!!)), Quantity.hydrate(quantity!!))
