@@ -62,6 +62,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             follow(follow(event, organizer).body().link("addAMenuItem"), organizer, item).andExpect { status { isCreated() } }
         }
         if (cupDepositCents > 0) {
+            follow(follow(event, organizer).body().link("startLendingCups"), organizer).andExpect { status { isNoContent() } }
             follow(follow(event, organizer).body().link("setTheCupDeposit"), organizer, """{"cupDepositCents": $cupDepositCents}""")
                 .andExpect { status { isNoContent() } }
         }
@@ -782,7 +783,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         follow(takeAnOrderLinkOf(stand, token), token, order(lemonadeId to 1, cups = 1)).andExpectProblem(
             400,
             "Stand lends no cups",
-            "The stand lends no cups: its cup deposit is 0.",
+            "The stand lends no cups.",
             "STAND_LENDS_NO_CUPS",
         )
     }

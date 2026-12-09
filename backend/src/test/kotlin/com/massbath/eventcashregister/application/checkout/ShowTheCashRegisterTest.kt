@@ -66,10 +66,10 @@ class ShowTheCashRegisterTest {
         assertThat(view).lendsCups().hasCupDepositOfCents(100)
     }
 
-    // Rule: A stand whose cup deposit is 0 lends no cups
+    // Rule: A stand that lends no cups takes none in an order
 
     @Test
-    fun `should tell that a stand whose cup deposit is 0 lends no cups`() {
+    fun `should tell that a stand without a cup deposit lends no cups`() {
         // Given
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 0))
 

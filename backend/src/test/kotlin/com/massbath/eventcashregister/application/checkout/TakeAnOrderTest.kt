@@ -246,10 +246,10 @@ class TakeAnOrderTest {
         assertThat(order).offersNoAction()
     }
 
-    // Rule: A stand whose cup deposit is 0 lends no cups
+    // Rule: A stand that lends no cups takes none in an order
 
     @Test
-    fun `should price an order without cups on a stand whose cup deposit is 0`() {
+    fun `should price an order without cups at a stand that lends none`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
 
@@ -261,7 +261,7 @@ class TakeAnOrderTest {
     }
 
     @Test
-    fun `should refuse cups on a stand whose cup deposit is 0`() {
+    fun `should refuse cups at a stand that lends none`() {
         // Given
         val villageFair = givenTheVillageFairOpen(cupDepositCents = 0)
 

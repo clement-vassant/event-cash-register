@@ -68,6 +68,8 @@ data class EventResponse(
 data class EventLinks(
     val self: Link,
     val addAMenuItem: Link?,
+    val startLendingCups: Link?,
+    val stopLendingCups: Link?,
     val setTheCupDeposit: Link?,
     val setThePaymentTerminal: Link?,
     val openTheStand: Link?,
@@ -162,6 +164,8 @@ class EventController(
                 EventLinks(
                     self = linkTo(EventController::show, id),
                     addAMenuItem = actions.ifPresent(EventAction.ADD_A_MENU_ITEM) { linkTo(MenuController::add, id) },
+                    startLendingCups = actions.ifPresent(EventAction.START_LENDING_CUPS) { linkTo(CupLendingController::start, id) },
+                    stopLendingCups = actions.ifPresent(EventAction.STOP_LENDING_CUPS) { linkTo(CupLendingController::stop, id) },
                     setTheCupDeposit = actions.ifPresent(EventAction.SET_THE_CUP_DEPOSIT) { linkTo(CupDepositController::set, id) },
                     setThePaymentTerminal =
                         actions.ifPresent(EventAction.SET_THE_PAYMENT_TERMINAL) { linkTo(PaymentTerminalController::set, id) },

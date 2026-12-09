@@ -1,6 +1,6 @@
 package com.massbath.eventcashregister.domain.event
 
-import com.massbath.eventcashregister.domain.error.NegativeCupDeposit
+import com.massbath.eventcashregister.domain.error.InvalidCupDeposit
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.ValueObject
 
@@ -15,9 +15,10 @@ value class CupDeposit private constructor(
 
     companion object {
         val NONE: CupDeposit = CupDeposit(Money.ofCents(0))
+        val STARTING: CupDeposit = CupDeposit(Money.ofCents(100))
 
         fun create(amount: Money): CupDeposit {
-            if (amount.isNegative()) throw NegativeCupDeposit()
+            if (!amount.isPositive()) throw InvalidCupDeposit()
             return CupDeposit(amount)
         }
 
