@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cash-registers/{eventId}/cup-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cashRegisterReturnCups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash-registers/{eventId}/order-total": {
         parameters: {
             query?: never;
@@ -244,6 +260,7 @@ export interface components {
             priceCents: number;
         };
         CashRegisterLinks: {
+            returnCups?: components["schemas"]["Link"];
             takeAnOrder?: components["schemas"]["Link"];
         };
         CashRegisterResponse: {
@@ -257,6 +274,16 @@ export interface components {
         CupDepositBody: {
             /** Format: int64 */
             cupDepositCents: number;
+        };
+        CupReturnLinks: unknown;
+        CupReturnResponse: {
+            _links: components["schemas"]["CupReturnLinks"];
+            /** Format: int32 */
+            cups: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            refundCents: number;
         };
         EnterTheCashRegisterBody: {
             accessCode: string;
@@ -397,6 +424,12 @@ export interface components {
             title: string;
             type?: string;
         };
+        ReturnCupsBody: {
+            /** Format: uuid */
+            cupReturnId: string;
+            /** Format: int32 */
+            cups: number;
+        };
         SaleLinks: {
             cancelASale?: components["schemas"]["Link"];
         };
@@ -436,6 +469,8 @@ export type CashRegisterItemResponse = components['schemas']['CashRegisterItemRe
 export type CashRegisterLinks = components['schemas']['CashRegisterLinks'];
 export type CashRegisterResponse = components['schemas']['CashRegisterResponse'];
 export type CupDepositBody = components['schemas']['CupDepositBody'];
+export type CupReturnLinks = components['schemas']['CupReturnLinks'];
+export type CupReturnResponse = components['schemas']['CupReturnResponse'];
 export type EnterTheCashRegisterBody = components['schemas']['EnterTheCashRegisterBody'];
 export type EventLinks = components['schemas']['EventLinks'];
 export type EventResponse = components['schemas']['EventResponse'];
@@ -455,6 +490,7 @@ export type PaymentTerminalBody = components['schemas']['PaymentTerminalBody'];
 export type PrepareAnEventBody = components['schemas']['PrepareAnEventBody'];
 export type PreparedEventResponse = components['schemas']['PreparedEventResponse'];
 export type ProblemDetail = components['schemas']['ProblemDetail'];
+export type ReturnCupsBody = components['schemas']['ReturnCupsBody'];
 export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
@@ -480,6 +516,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CashRegisterResponse"];
+                };
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    cashRegisterReturnCups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnCupsBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupReturnResponse"];
                 };
             };
             /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
