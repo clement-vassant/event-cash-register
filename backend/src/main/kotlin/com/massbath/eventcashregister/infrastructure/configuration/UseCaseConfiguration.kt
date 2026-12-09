@@ -17,6 +17,8 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.SetThePaymentTerminal
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
+import com.massbath.eventcashregister.application.preparation.StartLendingCups
+import com.massbath.eventcashregister.application.preparation.StopLendingCups
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
@@ -46,6 +48,12 @@ class UseCaseConfiguration {
 
     @Bean
     fun removeAMenuItem(events: EventRepository) = RemoveAMenuItem(events)
+
+    @Bean
+    fun startLendingCups(events: EventRepository) = StartLendingCups(events)
+
+    @Bean
+    fun stopLendingCups(events: EventRepository) = StopLendingCups(events)
 
     @Bean
     fun setTheCupDeposit(events: EventRepository) = SetTheCupDeposit(events)

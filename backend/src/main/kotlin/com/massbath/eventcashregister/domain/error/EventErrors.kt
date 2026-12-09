@@ -21,7 +21,9 @@ class NegativeCashFloat : RejectedException("The cash float cannot be negative."
 
 class InvalidVolunteerAccessCode : RejectedException("The volunteer access code must have 4 to 6 digits.")
 
-class NegativeCupDeposit : RejectedException("The cup deposit cannot be negative.")
+class InvalidCupDeposit : RejectedException("The cup deposit must be above 0.")
+
+class EventLendsNoCups : ConflictException("The event lends no cups.")
 
 class EventNotOpen : ConflictException("The stand of the event is not open.")
 

@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EmptyMenu
+import com.massbath.eventcashregister.domain.error.EventLendsNoCups
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
@@ -75,7 +76,12 @@ data class EventInPreparation private constructor(
                 add(EventAction.ADD_A_MENU_ITEM)
                 add(EventAction.REVISE_A_MENU_ITEM)
                 add(EventAction.REMOVE_A_MENU_ITEM)
-                add(EventAction.SET_THE_CUP_DEPOSIT)
+                if (cupDeposit.lendsCups()) {
+                    add(EventAction.STOP_LENDING_CUPS)
+                    add(EventAction.SET_THE_CUP_DEPOSIT)
+                } else {
+                    add(EventAction.START_LENDING_CUPS)
+                }
                 add(EventAction.SET_THE_PAYMENT_TERMINAL)
                 if (canOpenTheStand()) add(EventAction.OPEN_THE_STAND)
             }
@@ -101,7 +107,16 @@ data class EventInPreparation private constructor(
 
     fun removeAMenuItem(id: MenuItemId): EventInPreparation = copy(menu = menu.remove(id), version = version + 1)
 
-    fun setTheCupDeposit(amount: Money): EventInPreparation = copy(cupDeposit = CupDeposit.create(amount), version = version + 1)
+    // Sent again from a page that was not up to date, at a stand that already lends cups, it keeps the cup deposit.
+    fun startLendingCups(): EventInPreparation = copy(cupDeposit = cupDeposit.orStarting(), version = version + 1)
+
+    fun stopLendingCups(): EventInPreparation = copy(cupDeposit = CupDeposit.NONE, version = version + 1)
+
+    // Checked before the amount: a page that is no longer up to date is told the event changed, not that its amount is wrong.
+    fun setTheCupDeposit(amount: Money): EventInPreparation {
+        if (!cupDeposit.lendsCups()) throw EventLendsNoCups()
+        return copy(cupDeposit = CupDeposit.create(amount), version = version + 1)
+    }
 
     fun setThePaymentTerminal(paymentTerminal: PaymentTerminal): EventInPreparation =
         copy(paymentTerminal = paymentTerminal, version = version + 1)

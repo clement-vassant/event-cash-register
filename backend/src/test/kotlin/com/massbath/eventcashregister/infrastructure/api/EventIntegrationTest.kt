@@ -233,7 +233,7 @@ class EventIntegrationTest : IntegrationTest() {
                           "_links": {
                             "self": { "href": "/api/events/$id", "method": "GET" },
                             "addAMenuItem": { "href": "/api/events/$id/menu/items", "method": "POST" },
-                            "setTheCupDeposit": { "href": "/api/events/$id/cup-deposit", "method": "PUT" },
+                            "startLendingCups": { "href": "/api/events/$id/cup-lending", "method": "PUT" },
                             "setThePaymentTerminal": { "href": "/api/events/$id/payment-terminal", "method": "PUT" }
                           }
                         }

@@ -418,6 +418,74 @@
         ]
       }
     },
+    "/api/events/{eventId}/cup-lending": {
+      "delete": {
+        "operationId": "cupLendingStop",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {},
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "cup-lending-controller"
+        ]
+      },
+      "put": {
+        "operationId": "cupLendingStart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {},
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "cup-lending-controller"
+        ]
+      }
+    },
     "/api/events/{eventId}/menu/items": {
       "post": {
         "operationId": "menuAdd",
@@ -840,6 +908,12 @@
             "$ref": "#/components/schemas/Link"
           },
           "setThePaymentTerminal": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "startLendingCups": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "stopLendingCups": {
             "$ref": "#/components/schemas/Link"
           }
         },

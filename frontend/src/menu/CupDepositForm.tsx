@@ -12,7 +12,6 @@ export type CupDepositOutcome =
   | { kind: 'serverUnreachable' }
   | { kind: 'handledElsewhere' }
 
-const HELP = 'Mettez 0 si la buvette ne prête pas de gobelets.'
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
 type Props = {
@@ -76,7 +75,7 @@ export function CupDepositForm({ cupDepositCents, onSubmit, onCancel }: Props) {
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
           error={error !== null}
-          helperText={error ?? HELP}
+          helperText={error}
           slotProps={{ htmlInput: { inputMode: 'decimal' } }}
           sx={{ width: { xs: '100%', sm: 260 } }}
         />
