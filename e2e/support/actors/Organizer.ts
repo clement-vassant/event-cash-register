@@ -85,8 +85,12 @@ export class Organizer {
     await this.api.addAMenuItem(eventId, item);
   }
 
-  /** Arrangement only: the cup deposit is set through the API, once logged in. */
+  /**
+   * Arrangement only: the stand lends cups at this cup deposit, through the API, once logged in.
+   * A cup deposit is set only at a stand that lends cups, and a new event lends none: cup lending is started first.
+   */
   async hasSetTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
+    await this.api.startLendingCups(eventId);
     await this.api.setTheCupDeposit(eventId, cupDepositCents);
   }
 
@@ -183,7 +187,19 @@ export class Organizer {
     await this.menuSection.expectAnnouncement(`« ${name} » retiré de la carte.`);
   }
 
-  /** `amount` as typed, in euros. Waits until the screen confirms it was saved. */
+  /** Switches « Prêter des gobelets consignés » on. Waits until the screen confirms it was saved. */
+  async declaresThatTheStandLendsCups(): Promise<void> {
+    await this.cupDepositRow.startLending();
+    await this.cupDepositRow.expectSaved();
+  }
+
+  /** Switches « Prêter des gobelets consignés » off. Waits until the screen confirms it was saved. */
+  async declaresThatTheStandLendsNoCups(): Promise<void> {
+    await this.cupDepositRow.stopLending();
+    await this.cupDepositRow.expectSaved();
+  }
+
+  /** Through « Modifier ». `amount` as typed, in euros. Waits until the screen confirms it was saved. */
   async setsTheCupDeposit(amount: string): Promise<void> {
     await this.cupDepositRow.set(amount);
     await this.cupDepositRow.expectSaved();
@@ -319,10 +335,19 @@ export class Organizer {
     await this.cupDepositRow.expectDeposit(deposit);
   }
 
-  async canChangeTheCupDeposit(): Promise<void> {
-    await this.cupDepositRow.expectEditable();
+  /** « Consigne gobelet : aucune », its switch off, and no « Modifier ». */
+  async seesThatTheStandLendsNoCups(): Promise<void> {
+    await this.cupDepositRow.expectDeposit('aucune');
+    await this.cupDepositRow.expectLendingOff();
   }
 
+  /** `deposit` as the line reads it, like `1,00 €`, its switch on, and « Modifier ». */
+  async seesThatTheStandLendsCupsAt(deposit: string): Promise<void> {
+    await this.cupDepositRow.expectDeposit(deposit);
+    await this.cupDepositRow.expectLendingOn();
+  }
+
+  /** The line reads, with neither its switch nor « Modifier ». */
   async cannotChangeTheCupDeposit(): Promise<void> {
     await this.cupDepositRow.expectNotEditable();
   }
