@@ -61,12 +61,12 @@ class SetThePaymentTerminalTest {
     }
 
     @Test
-    fun `should count setting the payment terminal as a change of the event`() {
+    fun `should count setting the same payment terminal again as a change of the event`() {
         // Given
         val event = givenAnEventInPreparation(PaymentTerminal.AVAILABLE)
 
         // When
-        setThePaymentTerminal(ourAssociation, noPaymentTerminalFor(event))
+        setThePaymentTerminal(ourAssociation, aPaymentTerminalFor(event))
 
         // Then
         assertThat(events).hasEventInPreparation(event.id).hasBeenChangedTimes(1)

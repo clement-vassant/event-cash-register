@@ -16,11 +16,10 @@ import { Banner } from '../ui/Banner'
 import { LinkButton } from '../ui/LinkButton'
 import { visuallyHidden } from '../ui/visuallyHidden'
 import { paymentTerminalRefusalOf } from './paymentTerminalRefusals'
+import { SETTINGS_FROZEN } from './settingsFrozen'
 
 type PaymentTerminalValue = EventView['paymentTerminal']
 
-export const SETTINGS_FROZEN =
-  'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 const SAVED = 'Paiement par carte bancaire enregistré.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const RELOAD_FAILED = "Impossible de recharger l'événement. Rechargez la page."

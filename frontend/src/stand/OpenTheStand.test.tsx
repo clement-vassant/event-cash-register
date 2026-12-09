@@ -40,7 +40,7 @@ const openingHref = openTheStandHref(villageFair.id)
 
 const ADD_AN_ITEM_FIRST = 'Ajoutez au moins un article pour ouvrir la buvette.'
 const STAND_OPEN = 'La buvette est ouverte.'
-const MENU_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
+const SETTINGS_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son état actuel."
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
@@ -296,7 +296,7 @@ describe('Opening the stand from the event page', () => {
 
       const menu = await findMenuRegion()
 
-      expect(within(menu).getByText(MENU_FROZEN)).toBeInTheDocument()
+      expect(within(menu).getByText(SETTINGS_FROZEN)).toBeInTheDocument()
     })
 
     it('neither offers to open the stand nor asks to add an item first', async () => {

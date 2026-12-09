@@ -122,6 +122,23 @@ class PaymentTerminalIntegrationTest : IntegrationTest() {
     }
 
     @Test
+    fun `should refuse an unknown payment terminal and keep the previous one`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val event = givenAnEventInPreparation(organizer)
+
+        // When
+        setThePaymentTerminal(event, """{"paymentTerminal": "MAYBE"}""", organizer).andExpect {
+            status { isBadRequest() }
+            content { contentType(MediaType.APPLICATION_PROBLEM_JSON) }
+            jsonPath("$.errors") { doesNotExist() }
+        }
+
+        // Then
+        follow(event, organizer).andExpectPaymentTerminal("AVAILABLE")
+    }
+
+    @Test
     fun `should refuse to set the payment terminal once the stand is open with its error code, and no longer give its link`() {
         // Given the organizer read the event page, then opened the stand from another tab
         val organizer = logInAsOrganizer()

@@ -55,7 +55,9 @@ private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
     val cashFloat = CashFloat.hydrate(Money.ofCents(cashFloatCents!!))
     val accessCode = VolunteerAccessCode.hydrate(volunteerAccessCode!!)
     val cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents!!))
-    val paymentTerminal = PaymentTerminal.valueOf(paymentTerminal!!)
+    val paymentTerminal =
+        PaymentTerminal.entries.find { it.name == paymentTerminal }
+            ?: error("Unknown payment terminal $paymentTerminal for event $id")
     val version = version!!
     val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
     return when (status) {

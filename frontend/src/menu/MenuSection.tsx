@@ -15,7 +15,7 @@ import { MenuItemRow, type RowMode } from './MenuItemRow'
 import { refusalOf, type SharedRefusal } from './menuRefusals'
 import { Banner } from '../ui/Banner'
 import { visuallyHidden } from '../ui/visuallyHidden'
-import { SETTINGS_FROZEN } from '../stand/PaymentTerminal'
+import { SETTINGS_FROZEN } from '../stand/settingsFrozen'
 
 export type ReloadOutcome = { kind: 'reloaded'; event: EventView } | { kind: 'failed' } | { kind: 'handled' }
 

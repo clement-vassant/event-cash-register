@@ -42,7 +42,7 @@ const INVALID_AMOUNT = 'Montant invalide'
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const HELP = 'Mettez 0 si la buvette ne prête pas de gobelets.'
-const MENU_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
+const SETTINGS_FROZEN = 'La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus.'
 
 const lemonade = menuItem({ id: LEMONADE_ID, name: 'Lemonade 25 cl', category: 'DRINK', priceCents: 200 })
 
@@ -285,7 +285,7 @@ describe('Cup deposit of the event page', () => {
 
       await setCupDeposit(user, '2,00')
 
-      expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(MENU_FROZEN)
+      expect(await within(menuRegion()).findByRole('alert')).toHaveTextContent(SETTINGS_FROZEN)
       expect(await findCupDepositLine('1,00 €')).toBeInTheDocument()
       expect(cupDepositFormOrNull()).not.toBeInTheDocument()
       expect(screen.queryByRole('button', { name: 'Modifier la consigne gobelet' })).not.toBeInTheDocument()
