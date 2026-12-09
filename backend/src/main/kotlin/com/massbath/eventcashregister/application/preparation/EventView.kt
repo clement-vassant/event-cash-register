@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventInPreparation
+import com.massbath.eventcashregister.domain.event.EventStatus
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
@@ -56,8 +57,6 @@ data class EventView(
             )
     }
 }
-
-enum class EventStatus { IN_PREPARATION, OPEN }
 
 data class MenuItemView(
     val id: UUID,

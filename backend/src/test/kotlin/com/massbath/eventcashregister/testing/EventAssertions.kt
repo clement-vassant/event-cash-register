@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.testing
 
-import com.massbath.eventcashregister.application.preparation.EventStatus
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
@@ -14,6 +13,8 @@ import com.massbath.eventcashregister.domain.event.EventDate
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventName
+import com.massbath.eventcashregister.domain.event.EventStatus
+import com.massbath.eventcashregister.domain.event.EventSummary
 import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
@@ -263,6 +264,9 @@ class MenuItemViewAssert(
 }
 
 fun assertThatMyEvents(events: List<EventSummaryView>): MyEventsAssert = MyEventsAssert(events)
+
+@JvmName("assertThatMyEventSummaries")
+fun assertThatMyEvents(events: List<EventSummary>): MyEventsAssert = MyEventsAssert(events.map(EventSummaryView::from))
 
 class MyEventsAssert(
     events: List<EventSummaryView>,

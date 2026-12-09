@@ -7,4 +7,8 @@ import java.time.LocalDate
 @JvmInline
 value class EventDate(
     val value: LocalDate,
-)
+) : Comparable<EventDate> {
+    fun isUpcomingOn(today: LocalDate): Boolean = !value.isBefore(today)
+
+    override fun compareTo(other: EventDate): Int = value.compareTo(other.value)
+}
