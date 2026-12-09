@@ -16,6 +16,7 @@ import com.tngtech.archunit.core.domain.JavaMethod
 import com.tngtech.archunit.core.domain.JavaMethodCall
 import com.tngtech.archunit.core.domain.properties.CanBeAnnotated.Predicates.annotatedWith
 import com.tngtech.archunit.core.domain.properties.HasName.Predicates.nameMatching
+import com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner
 import com.tngtech.archunit.core.importer.ImportOption
 import com.tngtech.archunit.junit.AnalyzeClasses
 import com.tngtech.archunit.junit.ArchTest
@@ -80,7 +81,7 @@ private val rebuildTheWholeAggregate: ArchCondition<JavaMethod> =
             events: ConditionEvents,
         ) {
             val rebuilt = item.rawReturnType
-            rebuilt.allRawInterfaces
+            (rebuilt.allRawInterfaces + rebuilt.allRawSuperclasses)
                 .filter { it.isAnnotatedWith(AggregateRoot::class.java) }
                 .forEach { aggregate ->
                     val message = "${item.fullName} rebuilds ${rebuilt.simpleName}, one state of ${aggregate.simpleName}"
@@ -222,6 +223,16 @@ class ArchitectureTest {
             .resideInAPackage("..domain..")
             .should(rebuildTheWholeAggregate)
             .because("the state read back is chosen by the domain, whatever the adapter that stores it")
+
+    // Kotlin's internal is no wall in a single module: it compiles to a public method whose name ends with `$<module>`.
+    @ArchTest
+    val internalsOfTheDomainStayInTheDomain: ArchRule =
+        noClasses()
+            .that()
+            .resideOutsideOfPackage("..domain..")
+            .should()
+            .callMethodWhere(target(nameMatching(".+\\$.+")).and(target(owner(resideInAPackage("..domain..")))))
+            .because("an internal factory of one state (OpenEvent.of, PaidSale.of) skips the guards of the aggregate")
 
     // Strings stay allowed: the domain checks a form's names and codes together, with checkAll.
     @ArchTest

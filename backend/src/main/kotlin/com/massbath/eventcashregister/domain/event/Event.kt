@@ -24,7 +24,6 @@ sealed interface Event {
     // Counts the changes saved since the event was prepared: each change of the aggregate makes a new version.
     val version: Long
 
-    // The state of the event by its name: what is stored, and what the organizer reads.
     val status: EventStatus
 
     val availableActions: Set<EventAction>

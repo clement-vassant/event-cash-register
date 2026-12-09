@@ -35,6 +35,6 @@ class EventTest {
             menu = Menu.empty(),
             cupDeposit = CupDeposit.hydrate(Money.ofCents(0)),
             status = status,
-            version = 3,
+            version = 0,
         )
 }
