@@ -33,6 +33,12 @@ export const payAnOrderInCashPath = (eventId: string) =>
 export const payAnOrderByCardPath = (eventId: string) =>
   `/api/cash-registers/${eventId}/sales/card`;
 
+// Not an entry point either: the front follows the cancelASale link of the sale just recorded.
+export const cancelASalePath = (eventId: string, saleId: string) =>
+  `/api/cash-registers/${eventId}/sales/${saleId}/cancellation`;
+
+export type SaleView = schema.SaleResponse;
+
 // The payments a stand offers for an order that holds something: one link per payment method.
 export type PaymentLinks = schema.OrderLinks;
 
@@ -296,7 +302,8 @@ export type OrderRefusalCode =
 export type SaleRefusalCode =
   | OrderRefusalCode
   | "NOTHING_TO_PAY"
-  | "SALE_ALREADY_RECORDED";
+  | "SALE_ALREADY_RECORDED"
+  | "SALE_CANCELLED";
 
 // As DomainExceptionHandler answers each refusal to take or to pay an order (CashRegisterIntegrationTest of the back).
 function orderRefusal(code: SaleRefusalCode, path: string, detail?: string) {
@@ -313,6 +320,11 @@ function orderRefusal(code: SaleRefusalCode, path: string, detail?: string) {
       409,
       "Sale already recorded",
       "Another order was already paid under this sale id.",
+    ],
+    SALE_CANCELLED: [
+      409,
+      "Sale cancelled",
+      "This sale is cancelled: its order is paid again as a new sale.",
     ],
     MENU_ITEM_NOT_FOUND: [
       404,
@@ -552,15 +564,55 @@ function sameOrder(one: KeptOrder, other: KeptOrder) {
   );
 }
 
+export type CancellationRefusalCode = "SALE_NOT_FOUND" | "EVENT_NOT_FOUND";
+
+// As DomainExceptionHandler answers each refusal to cancel a sale (CashRegisterIntegrationTest of the back).
+function cancellationRefusal(code: CancellationRefusalCode, path: string) {
+  const problems: Record<
+    CancellationRefusalCode,
+    [title: string, detail: string]
+  > = {
+    SALE_NOT_FOUND: ["Sale not found", "This sale does not exist."],
+    EVENT_NOT_FOUND: [
+      "Event not found",
+      "No event has the id of the cash register.",
+    ],
+  };
+  const [title, detail] = problems[code];
+  return problem(404, title, detail, path, { errors: [code] });
+}
+
+const routeOf = {
+  GET: http.get,
+  POST: http.post,
+  PUT: http.put,
+  PATCH: http.patch,
+  DELETE: http.delete,
+};
+
+// The link a recorded sale carries to cancel it, as the back gives it.
+export const cancelASaleLinkOfTheBack =
+  (eventId: string = VILLAGE_FAIR_ID) =>
+  (saleId: string): Link => ({
+    href: cancelASalePath(eventId, saleId),
+    method: "PUT",
+  });
+
 // Records the sales as the back does: an order sent to the link of a payment method becomes a sale under the id
 // drawn by the phone; the same order paid again the same way is answered the same sale, without a second one;
 // another order, or the other payment method, under a recorded id is refused.
+// Each sale carries the link to cancel it, and cancels as the back does: a cancelled sale stays recorded, carries
+// no link, is answered again when cancelled again, and refuses any payment under its id.
 export function salesRecorded(
   view: CashRegisterView = villageFairCashRegister,
   eventId: string = VILLAGE_FAIR_ID,
   payments: PaymentLinks = cashAndCard(eventId),
+  cancelASaleLink: (saleId: string) => Link = cancelASaleLinkOfTheBack(eventId),
 ) {
   const sales: RecordedSale[] = [];
+  const cancelledIds = new Set<string>();
+  // The route of the link, whatever the sale.
+  const cancellationRoute = cancelASaleLink(":saleId");
   const routes: [path: string, paymentMethod: PaymentMethod][] = [];
   if (payments.payAnOrderInCash !== undefined)
     routes.push([payments.payAnOrderInCash.href, "CASH"]);
@@ -591,26 +643,50 @@ export function salesRecorded(
         ...order,
       };
       sales.push(sale);
+    } else if (cancelledIds.has(sale.id)) {
+      return orderRefusal("SALE_CANCELLED", path);
     } else if (
       sale.paymentMethod !== paymentMethod ||
       !sameOrder(sale, order)
     ) {
       return orderRefusal("SALE_ALREADY_RECORDED", path);
     }
-    return HttpResponse.json(
-      {
-        id: sale.id,
-        totalCents: sale.totalCents,
-        paymentMethod: sale.paymentMethod,
-      },
-      { status: 201 },
-    );
+    const body: SaleView = {
+      id: sale.id,
+      totalCents: sale.totalCents,
+      paymentMethod: sale.paymentMethod,
+      _links: { cancelASale: cancelASaleLink(sale.id) },
+    };
+    return HttpResponse.json(body, { status: 201 });
+  }
+
+  function cancel(request: Request, saleId: string): Response {
+    const path = new URL(request.url).pathname;
+    if (request.headers.get("Authorization") !== `Bearer ${VOLUNTEER_TOKEN}`) {
+      return volunteerSessionRequired(eventId, path);
+    }
+    const sale = sales.find((recorded) => recorded.id === saleId);
+    if (sale === undefined) return cancellationRefusal("SALE_NOT_FOUND", path);
+    cancelledIds.add(sale.id);
+    const body: SaleView = {
+      id: sale.id,
+      totalCents: sale.totalCents,
+      paymentMethod: sale.paymentMethod,
+      _links: {},
+    };
+    return HttpResponse.json(body);
   }
 
   return {
-    handlers: routes.map(([path, paymentMethod]) =>
-      http.post(path, ({ request }) => pay(request, path, paymentMethod)),
-    ),
+    handlers: [
+      ...routes.map(([path, paymentMethod]) =>
+        http.post(path, ({ request }) => pay(request, path, paymentMethod)),
+      ),
+      routeOf[cancellationRoute.method](
+        cancellationRoute.href,
+        ({ request, params }) => cancel(request, String(params.saleId)),
+      ),
+    ],
     // The next payment is recorded, but its answer never reaches the phone.
     answerLostOnce: (
       path: string = payAnOrderInCashPath(eventId),
@@ -624,7 +700,37 @@ export function salesRecorded(
         },
         { once: true },
       ),
+    // The next payment is recorded, but the sale answered carries no link to cancel it.
+    recordedWithoutCancelLinkOnce: (
+      path: string = payAnOrderInCashPath(eventId),
+      paymentMethod: PaymentMethod = "CASH",
+    ) =>
+      http.post(
+        path,
+        async ({ request }) => {
+          const answer = await pay(request, path, paymentMethod);
+          if (answer.status !== 201) return answer;
+          const sale = (await answer.json()) as SaleView;
+          return HttpResponse.json({ ...sale, _links: {} }, { status: 201 });
+        },
+        { once: true },
+      ),
+    // The next cancellation cancels the sale, but its answer never reaches the phone.
+    cancellationAnswerLostOnce: () =>
+      routeOf[cancellationRoute.method](
+        cancellationRoute.href,
+        ({ request, params }) => {
+          cancel(request, String(params.saleId));
+          return HttpResponse.error();
+        },
+        { once: true },
+      ),
+    // Every sale, cancelled or not: a cancelled sale stays recorded.
     recorded: (): RecordedSale[] => sales.map((sale) => ({ ...sale })),
+    cancelled: (): RecordedSale[] =>
+      sales
+        .filter((sale) => cancelledIds.has(sale.id))
+        .map((sale) => ({ ...sale })),
   };
 }
 
@@ -665,4 +771,70 @@ export function saleSessionRefusedOnce(
   return http.post(path, () => volunteerSessionRequired(eventId, path), {
     once: true,
   });
+}
+
+// Every cancellation of a sale of the event, as the back routes it.
+const anyCancellationPath = (eventId: string) =>
+  cancelASalePath(eventId, ":saleId");
+
+export function cancellationPending(eventId: string = VILLAGE_FAIR_ID) {
+  return http.put(anyCancellationPath(eventId), () => delay("infinite"));
+}
+
+export function cancellationFailsOnce(
+  answer: "serverError" | "networkError",
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.put(
+    anyCancellationPath(eventId),
+    () =>
+      answer === "serverError"
+        ? new HttpResponse(null, { status: 503 })
+        : HttpResponse.error(),
+    { once: true },
+  );
+}
+
+export function cancellationRefusedOnce(
+  code: CancellationRefusalCode,
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.put(
+    anyCancellationPath(eventId),
+    ({ request }) =>
+      cancellationRefusal(code, new URL(request.url).pathname),
+    { once: true },
+  );
+}
+
+// A kept token the back no longer accepts, refused when the sale is cancelled.
+export function cancellationSessionRefusedOnce(
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.put(
+    anyCancellationPath(eventId),
+    ({ request }) =>
+      volunteerSessionRequired(eventId, new URL(request.url).pathname),
+    { once: true },
+  );
+}
+
+// Answers the next cancellation with a cancelled sale of this total and payment method, whatever the sale recorded:
+// what the screen reads then can only come from this answer.
+export function cancellationAnsweredOnce(
+  cancelled: Pick<SaleView, "totalCents" | "paymentMethod">,
+  eventId: string = VILLAGE_FAIR_ID,
+) {
+  return http.put(
+    anyCancellationPath(eventId),
+    ({ params }) => {
+      const body: SaleView = {
+        id: String(params.saleId),
+        ...cancelled,
+        _links: {},
+      };
+      return HttpResponse.json(body);
+    },
+    { once: true },
+  );
 }
