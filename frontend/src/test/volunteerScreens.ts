@@ -243,3 +243,15 @@ export async function findSaleCancelled(text: string) {
     return status;
   });
 }
+
+// The status that tells the volunteer the stand was closed, the only thing left to read with « Caisse bénévoles ».
+export async function findStandClosed() {
+  return waitFor(() => {
+    const status = screen
+      .queryAllByRole("status")
+      .find((element) => element.textContent?.trim() === "La caisse est fermée.");
+    if (status === undefined)
+      throw new Error("The page does not read « La caisse est fermée. »");
+    return status;
+  });
+}

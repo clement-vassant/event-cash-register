@@ -75,6 +75,16 @@ describe('My events page', () => {
       expect(within(row).queryByText('En préparation')).not.toBeInTheDocument()
     })
 
+    it('shows "Clôturée" for an event whose stand is closed', async () => {
+      server.use(eventsListed([{ ...villageFairSummary, status: 'CLOSED' }]))
+
+      renderAppAt(MY_EVENTS_PAGE)
+
+      const [row] = await findEventRows()
+      expect(within(row).getByText('Clôturée')).toBeInTheDocument()
+      expect(within(row).queryByText('Ouverte')).not.toBeInTheDocument()
+    })
+
     it('opens the event page when the organizer clicks an event', async () => {
       server.use(eventsListed(listedInApiOrder), ...eventFound(villageFair))
       const { user } = renderAppAt(MY_EVENTS_PAGE)
