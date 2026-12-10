@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.error.CupReturnAlreadyRecorded
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.error.NoCupsToReturn
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -334,6 +335,20 @@ class ReturnCupsTest {
 
         // Then
         refusal shouldBe EventNotOpen::class
+        assertThat(cupReturns).hasNoCupReturn()
+    }
+
+    @Test
+    fun `should refuse to return cups once the stand is closed, and record no cup return`() {
+        // Given the returned cups are counted, then the organizer closes the stand
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.closeTheStand(clock.instant()).also(events::save)
+
+        // When
+        val refusal = refusalOf { villageFair.refund(aCupReturnId(), cups = 2) }
+
+        // Then
+        refusal shouldBe StandClosed::class
         assertThat(cupReturns).hasNoCupReturn()
     }
 

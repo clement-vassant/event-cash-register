@@ -3,6 +3,8 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.domain.cupreturn.CupReturn
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnRepository
+import com.massbath.eventcashregister.domain.cupreturn.CupReturns
+import com.massbath.eventcashregister.domain.event.EventId
 
 class InMemoryCupReturnRepository : CupReturnRepository {
     private val cupReturns = linkedMapOf<CupReturnId, CupReturn>()
@@ -16,6 +18,9 @@ class InMemoryCupReturnRepository : CupReturnRepository {
 
     @Synchronized
     override fun find(id: CupReturnId): CupReturn? = cupReturns[id]
+
+    @Synchronized
+    override fun allOf(eventId: EventId): CupReturns = CupReturns.hydrate(cupReturns.values.filter { it.eventId == eventId })
 
     /** Every recorded cup return, in the order they were recorded: what the tests check once the use case has run. */
     @Synchronized

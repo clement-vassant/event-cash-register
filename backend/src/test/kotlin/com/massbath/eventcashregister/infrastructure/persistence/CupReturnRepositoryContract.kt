@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.domain.cupreturn.CupReturn
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnRepository
+import com.massbath.eventcashregister.domain.cupreturn.CupReturns
 import com.massbath.eventcashregister.domain.cupreturn.ReturnedCups
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -22,6 +23,7 @@ import java.util.concurrent.Callable
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import org.assertj.core.api.Assertions.assertThat as assertThatObject
 
 /** Behaviour every CupReturnRepository adapter must honour, played against the in-memory fake and the jOOQ adapter. */
 interface CupReturnRepositoryContract {
@@ -211,5 +213,44 @@ interface CupReturnRepositoryContract {
 
         // Then
         assertThatFound(found).isTheCupReturn(summerFestivalCupReturn.id).ofEvent(summerFestival).ofCups(1)
+    }
+
+    @Test
+    fun `should read every cup return of an event, whole`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val first = aCupReturn(event, cups = 2, returnedAt = Instant.parse("2027-06-13T16:05:00Z"))
+        val second = aCupReturn(event, cups = 3, cupDepositCents = 50, returnedAt = Instant.parse("2027-06-13T17:20:00Z"))
+        cupReturns.save(first)
+        cupReturns.save(second)
+
+        // When
+        val all = cupReturns.allOf(event)
+
+        // Then
+        assertThatObject(all).isEqualTo(CupReturns.hydrate(listOf(first, second)))
+    }
+
+    @Test
+    fun `should read none of the cup returns of another event`() {
+        // Given
+        val villageFair = givenAnOpenEvent()
+        val summerFestival = givenAnOpenEvent()
+        val villageFairCupReturn = aCupReturn(villageFair)
+        cupReturns.save(villageFairCupReturn)
+        cupReturns.save(aCupReturn(summerFestival))
+
+        // When
+        val all = cupReturns.allOf(villageFair)
+
+        // Then
+        assertThatObject(all).isEqualTo(CupReturns.hydrate(listOf(villageFairCupReturn)))
+    }
+
+    @Test
+    fun `should read no cup return of an event whose cups never came back`() {
+        val event = givenAnOpenEvent()
+
+        assertThatObject(cupReturns.allOf(event)).isEqualTo(CupReturns.hydrate(emptyList()))
     }
 }

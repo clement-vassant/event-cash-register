@@ -58,6 +58,13 @@ class EventReportAssert(
 
     fun hasCupDepositsPaidOfCents(cents: Long): EventReportAssert = check("cup deposits paid", actual.cupDepositsPaidCents, cents)
 
+    fun hasCupsReturned(count: Int): EventReportAssert = check("number of cups returned", actual.cupsReturned, count)
+
+    fun hasCupDepositsRefundedOfCents(cents: Long): EventReportAssert =
+        check("cup deposits refunded", actual.cupDepositsRefundedCents, cents)
+
+    fun hasCupsNotReturned(count: Int): EventReportAssert = check("number of cups not returned", actual.cupsNotReturned, count)
+
     fun countsCancelledSales(
         count: Int,
         totalingCents: Long,

@@ -1667,4 +1667,16 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         // When / Then
         follow(cancelASale, token).isRefusedAsTheStandIsClosed()
     }
+
+    @Test
+    fun `should refuse to return cups once the stand is closed, with its error code`() {
+        // Given a volunteer counts returned cups, then the organizer closes the stand
+        val stand = givenAStand(cupDepositCents = 100)
+        val token = givenAVolunteerIn(stand.id)
+        val returnCups = returnCupsLinkOf(stand, token)
+        closeTheStandOf(stand)
+
+        // When / Then
+        follow(returnCups, token, returnedCups(UUID.randomUUID(), cups = 2)).isRefusedAsTheStandIsClosed()
+    }
 }
