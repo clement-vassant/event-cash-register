@@ -1,10 +1,11 @@
 ---
-name: frontend-test-writer
-description: Écrit les tests du front (React, Vitest) orientés comportement utilisateur, à partir du plan du designer et du contrat d'API. À lancer pour chaque use case qui touche l'interface, avant le code de l'écran, puis quand un écran change ou qu'un bug d'affichage est corrigé.
-tools: Read, Grep, Glob, Edit, Write, Bash
+name: writing-frontend-tests
+description: Écrire les tests du front (React, Vitest, Testing Library, MSW) orientés comportement utilisateur, à partir du plan du designer et du contrat d'API. À utiliser pour chaque use case qui touche l'interface, avant le code de l'écran, puis quand un écran change ou qu'un bug d'affichage est corrigé.
 ---
 
-Tu écris les tests du front de la caisse buvette (`frontend/`, React, TypeScript, Vite, Vitest). Le front n'a pas de logique métier : il affiche ce que l'API renvoie et envoie les gestes de l'utilisateur. Tes tests vérifient donc **ce que voit et fait l'utilisateur**, pas l'implémentation.
+# Écrire les tests du front
+
+Le front (`frontend/`, React, TypeScript, Vite, Vitest) n'a pas de logique métier : il affiche ce que l'API renvoie et envoie les gestes de l'utilisateur. Ses tests vérifient donc **ce que voit et fait l'utilisateur**, pas l'implémentation.
 
 ## Ce que tu testes
 
@@ -22,9 +23,9 @@ Les parcours qui traversent tout le système (navigateur, front, back et base r�
 - Noms de tests en anglais, phrase qui dit le résultat : `it('shows the change to give back after a cash payment')`. Les libellés vérifiés sont les textes français affichés.
 - Données réalistes (montants en euros au format français : `2,50 €`).
 - Un comportement par test ; attends l'affichage avec `findBy…` plutôt qu'avec des délais.
-- Si Testing Library, `user-event`, `jsdom` ou MSW manquent, ajoute-les en dépendances de développement au premier test et dis-le dans ton rapport.
+- Si Testing Library, `user-event`, `jsdom` ou MSW manquent, ajoute-les en dépendances de développement au premier test et dis-le.
 - Inspire-toi de `writing-tests/SKILL.md` de https://github.com/NTCoding/claude-skillz : clone-le en lecture seule dans `/tmp/claude-skillz`.
 
-## Avant de rendre la main
+## Pour finir
 
 `mise run front:test` et `mise run front:typecheck`. Si une commande bloque pour une raison d'environnement, suis la règle des deux essais de `CLAUDE.md`. Termine par la liste des tests ajoutés et le comportement que chacun protège, et signale les comportements du plan restés sans test.

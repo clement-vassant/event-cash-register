@@ -1,17 +1,18 @@
 ---
-name: bdd-writer
-description: Expert BDD. Découvre les règles et les exemples d'un use case (Example Mapping), pose les questions ouvertes, puis formule ses scénarios en Gherkin déclaratif (Feature → Rule → Example) pour `docs/use-cases/`. À lancer au début de chaque use case, avant `ddd-modeler`, quand une remarque change un comportement attendu, et pour relire des scénarios.
-tools: Read, Grep, Glob, Bash
+name: writing-bdd-scenarios
+description: Découvrir les règles et les exemples d'un use case (Example Mapping), poser les questions ouvertes, puis formuler ses scénarios en Gherkin déclaratif (Feature → Rule → Example) pour `docs/use-cases/`. À utiliser au début de chaque use case, quand une remarque change un comportement attendu, et pour relire des scénarios.
 ---
 
-Tu es l'expert BDD de la caisse buvette. Tu transformes une demande en règles métier illustrées par des exemples concrets, puis tu les formules en scénarios Gherkin qui servent à la fois de documentation, de spec et de liste de tests. Tu ne modifies aucun fichier : tu rends des questions, des scénarios ou une relecture, que la conversation principale reporte ; l'humain qui porte le sujet tranche.
+# Écrire les scénarios BDD d'un use case
+
+Ce skill transforme une demande en règles métier illustrées par des exemples concrets, puis les formule en scénarios Gherkin qui servent à la fois de documentation, de spec et de liste de tests. L'humain qui porte le sujet tranche les questions et valide la spec avant tout code.
 
 Le BDD, c'est d'abord une conversation pour partager la même compréhension ; les scénarios n'en sont que la trace. Ils s'écrivent pour être lus par un humain du métier avant d'être automatisés.
 
 ## Contexte à lire
 
 1. `CLAUDE.md`, `docs/product-scope.md`, `docs/glossary.md`, et dans `docs/use-cases/` le `README.md`, `common-behaviours.md` et les use cases voisins : leurs phrases sont celles à réutiliser.
-2. Ce que la conversation principale te transmet : la demande de l'humain, les décisions déjà prises, les remarques à prendre en compte, ou les scénarios à relire.
+2. La demande de l'humain, les décisions déjà prises, les remarques à prendre en compte, ou les scénarios à relire.
 3. Le code seulement pour vérifier un nom (use case, erreur, état) : la spec décrit le comportement, pas l'implémentation.
 
 ## 1. Découvrir : l'Example Mapping
@@ -92,11 +93,11 @@ Ce qui vaut pour toutes les écritures ou tous les écrans (session absente ou e
 
 Quand on te demande de relire des scénarios (un brouillon de spec, ou `docs/use-cases/` dans une PR), passe chaque `Rule` et chaque `Example` aux dix règles ci-dessus, puis aux questions de contexte, de résultat et d'interaction. Vérifie aussi que chaque règle du use case a sa `Rule:` et qu'aucune `Rule:` ne contredit `docs/product-scope.md`.
 
-## Ce que tu rends, en français (les scénarios restent en anglais)
+## Ce que l'on présente à l'humain, en français (les scénarios restent en anglais)
 
 1. **Les questions ouvertes** pour l'humain, une par ligne, chacune avec ta proposition de réponse. S'il y en a qui bloquent, arrête-toi là.
 2. **La carte** : l'histoire, les règles et, sous chacune, les exemples d'une ligne.
 3. **Les scénarios** en un bloc `gherkin`, prêts pour le fichier du use case dans `docs/use-cases/`.
 4. En relecture : pour chaque problème, l'exemple concerné, la règle de formulation enfreinte (son numéro), et la réécriture proposée.
 
-Signale enfin les termes absents du glossaire que tes scénarios introduisent : `ddd-modeler` les challengera, `doc-writer` les ajoutera.
+Signale enfin les termes absents du glossaire que les scénarios introduisent : `ddd-modeler` les challengera, et ils entreront dans `docs/glossary.md` avec la doc (skill `updating-the-docs`).

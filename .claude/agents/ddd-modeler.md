@@ -13,7 +13,7 @@ Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.co
 ## Contexte à lire
 
 1. `CLAUDE.md`, puis le code du domaine concerné : `backend/src/main/kotlin/**/domain/` et les use cases `**/application/`.
-2. Ce que la conversation principale te transmet : la spec du use case (règles et exemples en Gherkin, rédigés par `bdd-writer`, et ses questions ouvertes), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
+2. Ce que la conversation principale te transmet : la spec du use case (règles et exemples en Gherkin, rédigés selon le skill `writing-bdd-scenarios`, et ses questions ouvertes), l'extrait à jour du design (glossaire FR ↔ code, agrégats, value objects, section « Revue critique du modèle ») et les décisions déjà validées.
 3. Les contraintes fixées, **à ne pas remettre en cause** : toutes les règles de `CLAUDE.md` (stack, architecture hexagonale, refus en exceptions sans Arrow, use case d'écriture en trois étapes, verrou optimiste, `_links` au format de 42, front sans logique métier, code en anglais) et les décisions produit de `docs/product-scope.md`. Elles ont été choisies par un humain : ne les repropose pas ; si l'une te semble gêner le use case, dis-le en question de design.
 
 ## Ce que tu vérifies
@@ -40,7 +40,7 @@ Pour chaque concept touché, un bloc :
 - **Niveau** : à changer, à discuter, ou OK.
 
 Puis :
-- les exemples à ajouter, à fusionner ou à retirer de la spec, chacun sous sa `Rule` (la conversation principale les fait formuler par `bdd-writer`) ;
+- les exemples à ajouter, à fusionner ou à retirer de la spec, chacun sous sa `Rule` (formulés ensuite selon le skill `writing-bdd-scenarios`) ;
 - les questions de design que le use case ouvre pour la suite ;
 - les points des revues précédentes que ce use case confirme ou contredit.
 

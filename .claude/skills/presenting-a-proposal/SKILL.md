@@ -33,13 +33,13 @@ Règles :
 3. **Dessiner d'abord, sur un cas réel.** Un schéma [Mermaid](https://mermaid.js.org/) (bloc `mermaid` : `flowchart` pour un parcours d'écran en écran, `stateDiagram-v2` pour les états d'un agrégat), ou un tableau, avec de vraies valeurs (noms, dates, montants), puis des mots seulement pour ce que le dessin ne montre pas. Un nœud par écran ou par état, quelques lignes chacun : le schéma montre l'enchaînement, la maquette du designer montre la mise en page. Pas de croquis ASCII de plusieurs écrans, illisible une fois la largeur ou la police changée. Le schéma reste du texte dans le Markdown, jamais exporté en image PNG ou SVG ; ses libellés sont du texte simple, sans balise HTML (`<b>`) que le rendu n'affiche pas, `<br/>` excepté pour couper une ligne.
 4. **⚠ avant ce qui casse ou ce qui coûte à défaire** (schéma de base, données, sessions, configuration de déploiement).
 5. **Les termes du projet, définis à leur première apparition** quand le lecteur ne les a pas sous les yeux.
-6. **Les scénarios suivent l'agent `bdd-writer`** (Gherkin `Feature` → `Rule` → `Example`, un titre par exemple, une étape par ligne, refus nommés par leur erreur du domaine) : ce skill ne redéfinit pas leur format. Dans une proposition, ils vont au second étage, dans un bloc `gherkin`.
+6. **Les scénarios suivent le skill `writing-bdd-scenarios`** (Gherkin `Feature` → `Rule` → `Example`, un titre par exemple, une étape par ligne, refus nommés par leur erreur du domaine) : ce skill ne redéfinit pas leur format. Dans une proposition, ils vont au second étage, dans un bloc `gherkin`.
 7. **Une révision ne renvoie que ce qui change** : le diff (ligne retirée, ligne ajoutée), jamais le document entier.
 8. **Le message qui accompagne la proposition** commence par ce que l'humain doit faire ou décider, tient en moins de 80 mots, et joint le document.
 
 Un schéma qui montre un enchaînement (parcours d'écran en écran, états, échanges) suit le skill `drawing-a-mermaid-diagram`.
 
-Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans `docs/use-cases/`, au format de `bdd-writer`.
+Ce format sert à proposer. Une fois la spec validée, ses scénarios vont dans `docs/use-cases/`, au format du skill `writing-bdd-scenarios`.
 
 ## Exemple : le premier étage d'une spec de use case
 
