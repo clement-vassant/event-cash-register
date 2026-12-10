@@ -36,7 +36,7 @@ Règles :
 6. **Les scénarios suivent le skill `writing-bdd-scenarios`** (Gherkin `Feature` → `Rule` → `Example`, un titre par exemple, une étape par ligne, refus nommés par leur erreur du domaine) : ce skill ne redéfinit pas leur format. Dans une proposition, ils vont au second étage, dans un bloc `gherkin`.
 7. **Une révision ne renvoie que ce qui change** : le diff (ligne retirée, ligne ajoutée), jamais le document entier.
 8. **Le message qui accompagne la proposition** commence par ce que l'humain doit faire ou décider, tient en moins de 80 mots, et joint le document.
-9. **Accepter se fait en un geste, jamais en écrivant.** Chaque proposition qui attend un feu vert part avec une carte de décision dont la première option, recommandée, valide d'un appui toutes les recommandations (« Oui, tout valider ») ; l'autre option sert à en changer certaines. L'humain n'écrit que pour ce qu'il veut autrement. Une seule carte pour toute la proposition, pas une par question : une question qui change son but peut avoir sa propre carte.
+9. **Accepter se fait en un geste, jamais en écrivant.** Chaque proposition qui attend un feu vert part avec une carte de décision dont la première option, recommandée, valide d'un appui toutes les recommandations (« Oui, tout valider ») ; l'autre option (« J'en change certaines ») fait poser une carte par question, recommandation en premier, pour qu'il change sans écrire. Il n'écrit que pour une réponse qu'aucune option ne porte.
 
 Un schéma qui montre un enchaînement (parcours d'écran en écran, états, échanges) suit le skill `drawing-a-mermaid-diagram`.
 
