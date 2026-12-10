@@ -33,7 +33,7 @@ La version de Mermaid qui dessine l'aperçu sur GitHub peut différer de celle d
 
 Les tests du back qui touchent la base démarrent un PostgreSQL avec Testcontainers : Docker doit tourner.
 
-Dans le conteneur cloud de Claude Code, le réseau refuse les téléchargements et Docker manque : `back:check` et `mise run e2e` n'y tournent pas. On y vérifie ce qui peut l'être (front, compilation), on dit ce qui n'a pas tourné, et c'est la CI GitHub de la PR qui fait foi.
+Dans le conteneur cloud de Claude Code, Maven Central et Docker Hub répondent « trop de requêtes » et le site de téléchargement de Temurin est bloqué. Le hook de démarrage `.claude/hooks/session-start.sh` (déclaré dans `.claude/settings.json`, sans effet hors du cloud) y installe mise, fait passer Gradle par le miroir Google de Maven Central, démarre Docker avec le miroir `mirror.gcr.io` et dit à mise d'utiliser le Java 21 et le Node 22 de l'image : `mise run check` y tourne en entier, tests Testcontainers compris. `mise run e2e` n'y tourne pas, parce que les images de l'app se construisent derrière un proxy dont le certificat leur est inconnu : la suite e2e passe sur un poste ou dans la CI GitHub de la PR.
 
 ## Tests
 

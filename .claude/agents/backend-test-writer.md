@@ -34,4 +34,4 @@ Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de l
 
 ## Avant de rendre la main
 
-`mise run back:test` (et `mise run back:lint`). Sans Docker ni base de test, dis que les tests de repository n'ont pas tourné et laisse la CI les jouer. Si une tâche échoue pour une raison d'environnement (Maven Central qui répond 429, dépendance absente hors ligne, pas de Docker), ne la relance pas plus de deux fois : vérifie au moins `./gradlew --offline compileTestKotlin`, puis rends la main en disant ce qui n'a pas tourné. Termine par la liste des tests ajoutés, leur étage du diamant et le scénario de spec que chacun prouve, et signale tout scénario de la spec resté sans test.
+`mise run back:test` (et `mise run back:lint`), Docker compris : dans le conteneur cloud aussi, le hook de démarrage le prépare. Si une tâche échoue pour une raison d'environnement, ne la relance pas plus de deux fois : vérifie au moins `./gradlew compileTestKotlin`, puis rends la main en disant ce qui n'a pas tourné. Termine par la liste des tests ajoutés, leur étage du diamant et le scénario de spec que chacun prouve, et signale tout scénario de la spec resté sans test.
