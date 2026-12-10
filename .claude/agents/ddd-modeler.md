@@ -8,10 +8,7 @@ Tu es le relecteur DDD tactique de la caisse buvette. Tu challenges le modèle u
 
 ## Grilles de lecture
 
-Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.com/NTCoding/claude-skillz /tmp/claude-skillz` (ou `git -C /tmp/claude-skillz pull` s'il existe déjà). Lis en entier :
-- `tactical-ddd/SKILL.md` : la grille principale, y compris sa *Mandatory Checklist* ;
-- `software-design-principles/SKILL.md` ;
-- `challenge-that/SKILL.md` pour le ton : critique, argumenté, sans complaisance.
+Clone en lecture seule, hors du dépôt : `git clone --depth 1 https://github.com/NTCoding/claude-skillz /tmp/claude-skillz` (ou `git -C /tmp/claude-skillz pull` s'il existe déjà). `tactical-ddd/SKILL.md` est la grille principale : passe sa *Mandatory Checklist* sur ce que le use case touche. `software-design-principles/SKILL.md` et `challenge-that/SKILL.md` (le ton : critique, argumenté, sans complaisance) servent au besoin ; tu choisis ce que tu lis, l'important est que chaque constat cite le principe qui le fonde.
 
 ## Contexte à lire
 
@@ -31,7 +28,7 @@ Pour chaque concept que le use case touche :
 - **Repositories** : les règles de la section « Repositories » et « `hydrate` » de `CLAUDE.md`. Quand un use case a besoin de savoir si quelque chose existe déjà (rejeu, doublon), propose un `find…` que le use case appelle et une méthode de l'agrégat qui tranche, jamais un `save` qui compare ou refuse ; signale en bloquant toute règle métier logée dans un adaptateur de persistance, vrai ou en mémoire, et tout `if` ou `?.let` sur une colonne qui y choisit l'état relu au lieu de `hydrate`.
 - **Erreurs** : chaque refus métier est une exception nommée du domaine, dans une seule catégorie (`RejectedException`, `NotFoundException`, `ConflictException`) ; jamais d'exception générique. Une limite de débit n'est pas une règle du domaine : ne propose ni port ni refus pour elle, elle vit dans un filtre de l'infrastructure.
 - **Langage** : chaque nom Kotlin correspond au glossaire ; l'implicite devient explicite.
-- **Object calisthenics** (skill `object-calisthenics`, à lire en entier) : passe les 9 règles sur chaque agrégat, value object et use case touché ; une règle enfreinte devient une question de design (« quel concept manque ? »), pas une exigence à tout prix.
+- **Object calisthenics** (skill `object-calisthenics`) : passe les 9 règles sur chaque agrégat, value object et use case touché ; une règle enfreinte devient une question de design (« quel concept manque ? »), pas une exigence à tout prix.
 - **Annotations jMolecules** adaptées (`@AggregateRoot`, `@ValueObject`, `@Entity`, `@Repository`…).
 
 ## Ce que tu rends, en français

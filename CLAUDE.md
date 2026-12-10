@@ -75,7 +75,7 @@ Les utiliser plutôt que tout faire dans la conversation principale :
 |---|---|
 | `bdd-writer` | au début de chaque use case, avant `ddd-modeler`, quand une remarque change un comportement attendu, et pour relire des scénarios : Example Mapping, questions ouvertes, scénarios Gherkin déclaratifs (`Feature` → `Rule` → `Example`), sans modifier de fichier |
 | `ddd-modeler` | à chaque use case, dès que sa spec est rédigée et avant de la proposer, ou quand une remarque touche le modèle : revue DDD tactique (skills NTCoding), sans modifier de fichier |
-| `designer` | dès qu'un use case touche l'interface, avant tout code : questions UI et UX une à la fois, 3 ou 4 maquettes dans un canevas Design, puis le plan |
+| `designer` | dès qu'un use case touche l'interface, avant tout code : questions UI et UX, maquettes vraiment différentes dans un canevas Design, puis le plan |
 | `backend-test-writer` | au début de chaque use case, avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'intégration, de repository |
 | `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
 | `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
