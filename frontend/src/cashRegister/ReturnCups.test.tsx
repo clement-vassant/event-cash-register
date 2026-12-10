@@ -480,6 +480,27 @@ describe("Return cups", () => {
       expect(querySaleRecorded()).toBeInTheDocument();
     });
 
+    it("no longer reads what to give back once the sale of the order is cancelled and its order comes back", async () => {
+      const { user } = await openTheCashRegister({ kept: twoLemonades });
+      await waitForTotal("Total : 4,00 €");
+      await countReturnedCups(user, 2);
+      await refundAndConfirm(user);
+      await findRefundReminder(GIVE_BACK_2_EUROS);
+      await waitForRefundDialogToClose();
+      await user.click(cashButton());
+      await findSaleRecorded();
+
+      await user.click(cancelSaleButton());
+      await user.click(
+        within(await screen.findByRole("dialog")).getByRole("button", {
+          name: "Annuler la vente",
+        }),
+      );
+
+      await waitForTotal("Total : 4,00 €");
+      await waitFor(() => expect(queryRefundReminder()).not.toBeInTheDocument());
+    });
+
     it("no longer reads what to give back after a reload", async () => {
       await twoReturnedCupsRefunded();
 
@@ -490,10 +511,14 @@ describe("Return cups", () => {
       expect(queryRefundReminder()).not.toBeInTheDocument();
     });
 
-    it("puts the focus on the group « Gobelets rendus »", async () => {
+    it("puts the focus on the title « Gobelets rendus »", async () => {
       await twoReturnedCupsRefunded();
 
-      await waitFor(() => expect(returnedCupsFrame()).toHaveFocus());
+      await waitFor(() =>
+        expect(
+          within(returnedCupsFrame()).getByText("Gobelets rendus"),
+        ).toHaveFocus(),
+      );
     });
   });
 
@@ -974,14 +999,18 @@ describe("Return cups", () => {
       expect(queryReturnedCupsAlert()).not.toBeInTheDocument();
     });
 
-    it("puts the focus on the group « Gobelets rendus »", async () => {
+    it("puts the focus on the title « Gobelets rendus »", async () => {
       const { user } = await returnedCupsAt(2);
       server.use(cupReturnRefusedOnce("CUP_RETURN_ALREADY_RECORDED"));
 
       await refundAndConfirm(user);
 
       await findReturnedCupsAlert();
-      await waitFor(() => expect(returnedCupsFrame()).toHaveFocus());
+      await waitFor(() =>
+        expect(
+          within(returnedCupsFrame()).getByText("Gobelets rendus"),
+        ).toHaveFocus(),
+      );
     });
   });
 

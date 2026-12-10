@@ -287,7 +287,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             content = body
         }
 
-    /** The cup return just recorded, which offers nothing: it cannot be cancelled yet. */
+    /** The cup return just recorded, without links: it offers nothing, and no route reads it back. */
     private fun ResultActionsDsl.isTheCupReturn(
         cupReturnId: UUID,
         cups: Int,
@@ -298,7 +298,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
             content { contentType(MediaType.APPLICATION_JSON) }
             content {
                 json(
-                    """{"id": "$cupReturnId", "cups": $cups, "refundCents": $refundCents, "_links": {}}""",
+                    """{"id": "$cupReturnId", "cups": $cups, "refundCents": $refundCents}""",
                     JsonCompareMode.STRICT,
                 )
             }

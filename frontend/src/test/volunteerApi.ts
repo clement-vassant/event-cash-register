@@ -926,8 +926,8 @@ function cupReturnRefusal(
   return problem(status, title, detail, path, { errors: [code] });
 }
 
-// A cup return as the back records it: the answer, without its links.
-export type RecordedCupReturn = Omit<CupReturnView, "_links">;
+// A cup return as the back records it: the answer.
+export type RecordedCupReturn = CupReturnView;
 
 // Records the cup returns as the back does, in the order of its refusals: returned cups sent to where the returnCups
 // link of `view` leads become a cup return under the id drawn by the phone, refunded at the cup deposit of the stand;
@@ -967,7 +967,7 @@ export function cupReturnsRecorded(
         eventId,
       );
     }
-    const body: CupReturnView = { ...cupReturn, _links: {} };
+    const body: CupReturnView = { ...cupReturn };
     return HttpResponse.json(body, { status: 201 });
   }
 
@@ -1040,7 +1040,7 @@ export function cupReturnAnsweredOnce(
     returnCupsPath(eventId),
     async ({ request }) => {
       const { cupReturnId } = (await request.json()) as ReturnCupsBody;
-      const body: CupReturnView = { id: cupReturnId, ...answered, _links: {} };
+      const body: CupReturnView = { id: cupReturnId, ...answered };
       return HttpResponse.json(body, { status: 201 });
     },
     { once: true },
