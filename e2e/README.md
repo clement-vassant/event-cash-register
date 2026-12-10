@@ -42,7 +42,8 @@ like the compose backend) is the organizer password.
 Every test records a video, a final screenshot and a trace, plus a
 screenshot at each Then or And step (`then`, `and` in `support/evidence.ts`). Open them in the HTML report:
 `npx playwright show-report` (locally, after a run). On a pull request, the CI posts a
-« Cahier de recette e2e » comment: for each journey of the spec files the PR changes, its
+« Cahier de recette e2e » comment: for each journey the PR adds or changes (a line added or
+removed inside its `test(…)`; a change to `support/` or to the top of a spec lists none), its
 Given / When / Then steps (`support/evidence.ts`) and its video, captioned with the current
 step, slowed down and held on each step in the CI, played inline (animated
 WebP at 25 fps; click it to see it full size). Those files are kept on the `e2e-evidence` branch, so the comment

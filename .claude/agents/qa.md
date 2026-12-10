@@ -78,10 +78,13 @@ tests are the thin top of the diamond. So:
   blank page. When a reviewer needs to see the arrangement, open the page it prepared at the
   end of the Given (`organizer.opensTheEventPage(eventId)`).
 - Test book: on every pull request, the CI posts (and updates) a « Cahier de recette e2e »
-  comment with each journey of the spec files the PR changes: its steps and its video,
+  comment with each journey the PR adds or changes, and only those (the comment is reread at
+  each event of the pull request, so a long one costs tokens every time): its steps and its video,
   played inline (smooth animated WebP, click it to see it full size). The files live on the `e2e-evidence` branch,
   never deleted, so the comment stays readable after the merge. The full Playwright report
-  (traces) stays downloadable as the `e2e-report` artifact for 30 days.
+  (traces) stays downloadable as the `e2e-report` artifact for 30 days. A journey is in the
+  test book as soon as a line inside its `test(…)` changes: leave the journeys you do not
+  mean to change untouched (no reformatting, no renaming in passing).
 - Code and test names in English only. TypeScript strict, no `any`.
 
 ## Running

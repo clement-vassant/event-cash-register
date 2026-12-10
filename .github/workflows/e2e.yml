@@ -74,11 +74,14 @@ jobs:
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           short=${SHA:0:7}
-          specs=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files?per_page=100" \
-            --jq '.[] | select(.status != "removed") | .filename | select(test("^e2e/tests/.*\\.spec\\.ts$"))')
           book=$(mktemp -d)
+          # Only the journeys the pull request adds or changes go in the test book: the
+          # comment is reread at each event of the pull request, so it stays short.
+          for page in 1 2 3; do
+            gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files?per_page=100&page=${page}"
+          done | jq -s 'add' > "$book/pr-files.json"
           base="https://raw.githubusercontent.com/${GITHUB_REPOSITORY}/e2e-evidence/pr-${PR}/${short}"
-          node .github/scripts/collect-e2e-evidence.mjs e2e/e2e-results.json "$book/$short" "$base" $specs
+          node .github/scripts/collect-e2e-evidence.mjs e2e/e2e-results.json "$book/$short" "$base" "$book/pr-files.json"
           mv "$book/$short/comment.md" "$book/comment.md"
           .github/scripts/publish-to-branch.sh e2e-evidence "$book/$short" "pr-${PR}/${short}"
 
