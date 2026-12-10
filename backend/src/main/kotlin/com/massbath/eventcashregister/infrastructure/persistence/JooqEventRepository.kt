@@ -2,15 +2,19 @@ package com.massbath.eventcashregister.infrastructure.persistence
 
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
+import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
+import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.EVENT
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.MENU_ITEM
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.EventRecord
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.MenuItemRecord
 import org.jooq.DSLContext
 import org.springframework.stereotype.Component
+import java.time.ZoneOffset
 
 @Component
 class JooqEventRepository(
@@ -72,6 +76,11 @@ class JooqEventRepository(
             this.cashFloatCents = cashFloat.amount.cents
             this.volunteerAccessCode = accessCode.value
             this.status = this@toRecord.status.name
+            this.closedAt =
+                when (val event = this@toRecord) {
+                    is EventInPreparation, is OpenEvent -> null
+                    is ClosedEvent -> event.closedAt.atOffset(ZoneOffset.UTC)
+                }
             this.cupDepositCents = cupDeposit.amount.cents
             this.paymentTerminal = this@toRecord.paymentTerminal.name
             this.version = this@toRecord.version

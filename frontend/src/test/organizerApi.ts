@@ -164,6 +164,11 @@ export const setTheCupDepositHref = (eventId: string) => `${eventSelfHref(eventI
 export const cupLendingHref = (eventId: string) => `${eventSelfHref(eventId)}/cup-lending`
 export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/stand-opening`
 export const setThePaymentTerminalHref = (eventId: string) => `${eventSelfHref(eventId)}/card-acceptance`
+export const closeTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/closing`
+export const showTheEventReportHref = (eventId: string) => `${eventSelfHref(eventId)}/report`
+
+// The time the back's clock reads when the stand closes, built from local time so that every time zone reads 23:10.
+export const STAND_CLOSED_AT = new Date(2027, 5, 13, 23, 10).toISOString()
 
 // The path of the volunteer cash register, as the view of an open event carries it.
 export const cashRegisterPath = (eventId: string) => `/caisse/${eventId}`
@@ -180,22 +185,35 @@ export type EventRelation =
 // `cashRegisterPathAs` replaces the path of the volunteer cash register of an open event, for paths the front cannot guess.
 export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: string }
 
-// An open event offers no action at all and carries the path of its volunteer cash register; an event in
-// preparation offers to open its stand only once its menu holds an item, to start lending cups while its stand
-// lends none, and to stop lending them or to set their cup deposit while it does.
+// An open event offers to close its stand and to show its report, and carries the path of its volunteer cash
+// register; a closed event offers only its report, keeps the time its stand closed at and shares no cash register;
+// an event in preparation offers to open its stand only once its menu holds an item, to start lending cups while
+// its stand lends none, and to stop lending them or to set their cup deposit while it does.
 export function withLinks(
   event: EventView,
   { unavailable = [], cashRegisterPathAs }: LinkOptions = {},
 ): schema.EventResponse {
+  const offered = (relation: EventRelation, link: Link) => (unavailable.includes(relation) ? {} : { [relation]: link })
+  const report = () => offered('showTheEventReport', { href: showTheEventReportHref(event.id), method: 'GET' })
   if (event.status === 'OPEN') {
     return {
       ...event,
       menu: event.menu.map((item) => ({ ...item, _links: {} })),
       cashRegisterPath: cashRegisterPathAs ?? cashRegisterPath(event.id),
-      _links: { self: { href: eventSelfHref(event.id), method: 'GET' } },
+      _links: {
+        self: { href: eventSelfHref(event.id), method: 'GET' },
+        ...offered('closeTheStand', { href: closeTheStandHref(event.id), method: 'POST' }),
+        ...report(),
+      },
     }
   }
-  const offered = (relation: EventRelation, link: Link) => (unavailable.includes(relation) ? {} : { [relation]: link })
+  if (event.status === 'CLOSED') {
+    return {
+      ...event,
+      menu: event.menu.map((item) => ({ ...item, _links: {} })),
+      _links: { self: { href: eventSelfHref(event.id), method: 'GET' }, ...report() },
+    }
+  }
   return {
     ...event,
     menu: event.menu.map((item) => ({
@@ -300,9 +318,14 @@ const STARTING_CUP_DEPOSIT_CENTS = 100
 // Stateful fake of the event and its menu: each write changes what the next GET returns, as the back does.
 // It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.
 // `storesNameAs` stands for the back's normalization of the name (trimmed, inner spaces collapsed).
+// `closesAt` is the time the back's clock reads when the stand closes.
 export function eventWithMenu(
   event: EventView,
-  { storesNameAs = (typed: string) => typed, unavailable = [] }: { storesNameAs?: (typed: string) => string } & LinkOptions = {},
+  {
+    storesNameAs = (typed: string) => typed,
+    unavailable = [],
+    closesAt = STAND_CLOSED_AT,
+  }: { storesNameAs?: (typed: string) => string; closesAt?: string } & LinkOptions = {},
 ) {
   let current: EventView = structuredClone(event)
   let generated = 0
@@ -383,6 +406,13 @@ export function eventWithMenu(
       openTheStandHref(event.id),
       withSessionToken(() => {
         current = { ...current, status: 'OPEN' }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.post(
+      closeTheStandHref(event.id),
+      withSessionToken(() => {
+        current = { ...current, status: 'CLOSED', closedAt: closesAt }
         return new HttpResponse(null, { status: 204 })
       }),
     ),
@@ -701,3 +731,114 @@ export const fleaMarket = summary('1a2b3c4d-0002-4a5b-8c9d-0e1f2a3b4c5d', 'Flea 
 export const bingoNight = summary('1a2b3c4d-0003-4a5b-8c9d-0e1f2a3b4c5d', 'Bingo night', '2027-02-02')
 export const villageFairSummary = summaryOf(villageFair)
 export const summerFete = summary('1a2b3c4d-0005-4a5b-8c9d-0e1f2a3b4c5d', 'Summer fete', '2026-06-20')
+
+// The village fair while its stand serves « Lemonade 25 cl » then « Crêpe », with a cash float of 50,00 €.
+export const villageFairOpen: EventView = {
+  ...villageFair,
+  cashFloatCents: 5000,
+  cupDepositCents: 100,
+  lendsCups: true,
+  status: 'OPEN',
+  menu: [
+    menuItem({ id: LEMONADE_ID, name: 'Lemonade 25 cl', category: 'DRINK', priceCents: 200 }),
+    menuItem({ id: PANCAKE_ID, name: 'Crêpe', category: 'FOOD', priceCents: 250 }),
+  ],
+}
+
+export const villageFairClosed: EventView = { ...villageFairOpen, status: 'CLOSED', closedAt: STAND_CLOSED_AT }
+
+export type StandClosingErrorCode = 'STAND_CLOSED' | 'EVENT_NOT_OPEN' | 'EVENT_CHANGED_MEANWHILE' | 'EVENT_NOT_FOUND'
+
+const ANY_CLOSE_THE_STAND = closeTheStandHref(':eventId')
+
+// As StandClosingIntegrationTest expects the refusals of the closing: one code, in `errors`.
+export function standClosingRefused(code: StandClosingErrorCode) {
+  const problems: Record<StandClosingErrorCode, (eventId: string) => [status: number, title: string, detail: string]> = {
+    STAND_CLOSED: () => [409, 'Stand closed', 'The stand of the event is closed.'],
+    EVENT_NOT_OPEN: () => [409, 'Event not open', 'The stand of the event is not open.'],
+    EVENT_CHANGED_MEANWHILE: () => [
+      409,
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: (eventId) => [404, 'Event not found', `No event has the id ${eventId}.`],
+  }
+  return http.post(
+    ANY_CLOSE_THE_STAND,
+    withSessionToken<{ eventId: string }>(({ params, request }) => {
+      const [status, title, detail] = problems[code](params.eventId)
+      return problem(status, title, detail, new URL(request.url).pathname, { errors: [code] })
+    }),
+    { once: true },
+  )
+}
+
+export function standClosingUnauthorizedOnce() {
+  return http.post(ANY_CLOSE_THE_STAND, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+    once: true,
+  })
+}
+
+export function standClosingFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.post(
+    ANY_CLOSE_THE_STAND,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function standClosingPending() {
+  return http.post(ANY_CLOSE_THE_STAND, () => delay('infinite'))
+}
+
+// What the report holds: the API adds its self link when it answers.
+export type EventReport = Omit<schema.EventReportResponse, '_links'>
+
+const ANY_SHOW_THE_EVENT_REPORT = showTheEventReportHref(':eventId')
+
+// As EventReportIntegrationTest expects the report, amounts in cents, computed by the back.
+export function eventReportFound(report: EventReport) {
+  return http.get(
+    ANY_SHOW_THE_EVENT_REPORT,
+    withSessionToken(({ request }) => {
+      const self = new URL(request.url).pathname
+      const body: schema.EventReportResponse = { ...report, _links: { self: { href: self, method: 'GET' } } }
+      return HttpResponse.json(body)
+    }),
+  )
+}
+
+// The stand was not open when the report was asked for: an event in preparation offers no link to it.
+export function eventReportRefused(code: 'EVENT_NOT_OPEN' | 'EVENT_NOT_FOUND') {
+  return http.get(
+    ANY_SHOW_THE_EVENT_REPORT,
+    withSessionToken<{ eventId: string }>(({ params, request }) =>
+      code === 'EVENT_NOT_OPEN'
+        ? problem(409, 'Event not open', 'The stand of the event is not open.', new URL(request.url).pathname, {
+            errors: [code],
+          })
+        : problem(404, 'Event not found', `No event has the id ${params.eventId}.`, new URL(request.url).pathname, {
+            errors: [code],
+          }),
+    ),
+    { once: true },
+  )
+}
+
+export function eventReportUnauthorizedOnce() {
+  return http.get(ANY_SHOW_THE_EVENT_REPORT, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+    once: true,
+  })
+}
+
+export function eventReportFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.get(
+    ANY_SHOW_THE_EVENT_REPORT,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function eventReportPending() {
+  return http.get(ANY_SHOW_THE_EVENT_REPORT, () => delay('infinite'))
+}

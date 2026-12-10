@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.testing.assertThatMyEvents
 import org.junit.jupiter.api.Test
@@ -63,6 +64,27 @@ interface EventQueryServiceContract {
 
         // Then
         assertThatMyEvents(listed).hasEvent(event.id).isNamed("Christmas market").isOpen()
+    }
+
+    @Test
+    fun `should list an event whose stand is closed as closed`() {
+        // Given
+        val association = aNewAssociation()
+        val event =
+            events.saveWithItsStandClosed(
+                villageFairInPreparation(
+                    association = association,
+                    name = "Christmas market",
+                    date = LocalDate.of(2026, 12, 4),
+                    menu = menuOf(MenuItemId.generate() to lemonade),
+                ),
+            )
+
+        // When
+        val listed = queries.findEventsOf(association).upcomingFirst(today)
+
+        // Then
+        assertThatMyEvents(listed).hasEvent(event.id).isNamed("Christmas market").isClosed()
     }
 
     @Test

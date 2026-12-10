@@ -1,8 +1,10 @@
 package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixtures.anOrderOf
+import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.error.SaleCancelled
 import com.massbath.eventcashregister.domain.error.SaleNotFound
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
@@ -34,7 +36,7 @@ class CancelASaleTest {
     private val clock = TestClock()
     private val payAnOrderInCash = PayAnOrderInCash(stands, sales, clock)
     private val payAnOrderByCard = PayAnOrderByCard(stands, sales, clock)
-    private val cancelASale = CancelASale(sales, clock)
+    private val cancelASale = CancelASale(stands, sales, clock)
 
     // « Lemonade 25 cl » at 2.00, then « Crêpe » at 2.50
     private val lemonadeId = MenuItemId.generate()
@@ -286,5 +288,40 @@ class CancelASaleTest {
             .isCancelled()
             .paidBy(CARD)
             .totalingCents(400)
+    }
+
+    // Rule: Once the stand is closed, a sale is no longer cancelled
+
+    @Test
+    fun `should refuse to cancel a sale once the stand is closed, and leave it not cancelled`() {
+        // Given a volunteer just had an order of 2 lemonades paid in cash, then the organizer closes the stand
+        val villageFair = givenTheVillageFairOpen()
+        val saleId = aSaleId()
+        villageFair.payInCash(saleId, lemonadeId to 2)
+        villageFair.closeTheStand(clock.instant()).also(events::save)
+
+        // When
+        val refusal = refusalOf { cancelASale(villageFair.id, saleId) }
+
+        // Then
+        refusal shouldBe StandClosed::class
+        assertThat(sales)
+            .hasOnlySale(saleId)
+            .isNotCancelled()
+            .paidBy(CASH)
+            .totalingCents(400)
+    }
+
+    @Test
+    fun `should refuse to cancel a sale of an event whose stand is not open`() {
+        // Given
+        val schoolFair = villageFairInPreparation(name = "School fair", menu = menuOf(lemonadeId to lemonade)).also(events::save)
+
+        // When
+        val refusal = refusalOf { cancelASale(schoolFair.id, aSaleId()) }
+
+        // Then
+        refusal shouldBe EventNotOpen::class
+        assertThat(sales).hasNoSale()
     }
 }

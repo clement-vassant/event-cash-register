@@ -19,7 +19,7 @@ Au premier lancement, l'app s'ouvre toujours en thème clair, même si le télé
 
 ## Organisateur
 
-L'organisateur prépare les événements de son association (sportive, culturelle ou autre) avant le jour J, depuis un ordinateur ou un téléphone. Il ne voit que les événements de son association. Pour l'instant, l'app sert une seule association, avec un seul mot de passe, fixés par la personne qui installe l'app.
+L'organisateur prépare les événements de son association (sportive, culturelle ou autre) avant le jour J, puis, le jour J, ouvre la buvette, suit les ventes et clôture la buvette en fin d'événement, depuis un ordinateur ou un téléphone. Il ne voit que les événements de son association. Pour l'instant, l'app sert une seule association, avec un seul mot de passe, fixés par la personne qui installe l'app.
 
 ### Se connecter
 
@@ -48,9 +48,9 @@ Cliquez sur « Se déconnecter », en haut de chaque page de l'espace organisate
 
 À quoi ça sert : voir d'un coup d'œil tous les événements de votre association et ouvrir celui sur lequel vous travaillez.
 
-« Mes événements » est la page qui s'ouvre après la connexion. Depuis toute autre page de l'espace organisateur, « Retour à mes événements », en haut à gauche, y ramène.
+« Mes événements » est la page qui s'ouvre après la connexion. Depuis toute autre page de l'espace organisateur, « Retour à mes événements », en haut à gauche, y ramène ; depuis le bilan, « Retour à l'événement » ramène d'abord à la page de l'événement.
 
-Chaque événement y montre son nom, sa date en toutes lettres (« lundi 14 juin 2027 ») et son état : « En préparation », ou « Ouverte » une fois la buvette ouverte. Les événements à venir viennent d'abord, du plus proche au plus lointain, l'événement du jour compris ; puis les événements passés, du plus récent au plus ancien. Deux événements le même jour sont rangés par nom. Les événements passés ne sont pas encore mis à part. Cliquez sur un événement pour ouvrir sa page.
+Chaque événement y montre son nom, sa date en toutes lettres (« lundi 14 juin 2027 ») et son état : « En préparation », « Ouverte » une fois la buvette ouverte, ou « Clôturée » une fois la buvette clôturée. Les événements à venir viennent d'abord, du plus proche au plus lointain, l'événement du jour compris ; puis les événements passés, du plus récent au plus ancien. Deux événements le même jour sont rangés par nom. Les événements passés ne sont pas encore mis à part. Cliquez sur un événement pour ouvrir sa page.
 
 Tant que votre association n'a aucun événement, la page affiche « Aucun événement pour l'instant. » avec le bouton « Préparer un événement ». Ensuite, le bouton « Nouvel événement » apparaît en haut de la liste.
 
@@ -87,8 +87,8 @@ Les erreurs sur le nom, le fond de caisse et le code s'affichent en même temps,
 
 La page de l'événement s'ouvre juste après sa préparation, puis à chaque clic sur l'événement dans « Mes événements ». Elle affiche :
 
-- le nom de l'événement et son état, « En préparation » ou « Ouverte » ;
-- en préparation, le bouton « Ouvrir la buvette » (voir [Ouvrir la buvette](#ouvrir-la-buvette)) ; une fois la buvette ouverte, « Partager la caisse aux bénévoles » ;
+- le nom de l'événement et son état, « En préparation », « Ouverte » ou « Clôturée » ; une fois la buvette clôturée, l'heure de la clôture, par exemple « Clôturée le 13/06/2027 à 23:10 » ;
+- en préparation, le bouton « Ouvrir la buvette » (voir [Ouvrir la buvette](#ouvrir-la-buvette)) ; une fois la buvette ouverte, les boutons « Bilan provisoire » et « Clôturer la buvette » (voir [Suivre les ventes avec le bilan](#suivre-les-ventes-avec-le-bilan) et [Clôturer la buvette](#clôturer-la-buvette)), et « Partager la caisse aux bénévoles » ; une fois la buvette clôturée, le bouton « Bilan » seulement ;
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
@@ -235,7 +235,47 @@ Si l'événement n'existe plus, la page affiche « Événement introuvable ». S
 
 #### Partager la caisse aux bénévoles
 
-Une fois la buvette ouverte, la page de l'événement affiche « Partager la caisse aux bénévoles » : un QR code, le lien de la caisse bénévoles et, à côté, le « Code d'accès bénévoles ». Les bénévoles scannent le QR code avec leur téléphone, puis tapent le code d'accès pour entrer dans la caisse (voir [Entrer dans la caisse](#entrer-dans-la-caisse)). Pour envoyer le lien par message, cliquez sur « Copier le lien » : l'app confirme « Lien copié. », ou affiche « Copie impossible : sélectionnez le lien. » si le navigateur refuse la copie.
+Une fois la buvette ouverte, la page de l'événement affiche « Partager la caisse aux bénévoles » : un QR code, le lien de la caisse bénévoles et, à côté, le « Code d'accès bénévoles ». Les bénévoles scannent le QR code avec leur téléphone, puis tapent le code d'accès pour entrer dans la caisse (voir [Entrer dans la caisse](#entrer-dans-la-caisse)). Pour envoyer le lien par message, cliquez sur « Copier le lien » : l'app confirme « Lien copié. », ou affiche « Copie impossible : sélectionnez le lien. » si le navigateur refuse la copie. Le partage disparaît une fois la buvette clôturée.
+
+### Suivre les ventes avec le bilan
+
+À quoi ça sert : pendant le service, voir où en sont les ventes ; en fin d'événement, savoir ce que la caisse doit contenir pour la compter. Le bilan existe dès que la buvette est ouverte. Seul l'organisateur le lit : les bénévoles n'y ont pas accès.
+
+1. Sur la page de l'événement, cliquez sur « Bilan provisoire » tant que la buvette est ouverte, ou sur « Bilan » une fois qu'elle est clôturée. La page du bilan s'ouvre (« Chargement du bilan… » le temps de le lire), avec le nom de l'événement et son état.
+2. Pendant le service, le bilan s'intitule « Bilan provisoire » : il bouge avec chaque vente. « Calculé à 22:47 » dit l'heure à laquelle vous l'avez reçu ; cliquez sur « Actualiser » pour le relire (le bouton affiche « Actualisation… » pendant la lecture, et les chiffres précédents restent affichés).
+3. Une fois la buvette clôturée, il s'intitule « Bilan », avec l'heure de la clôture (« Clôturée le 13/06/2027 à 23:10 ») : il ne bouge plus, et n'a plus ni « Actualiser » ni « Calculé à ».
+4. Pour revenir à la page de l'événement, cliquez sur « Retour à l'événement », en haut à gauche.
+
+Ce que l'app calcule pour vous :
+
+- « Espèces attendues dans la caisse » : le fond de caisse plus les ventes payées en espèces, avec dessous le rappel du fond de caisse (« Fond de caisse : 50,00 € »). C'est ce que la caisse doit contenir : comptez les espèces et comparez-les vous-même, l'app ne vous demande pas ce que vous avez compté ;
+- « Total encaissé », consignes comprises, avec le nombre de ventes (« 3 ventes »), et sa part en « Espèces » et en « Carte » ;
+- « Détail par article » : chaque article de la carte, dans l'ordre de la carte, avec sa « Quantité » vendue et son « Montant », même un article que personne n'a pris (à 0 et « 0,00 € ») ; la ligne « Articles » en fait le total, sans les consignes ;
+- « Gobelets », seulement si la buvette prête des gobelets : « Gobelets prêtés » et « Consignes encaissées » ;
+- à part, les ventes annulées, par exemple « 1 vente annulée : 6,00 € », avec « Elle ne compte dans aucun total. ».
+
+Tant qu'aucune vente n'est enregistrée, le bilan affiche « Aucune vente enregistrée. », un total de 0,00 € et le fond de caisse comme espèces attendues, sans détail par article ni gobelets. Le bilan ne liste pas les ventes une par une : il ne donne que des totaux.
+
+Si le serveur ne répond pas à l'ouverture du bilan : « Impossible de joindre le serveur. Réessayez. », avec le bouton « Réessayer ». S'il ne répond pas à « Actualiser », le même message s'affiche au-dessus des derniers chiffres, toujours « Calculé à » la même heure, et « Actualiser » reste proposé. Ouvert depuis son adresse pour un événement encore en préparation, le bilan affiche « Le bilan sera disponible une fois la buvette ouverte. ». Si la session a expiré, l'app vous ramène à la connexion, puis au bilan.
+
+### Clôturer la buvette
+
+À quoi ça sert : en fin d'événement, arrêter les ventes pour de bon et fermer la caisse des bénévoles, avant de compter la caisse avec le « Bilan ». Clôturez une fois les derniers clients servis : après la clôture, plus rien ne s'encaisse ni ne s'annule.
+
+1. Sur la page de l'événement, sous son état « Ouverte », cliquez sur « Clôturer la buvette ». Le bouton est là dès que la buvette est ouverte, même si elle n'a rien vendu.
+2. L'app demande « Clôturer la buvette ? » et prévient : « Plus aucune vente ne pourra être enregistrée et les bénévoles n'auront plus accès à la caisse. La clôture est définitive. ». Cliquez sur « Clôturer la buvette » pour confirmer (le bouton affiche « Clôture… » pendant l'enregistrement), ou sur « Garder la buvette ouverte » : rien ne change, la buvette reste « Ouverte ».
+3. L'app confirme « La buvette est clôturée. » et l'événement passe « Clôturée », sur sa page comme dans « Mes événements », avec l'heure de la clôture (« Clôturée le 13/06/2027 à 23:10 »). « Clôturer la buvette » et « Partager la caisse aux bénévoles » disparaissent, et « Bilan provisoire » devient « Bilan » (voir [Suivre les ventes avec le bilan](#suivre-les-ventes-avec-le-bilan)). La carte reste affichée telle qu'elle a été servie.
+
+La clôture est définitive : une buvette clôturée ne se rouvre pas. Les bénévoles ne sont pas prévenus sur le moment : ils lisent « La caisse est fermée. » au prochain appui sur leur téléphone, et la commande qu'ils composaient est perdue (voir [Quand la buvette est clôturée](#quand-la-buvette-est-clôturée)). La date de l'événement n'empêche pas de clôturer.
+
+Ce que l'app refuse, avec le message affiché en haut de la page, qui montre ensuite l'événement tel qu'il est enregistré :
+
+| Situation | Message |
+|---|---|
+| La buvette a déjà été clôturée, par exemple depuis un autre onglet | « La buvette est déjà clôturée : la page montre son état actuel. » |
+| Quelqu'un d'autre a modifié l'événement au même moment | « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » |
+
+Si l'événement n'existe plus, la page affiche « Événement introuvable ». Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et la question « Clôturer la buvette ? » reste affichée pour réessayer. Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement, toujours « Ouverte ».
 
 ## Bénévole
 
@@ -259,10 +299,11 @@ Ce que l'app refuse :
 |---|---|
 | Code faux, code qui n'a pas le bon nombre de chiffres, ou code d'une autre buvette | « Code incorrect. », sous le champ, qui est vidé pour une nouvelle saisie |
 | Buvette encore en préparation | « La buvette n'est pas encore ouverte. » |
+| Buvette clôturée | « La caisse est fermée. », à la place du champ « Code d'accès » (voir [Quand la buvette est clôturée](#quand-la-buvette-est-clôturée)) |
 | Lien qui ne correspond à aucun événement | « Cette caisse n'existe pas. » |
 | Nouvel essai après 5 codes faux en une minute sur ce téléphone, ou après 30 pour la buvette, tous téléphones confondus | « Trop d'essais. Réessayez dans une minute. » |
 
-Sauf « Code incorrect. », ces messages s'affichent en haut de la page et le code tapé reste en place. Après « Trop d'essais. Réessayez dans une minute. », même le bon code est refusé sur ce téléphone, une minute au plus : les essais reviennent tous d'un coup à la fin de la minute en cours ; un collègue entre normalement depuis le sien, sauf si la buvette entière a reçu 30 codes faux dans la minute. Un bénévole déjà dans la caisse n'est jamais gêné par ces refus.
+Sauf « Code incorrect. » et « La caisse est fermée. », ces messages s'affichent en haut de la page et le code tapé reste en place. Après « Trop d'essais. Réessayez dans une minute. », même le bon code est refusé sur ce téléphone, une minute au plus : les essais reviennent tous d'un coup à la fin de la minute en cours ; un collègue entre normalement depuis le sien, sauf si la buvette entière a reçu 30 codes faux dans la minute. Un bénévole déjà dans la caisse n'est jamais gêné par ces refus.
 
 Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à nouveau le code. » avec le champ « Code d'accès » vide : retapez le code. Si le serveur ne répond pas quand vous appuyez sur « Entrer » : « Impossible de joindre le serveur. Réessayez. », et le code tapé reste en place ; quand vous revenez dans la caisse, le même message s'affiche avec le bouton « Réessayer ».
 
@@ -289,10 +330,11 @@ Ce que l'app signale :
 | La commande gardée sur le téléphone ne correspond plus à la buvette, par exemple un article qui n'est plus sur la carte | « Cette commande n'était plus valable : elle a été vidée. », et la commande repart vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande en cours revient |
 | La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
+| La buvette a été clôturée | La page affiche « La caisse est fermée. », et la commande en cours est perdue (voir [Quand la buvette est clôturée](#quand-la-buvette-est-clôturée)) |
 
 ### Encaisser une commande
 
-À quoi ça sert : une fois la commande saisie et le total annoncé au client, enregistrer la vente, payée en espèces ou par carte bancaire. L'app retient seulement le moyen de paiement, pour que l'organisateur sache en fin d'événement ce que la caisse doit contenir.
+À quoi ça sert : une fois la commande saisie et le total annoncé au client, enregistrer la vente, payée en espèces ou par carte bancaire. L'app retient seulement le moyen de paiement, pour que l'organisateur sache en fin d'événement ce que la caisse doit contenir (voir [Suivre les ventes avec le bilan](#suivre-les-ventes-avec-le-bilan)).
 
 Les boutons « Espèces » et « Carte » s'affichent en bas de l'écran, sous le total, dès que la commande compte au moins un article ou un gobelet ; une commande vide n'en affiche aucun. Ils restent grisés le temps que l'app recalcule le total. Si l'organisateur a indiqué que la buvette n'accepte pas la carte bancaire, seul « Espèces » s'affiche, sans autre mention.
 
@@ -324,10 +366,11 @@ Ce que l'app signale :
 | La commande gardée sur le téléphone ne correspond plus à la buvette | « Cette commande n'était plus valable : elle a été vidée. », rien n'est enregistré et la commande repart vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, la commande revient avec « Espèces » et « Carte », et l'encaisser de nouveau n'enregistre qu'une seule vente |
 | La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et la commande en cours est oubliée |
+| La buvette a été clôturée | La page affiche « La caisse est fermée. » : la vente n'est pas enregistrée, et la commande est perdue |
 
 ### Annuler une vente
 
-À quoi ça sert : revenir sur la vente que vous venez d'enregistrer, après un appui par erreur, un mauvais moyen de paiement ou un client qui change d'avis. La vente n'est pas effacée : elle reste enregistrée comme annulée. Sa commande revient à l'écran, pour être corrigée et encaissée de nouveau.
+À quoi ça sert : revenir sur la vente que vous venez d'enregistrer, après un appui par erreur, un mauvais moyen de paiement ou un client qui change d'avis. La vente n'est pas effacée : elle reste enregistrée comme annulée, et le bilan de l'organisateur la compte à part, hors de tout total. Sa commande revient à l'écran, pour être corrigée et encaissée de nouveau.
 
 1. Juste après l'encaissement, à côté de « Vente enregistrée », appuyez sur « Annuler la vente ».
 2. Une boîte de dialogue demande, par exemple, « Annuler la vente de 4,00 € en espèces ? » (« Annuler la vente de 2,50 € par carte ? » pour une vente payée par carte). Appuyez sur « Annuler la vente » pour confirmer (le bouton affiche « Annulation… » pendant l'enregistrement), ou sur « Garder la vente » : rien ne change, et « Vente enregistrée » reste affiché avec « Annuler la vente ». Fermer la boîte de dialogue sans choisir garde aussi la vente.
@@ -345,6 +388,13 @@ Ce que l'app signale :
 | Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Appuyez de nouveau sur « Annuler la vente » : même si le premier essai était passé, la vente n'est annulée qu'une fois. « Garder la vente » referme la boîte de dialogue, et « Annuler la vente » reste proposé |
 | L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; la vente n'est pas annulée. Une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Annuler la vente » : cette vente ne peut plus être annulée depuis la caisse |
+| La buvette a été clôturée | La boîte de dialogue se ferme et la page affiche « La caisse est fermée. » : la vente n'est pas annulée |
+
+### Quand la buvette est clôturée
+
+En fin d'événement, l'organisateur clôture la buvette : la caisse ferme pour de bon. L'app ne vous prévient pas sur le moment : au prochain appui (sur « + » ou « − », « Espèces », « Paiement accepté », « Annuler la vente »), en revenant dans la caisse ou en tapant le code, la page affiche « Caisse bénévoles » et « La caisse est fermée. », à la place de la carte et de la commande, sans champ de code ni autre bouton que celui du thème. Il n'y a plus rien à faire dans la caisse.
+
+Ce qui était en cours n'est pas enregistré : la commande que vous composiez est perdue, une commande que vous encaissiez à ce moment-là n'est pas enregistrée comme vente, et une vente que vous annuliez reste payée. Rouvrir le lien de la caisse affiche le même message.
 
 ## Pas encore possible
 
@@ -358,10 +408,12 @@ Ce que l'app signale :
 - Retirer ou rétablir le paiement par carte bancaire une fois la buvette ouverte, par exemple si le terminal de paiement tombe en panne : le réglage se fait avant l'ouverture, et les bénévoles encaissent alors en espèces sans appuyer sur « Carte ».
 - Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup.
 - Rembourser le client depuis l'app : après une annulation, l'app rappelle seulement ce qu'il faut rendre.
-- Retrouver les ventes enregistrées, leur heure ou un numéro de vente : aucun écran ne les affiche.
+- Retrouver les ventes enregistrées une par une, leur heure ou un numéro de vente : le bilan ne donne que des totaux.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».
 - Rendre la consigne des gobelets rapportés.
-- Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
+- Saisir les espèces comptées dans la caisse et lire l'écart avec les espèces attendues : l'organisateur compte la caisse et compare lui-même avec le bilan.
+- Rouvrir une buvette clôturée.
+- Prévenir les bénévoles au moment de la clôture : ils l'apprennent au prochain appui sur leur téléphone.
 - Changer le mot de passe de l'organisateur depuis l'app : il est fixé à l'installation.

@@ -1,10 +1,12 @@
 package com.massbath.eventcashregister.infrastructure.persistence
 
+import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.sale.CancelledSale
 import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleRepository
+import com.massbath.eventcashregister.domain.sale.Sales
 
 class InMemorySaleRepository : SaleRepository {
     private val sales = linkedMapOf<SaleId, Sale>()
@@ -23,6 +25,10 @@ class InMemorySaleRepository : SaleRepository {
 
     @Synchronized
     override fun find(saleId: SaleId): Sale? = sales[saleId]
+
+    // In the order they were recorded, which is the order they were paid.
+    @Synchronized
+    override fun allOf(eventId: EventId): Sales = Sales.hydrate(sales.values.filter { it.eventId == eventId })
 
     /** Every recorded sale, in the order they were paid: what the tests check once the use case has run. */
     @Synchronized

@@ -94,7 +94,7 @@ class StandOpeningIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should show the open event with its frozen menu, the path of its volunteer cash register and no link but self`() {
+    fun `should show the open event with its frozen menu, its volunteer cash register path and the links to close it and to report`() {
         // Given
         val organizer = logInAsOrganizer()
         val event = givenAnEventInPreparation(organizer)
@@ -125,7 +125,9 @@ class StandOpeningIntegrationTest : IntegrationTest() {
                       ],
                       "cashRegisterPath": "/caisse/$id",
                       "_links": {
-                        "self": { "href": "/api/events/$id", "method": "GET" }
+                        "self": { "href": "/api/events/$id", "method": "GET" },
+                        "closeTheStand": { "href": "/api/events/$id/closing", "method": "POST" },
+                        "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" }
                       }
                     }
                     """,

@@ -125,11 +125,19 @@ function problem(
   );
 }
 
+// As CashRegisterIntegrationTest expects every route of a closed stand to refuse.
+const STAND_CLOSED_PROBLEM: [status: number, title: string, detail: string] = [
+  409,
+  "Stand closed",
+  "The stand of the event is closed.",
+];
+
 export type EntryRefusalCode =
   | "WRONG_VOLUNTEER_ACCESS_CODE"
   | "EVENT_NOT_OPEN"
   | "EVENT_NOT_FOUND"
-  | "TOO_MANY_WRONG_ACCESS_CODES";
+  | "TOO_MANY_WRONG_ACCESS_CODES"
+  | "STAND_CLOSED";
 
 // As DomainExceptionHandler answers each refusal to enter: one code, in `errors`.
 function entryRefusal(code: EntryRefusalCode, eventId: string) {
@@ -157,6 +165,7 @@ function entryRefusal(code: EntryRefusalCode, eventId: string) {
       "Too many wrong access codes",
       "Too many wrong access codes were typed: try again in a minute.",
     ],
+    STAND_CLOSED: STAND_CLOSED_PROBLEM,
   };
   const [status, title, detail] = problems[code];
   return problem(status, title, detail, enterTheCashRegisterPath(eventId), {
@@ -296,7 +305,8 @@ export type OrderRefusalCode =
   | "INVALID_QUANTITY"
   | "INVALID_CUP_COUNT"
   | "EVENT_NOT_FOUND"
-  | "EVENT_NOT_OPEN";
+  | "EVENT_NOT_OPEN"
+  | "STAND_CLOSED";
 
 // Paying an order is refused as taking it is, and for these two reasons more.
 export type SaleRefusalCode =
@@ -356,6 +366,7 @@ function orderRefusal(code: SaleRefusalCode, path: string, detail?: string) {
       "Event not open",
       "The stand of the event is not open.",
     ],
+    STAND_CLOSED: STAND_CLOSED_PROBLEM,
   };
   const [status, title, defaultDetail] = problems[code];
   return problem(status, title, detail ?? defaultDetail, path, {
@@ -564,18 +575,19 @@ function sameOrder(one: KeptOrder, other: KeptOrder) {
   );
 }
 
-export type CancellationRefusalCode = "SALE_NOT_FOUND";
+export type CancellationRefusalCode = "SALE_NOT_FOUND" | "STAND_CLOSED";
 
 // As DomainExceptionHandler answers each refusal to cancel a sale (CashRegisterIntegrationTest of the back).
 function cancellationRefusal(code: CancellationRefusalCode, path: string) {
   const problems: Record<
     CancellationRefusalCode,
-    [title: string, detail: string]
+    [status: number, title: string, detail: string]
   > = {
-    SALE_NOT_FOUND: ["Sale not found", "This sale does not exist."],
+    SALE_NOT_FOUND: [404, "Sale not found", "This sale does not exist."],
+    STAND_CLOSED: STAND_CLOSED_PROBLEM,
   };
-  const [title, detail] = problems[code];
-  return problem(404, title, detail, path, { errors: [code] });
+  const [status, title, detail] = problems[code];
+  return problem(status, title, detail, path, { errors: [code] });
 }
 
 const routeOf = {
@@ -833,4 +845,23 @@ export function cancellationAnsweredOnce(
     },
     { once: true },
   );
+}
+
+// The organizer closed the stand: entering, showing the cash register, taking an order, paying it and cancelling a sale
+// are each refused, whatever the volunteer sends. Registered over the handlers of an open stand, it closes it since.
+export function standClosed(eventId: string = VILLAGE_FAIR_ID) {
+  const closed = ({ request }: { request: Request }) => {
+    const [status, title, detail] = STAND_CLOSED_PROBLEM;
+    return problem(status, title, detail, new URL(request.url).pathname, {
+      errors: ["STAND_CLOSED"],
+    });
+  };
+  return [
+    http.post(enterTheCashRegisterPath(eventId), closed),
+    http.get(showTheCashRegisterPath(eventId), closed),
+    http.post(takeAnOrderPath(eventId), closed),
+    http.post(payAnOrderInCashPath(eventId), closed),
+    http.post(payAnOrderByCardPath(eventId), closed),
+    http.put(anyCancellationPath(eventId), closed),
+  ];
 }

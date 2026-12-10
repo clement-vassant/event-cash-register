@@ -14,6 +14,10 @@ interface SaleRepository {
      * Two different payments sent at the very same time under one id would both find none: the first is recorded, the second is
      * answered as if it were. One phone draws the id of each order, so the sale has no version.
      * Records a cancelled [sale] as cancelled once: saving it again keeps the time it was first cancelled at.
+     * Nothing locks the stand while a sale is saved: a payment that read the stand open just before the organizer closed it is
+     * still recorded. Accepted on purpose: such a sale shows in the report the next time it is read, no sale is ever lost.
+     * The same goes for a cancellation that read the stand open just before it closed: the sale is still saved cancelled, and
+     * the report, read again, counts it apart. Accepted on purpose too, like the payment.
      */
     fun save(sale: Sale)
 
@@ -25,4 +29,7 @@ interface SaleRepository {
         eventId: EventId,
         saleId: SaleId,
     ): Sale = find(saleId)?.takeIf { it.isOf(eventId) } ?: throw SaleNotFound()
+
+    /** Every sale recorded for [eventId], paid and cancelled, in the order they were paid. */
+    fun allOf(eventId: EventId): Sales
 }

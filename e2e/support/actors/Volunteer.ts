@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { VolunteerApi, type SaleToRecord } from '../api/volunteerApi';
 import { CashRegisterCancellation, type CancelledPaymentMethod } from '../screens/CashRegisterCancellation';
 import { CashRegisterOrder, type OrderLine } from '../screens/CashRegisterOrder';
 import { CashRegisterPayment, type SaleAnswer } from '../screens/CashRegisterPayment';
@@ -10,8 +11,10 @@ export class Volunteer {
   private readonly order: CashRegisterOrder;
   private readonly payment: CashRegisterPayment;
   private readonly cancellation: CashRegisterCancellation;
+  private readonly api: VolunteerApi;
 
   constructor(page: Page) {
+    this.api = new VolunteerApi(page);
     this.cancellation = new CashRegisterCancellation(page);
     this.cashRegisterScreen = new VolunteerCashRegisterScreen(page);
     this.order = new CashRegisterOrder(page);
@@ -25,6 +28,14 @@ export class Volunteer {
     await this.cashRegisterScreen.open(address);
     await this.cashRegisterScreen.enter(accessCode);
     await this.cashRegisterScreen.expectEntered(eventName);
+  }
+
+  /**
+   * Arrangement only: these sales were recorded at the counter earlier, through the API, from a phone of their own;
+   * a cancelled one was cancelled right after it was recorded. The page is left as it is.
+   */
+  async hasRecordedTheseSalesEarlier(eventId: string, accessCode: string, sales: SaleToRecord[]): Promise<void> {
+    await this.api.recordSales(eventId, accessCode, sales);
   }
 
   // --- When ----------------------------------------------------------------
@@ -269,6 +280,16 @@ export class Volunteer {
 
   async isToldTheCodeIsWrong(): Promise<void> {
     await this.cashRegisterScreen.expectWrongCode();
+  }
+
+  /** « La caisse est fermée. », with neither the code to type, nor the menu, nor an order. */
+  async readsThatTheCashRegisterIsClosed(): Promise<void> {
+    await this.cashRegisterScreen.expectClosed();
+  }
+
+  /** Nothing of the menu or of the order: none of these names shows. */
+  async readsNoneOf(names: string[]): Promise<void> {
+    await this.cashRegisterScreen.expectNoneOf(names);
   }
 
   async isToldTheStandIsNotOpenYet(): Promise<void> {

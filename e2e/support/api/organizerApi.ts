@@ -96,6 +96,14 @@ export class OrganizerApi {
     expect(response.status(), 'stand opened through the API').toBe(204);
   }
 
+  /** Closes the stand of the event, for good: it must be open. */
+  async closeTheStand(eventId: string): Promise<void> {
+    const response = await this.request.post(`/api/events/${encodeURIComponent(eventId)}/closing`, {
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'stand closed through the API').toBe(204);
+  }
+
   /** The path of the volunteer cash register, as the API gives it for an open event (`/caisse/{eventId}`). */
   async cashRegisterPathOf(eventId: string): Promise<string> {
     const response = await this.request.get(`/api/events/${encodeURIComponent(eventId)}`, {

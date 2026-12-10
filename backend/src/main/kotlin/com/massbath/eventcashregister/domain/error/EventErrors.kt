@@ -29,3 +29,6 @@ class EventNotOpen : ConflictException("The stand of the event is not open.")
 
 // A malformed code is a wrong code too: telling them apart would tell what the code looks like.
 class WrongVolunteerAccessCode : RejectedException("The volunteer access code does not match.")
+
+// Closing is final: a closed stand neither reopens nor serves again.
+class StandClosed : ConflictException("The stand of the event is closed.")

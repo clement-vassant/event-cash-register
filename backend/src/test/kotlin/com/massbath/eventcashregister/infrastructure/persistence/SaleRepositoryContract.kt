@@ -19,10 +19,12 @@ import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import com.massbath.eventcashregister.domain.sale.SaleRepository
+import com.massbath.eventcashregister.domain.sale.Sales
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.assertThatFound
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.Instant
 import java.util.UUID
@@ -363,5 +365,45 @@ interface SaleRepositoryContract {
 
         // Then
         refusal shouldBe SaleNotFound::class
+    }
+
+    @Test
+    fun `should read every sale of an event, paid and cancelled, whole`() {
+        // Given
+        val event = givenAnOpenEvent()
+        val cancelled = aSale(event, paymentMethod = PaymentMethod.CARD, paidAt = Instant.parse("2027-06-13T13:42:00Z"))
+        sales.save(cancelled)
+        sales.save(cancelled.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")))
+        val paid = aSale(event, lines = listOf(line("Crêpe", 250, 3)), cups = 0, paidAt = Instant.parse("2027-06-13T13:50:00Z"))
+        sales.save(paid)
+
+        // When
+        val all = sales.allOf(event)
+
+        // Then
+        assertThat(all).isEqualTo(Sales.hydrate(listOf(cancelled.storedCancelledAt(Instant.parse("2027-06-13T13:44:00Z")), paid)))
+    }
+
+    @Test
+    fun `should read none of the sales of another event`() {
+        // Given
+        val villageFair = givenAnOpenEvent()
+        val summerFestival = givenAnOpenEvent()
+        val villageFairSale = aSale(villageFair)
+        sales.save(villageFairSale)
+        sales.save(aSale(summerFestival))
+
+        // When
+        val all = sales.allOf(villageFair)
+
+        // Then
+        assertThat(all).isEqualTo(Sales.hydrate(listOf(villageFairSale)))
+    }
+
+    @Test
+    fun `should read no sale of an event that sold nothing`() {
+        val event = givenAnOpenEvent()
+
+        assertThat(sales.allOf(event)).isEqualTo(Sales.hydrate(emptyList()))
     }
 }

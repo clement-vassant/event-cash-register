@@ -14,6 +14,7 @@ import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import com.massbath.eventcashregister.domain.sale.SaleRepository
+import com.massbath.eventcashregister.domain.sale.Sales
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.SALE
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.Tables.SALE_LINE
 import com.massbath.eventcashregister.infrastructure.persistence.jooq.tables.records.SaleLineRecord
@@ -33,6 +34,28 @@ class JooqSaleRepository(
         }
 
     override fun find(saleId: SaleId): Sale? = dsl.recordedSale(saleId)
+
+    // Two queries whatever the number of sales: the lines of every sale of the event are read at once.
+    override fun allOf(eventId: EventId): Sales =
+        dsl.transactionResult { configuration ->
+            val tx = configuration.dsl()
+            val records =
+                tx
+                    .selectFrom(SALE)
+                    .where(SALE.EVENT_ID.eq(eventId.value))
+                    .fetch()
+            val linesBySale =
+                tx
+                    .select(SALE_LINE.asterisk())
+                    .from(SALE_LINE)
+                    .join(SALE)
+                    .on(SALE.ID.eq(SALE_LINE.SALE_ID))
+                    .where(SALE.EVENT_ID.eq(eventId.value))
+                    .orderBy(SALE_LINE.SALE_ID, SALE_LINE.POSITION)
+                    .fetchInto(SALE_LINE)
+                    .groupBy { it.saleId!! }
+            Sales.hydrate(records.map { it.toSale(linesBySale[it.id!!].orEmpty()) })
+        }
 
     private fun record(sale: PaidSale) {
         dsl.transaction { configuration ->

@@ -373,6 +373,41 @@
         ]
       }
     },
+    "/api/events/{eventId}/closing": {
+      "post": {
+        "operationId": "standClosingClose",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {},
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "stand-closing-controller"
+        ]
+      }
+    },
     "/api/events/{eventId}/cup-deposit": {
       "put": {
         "operationId": "cupDepositSet",
@@ -713,6 +748,47 @@
         ]
       }
     },
+    "/api/events/{eventId}/report": {
+      "get": {
+        "operationId": "eventReportShow",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventReportResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "event-report-controller"
+        ]
+      }
+    },
     "/api/events/{id}": {
       "get": {
         "operationId": "eventShow",
@@ -898,6 +974,9 @@
           "addAMenuItem": {
             "$ref": "#/components/schemas/Link"
           },
+          "closeTheStand": {
+            "$ref": "#/components/schemas/Link"
+          },
           "openTheStand": {
             "$ref": "#/components/schemas/Link"
           },
@@ -910,6 +989,9 @@
           "setThePaymentTerminal": {
             "$ref": "#/components/schemas/Link"
           },
+          "showTheEventReport": {
+            "$ref": "#/components/schemas/Link"
+          },
           "startLendingCups": {
             "$ref": "#/components/schemas/Link"
           },
@@ -919,6 +1001,82 @@
         },
         "required": [
           "self"
+        ]
+      },
+      "EventReportResponse": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/SelfLink"
+          },
+          "cancelledSalesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledSalesTotalCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cupDepositsPaidCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "cupsLent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expectedCashCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "itemsTotalCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lendsCups": {
+            "type": "boolean"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportLineResponse"
+            }
+          },
+          "paidByCardCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "paidInCashCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "provisional": {
+            "type": "boolean"
+          },
+          "salesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPaidCents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "_links",
+          "cancelledSalesCount",
+          "cancelledSalesTotalCents",
+          "cupDepositsPaidCents",
+          "cupsLent",
+          "expectedCashCents",
+          "itemsTotalCents",
+          "lendsCups",
+          "lines",
+          "paidByCardCents",
+          "paidInCashCents",
+          "provisional",
+          "salesCount",
+          "totalPaidCents"
         ]
       },
       "EventResponse": {
@@ -933,6 +1091,10 @@
           },
           "cashRegisterPath": {
             "type": "string"
+          },
+          "closedAt": {
+            "type": "string",
+            "format": "date-time"
           },
           "cupDepositCents": {
             "type": "integer",
@@ -969,7 +1131,8 @@
             "type": "string",
             "enum": [
               "IN_PREPARATION",
-              "OPEN"
+              "OPEN",
+              "CLOSED"
             ]
           },
           "volunteerAccessCode": {
@@ -1011,7 +1174,8 @@
             "type": "string",
             "enum": [
               "IN_PREPARATION",
-              "OPEN"
+              "OPEN",
+              "CLOSED"
             ]
           }
         },
@@ -1347,6 +1511,27 @@
         "required": [
           "status",
           "title"
+        ]
+      },
+      "ReportLineResponse": {
+        "type": "object",
+        "properties": {
+          "amountCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantitySold": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "amountCents",
+          "name",
+          "quantitySold"
         ]
       },
       "SaleLinks": {

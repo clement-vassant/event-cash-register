@@ -4,6 +4,7 @@ import { MY_EVENTS_PATH } from './auth/session'
 import { AdminLayout } from './layout/AdminLayout'
 import { AppShell } from './layout/AppShell'
 import { EventPage } from './pages/EventPage'
+import { EventReportPage } from './pages/EventReportPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyEventsPage } from './pages/MyEventsPage'
 import { NewEventPage } from './pages/NewEventPage'
@@ -36,6 +37,7 @@ export function App() {
         <Route path="events" element={<MyEventsPage />} />
         <Route path="events/new" element={<NewEventPage />} />
         <Route path="events/:eventId" element={<EventPage />} />
+        <Route path="events/:eventId/report" element={<EventReportPage />} />
       </Route>
       <Route
         path="/caisse/:eventId"

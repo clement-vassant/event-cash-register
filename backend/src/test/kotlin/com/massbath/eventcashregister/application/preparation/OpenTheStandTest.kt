@@ -16,6 +16,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
@@ -165,6 +166,19 @@ class OpenTheStandTest {
         // Then
         refusal shouldBe EventNotInPreparation::class
         assertThat(events).hasEventUnchanged(openEvent)
+    }
+
+    @Test
+    fun `should refuse to open a stand once closed as the event is no longer in preparation, and leave it closed`() {
+        // Given
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        // When
+        val refusal = refusalOf { openTheStand(ourAssociation, closedEvent.id) }
+
+        // Then
+        refusal shouldBe EventNotInPreparation::class
+        assertThat(events).hasEventUnchanged(closedEvent).hasClosedEvent(closedEvent.id)
     }
 
     @Test

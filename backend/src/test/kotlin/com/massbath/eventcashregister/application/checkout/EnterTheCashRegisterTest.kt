@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -9,6 +10,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
@@ -168,5 +170,30 @@ class EnterTheCashRegisterTest {
             .hasOpenedSessionsFor(event.id, 2)
             .hasOpened(leasSession, forTheCashRegisterOf = event.id)
             .hasOpened(tomsSession, forTheCashRegisterOf = event.id)
+    }
+
+    // Rule: A closed stand lets no volunteer in
+
+    @Test
+    fun `should refuse the right code once the stand is closed, as the stand is closed`() {
+        // Given
+        val event =
+            events.saveWithItsStandClosed(
+                villageFairInPreparation(
+                    volunteerAccessCode = "4821",
+                    menu =
+                        menuOf(
+                            MenuItemId.generate() to lemonade,
+                        ),
+                ),
+            )
+
+        // When
+        val refusal = refusalOf { enterTheCashRegister(event.id, "4821") }
+
+        // Then
+        refusal shouldBe StandClosed::class
+        assertThat(volunteerSessions).hasOpenedNoSession()
+        assertThat(events).hasEventUnchanged(event).hasClosedEvent(event.id)
     }
 }

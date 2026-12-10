@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.domain.event
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.money.Money
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -30,6 +31,7 @@ object EventFixtures {
             cupDeposit = CupDeposit.hydrate(Money.ofCents(cupDepositCents)),
             paymentTerminal = paymentTerminal,
             status = EventStatus.IN_PREPARATION,
+            closedAt = null,
             version = version,
         ) as EventInPreparation
 }
@@ -39,3 +41,9 @@ fun EventRepository.saveWithItsStandOpen(event: EventInPreparation): OpenEvent {
     save(event)
     return event.openTheStand().also(::save)
 }
+
+/** Saves [event] as prepared, with its stand open, then with its stand closed at [closedAt]. */
+fun EventRepository.saveWithItsStandClosed(
+    event: EventInPreparation,
+    closedAt: Instant = Instant.parse("2027-06-13T21:10:00Z"),
+): ClosedEvent = saveWithItsStandOpen(event).closeTheStand(closedAt).also(::save)

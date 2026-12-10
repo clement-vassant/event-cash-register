@@ -43,6 +43,7 @@ Feature: Common behaviours
         | declare that the stand of « Fête du village » lends no cups |
         | declare that the stand of « Fête du village » has no payment terminal |
         | open the stand of « Fête du village »                      |
+        | close the stand of « Fête du village »                     |
 
   Rule: Once logged in again, the organizer is back where they were
 
@@ -59,6 +60,8 @@ Feature: Common behaviours
         | the page of « Fête du village », while changing its menu       | the page of « Fête du village »                 |
         | the page of « Fête du village », while setting its cup deposit | the page of « Fête du village »                 |
         | the page of « Fête du village », while opening its stand       | the page of « Fête du village »                 |
+        | the page of « Fête du village », while closing its stand       | the page of « Fête du village »                 |
+        | the report of « Fête du village »                              | the report of « Fête du village »               |
 
   Rule: A change is refused if another organizer saved the same event between its read and its save
 
@@ -79,6 +82,7 @@ Feature: Common behaviours
         | declares that its stand lends no cups | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | declares that its stand has no payment terminal | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
         | opens its stand                      | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
+        | closes its stand                     | L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. | the event |
 
   Rule: When the server cannot be reached, the organizer or the volunteer is told and keeps what they typed
 
@@ -104,6 +108,12 @@ Feature: Common behaviours
       When the organizer confirms opening the stand of « Fête du village »
       Then they read « Impossible de joindre le serveur. Réessayez. »
       And they are still asked « Ouvrir la buvette ? »
+
+    Example: The server cannot be reached while closing the stand
+      Given the server cannot be reached
+      When the organizer confirms closing the stand of « Fête du village »
+      Then they read « Impossible de joindre le serveur. Réessayez. »
+      And they are still asked « Clôturer la buvette ? »
 
     Example: The server cannot be reached while a volunteer enters the cash register
       Given the server cannot be reached
@@ -134,4 +144,6 @@ Feature: Common behaviours
         | `SET_THE_CUP_DEPOSIT`                       | « Modifier » on « Consigne gobelet »        |
         | `SET_THE_PAYMENT_TERMINAL`                  | the switch of « Paiement par carte bancaire » |
         | `OPEN_THE_STAND`                            | « Ouvrir la buvette »                       |
+        | `CLOSE_THE_STAND`                           | « Clôturer la buvette »                     |
+        | `SHOW_THE_EVENT_REPORT`                     | « Bilan provisoire »                        |
 ```

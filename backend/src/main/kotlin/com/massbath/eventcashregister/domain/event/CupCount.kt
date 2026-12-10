@@ -10,7 +10,11 @@ value class CupCount private constructor(
 ) {
     fun isAny(): Boolean = value > 0
 
+    operator fun plus(other: CupCount): CupCount = CupCount(value + other.value)
+
     companion object {
+        val NONE: CupCount = CupCount(0)
+
         fun create(value: Int): CupCount {
             if (value < 0) throw InvalidCupCount()
             return CupCount(value)
