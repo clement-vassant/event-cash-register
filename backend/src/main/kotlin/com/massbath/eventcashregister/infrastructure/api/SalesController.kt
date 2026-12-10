@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.preparation.ListTheSales
 import com.massbath.eventcashregister.application.preparation.ListedSaleLineView
@@ -31,8 +30,7 @@ data class ListedSaleResponse(
     val totalCents: Long,
     val lines: List<ListedSaleLineResponse>,
     val cups: Int,
-    // Left out, rather than null, for a paid sale.
-    @get:JsonInclude(JsonInclude.Include.NON_NULL) val cancelledAt: Instant?,
+    val cancelledAt: Instant?,
 )
 
 data class ListedSaleLineResponse(

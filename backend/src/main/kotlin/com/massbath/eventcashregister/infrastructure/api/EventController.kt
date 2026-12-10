@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
@@ -56,18 +55,15 @@ data class EventResponse(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
-    // Left out, rather than null, until the stand is closed.
-    @get:JsonInclude(JsonInclude.Include.NON_NULL) val closedAt: Instant?,
+    val closedAt: Instant?,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
     val paymentTerminal: PaymentTerminal,
     val menu: List<MenuItemResponse>,
-    // Left out, rather than null, unless the stand is open: there is no cash register to reach.
-    @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
+    val cashRegisterPath: String?,
     @get:JsonProperty("_links") val links: EventLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class EventLinks(
     val self: Link,
     val addAMenuItem: Link?,
@@ -90,7 +86,6 @@ data class MenuItemResponse(
     @get:JsonProperty("_links") val links: MenuItemLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class MenuItemLinks(
     val reviseAMenuItem: Link?,
     val removeAMenuItem: Link?,
