@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.domain.cupreturn.CupReturn
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnRepository
+import com.massbath.eventcashregister.domain.cupreturn.CupReturns
 import com.massbath.eventcashregister.domain.cupreturn.ReturnedCups
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventId
@@ -32,6 +33,15 @@ class JooqCupReturnRepository(
             .where(CUP_RETURN.ID.eq(id.value))
             .fetchOne()
             ?.toCupReturn()
+
+    override fun allOf(eventId: EventId): CupReturns =
+        CupReturns.hydrate(
+            dsl
+                .selectFrom(CUP_RETURN)
+                .where(CUP_RETURN.EVENT_ID.eq(eventId.value))
+                .fetch()
+                .map { it.toCupReturn() },
+        )
 
     private fun CupReturn.toRecord(): CupReturnRecord =
         CupReturnRecord().apply {

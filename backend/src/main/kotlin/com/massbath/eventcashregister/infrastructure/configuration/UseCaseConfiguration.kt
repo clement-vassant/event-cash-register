@@ -111,7 +111,8 @@ class UseCaseConfiguration {
     fun showTheEventReport(
         events: EventRepository,
         sales: SaleRepository,
-    ) = ShowTheEventReport(events, sales)
+        cupReturns: CupReturnRepository,
+    ) = ShowTheEventReport(events, sales, cupReturns)
 
     @Bean
     fun returnCups(

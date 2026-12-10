@@ -355,8 +355,14 @@ export interface components {
             cancelledSalesTotalCents: number;
             /** Format: int64 */
             cupDepositsPaidCents: number;
+            /** Format: int64 */
+            cupDepositsRefundedCents: number;
             /** Format: int32 */
             cupsLent: number;
+            /** Format: int32 */
+            cupsNotReturned: number;
+            /** Format: int32 */
+            cupsReturned: number;
             /** Format: int64 */
             expectedCashCents: number;
             /** Format: int64 */

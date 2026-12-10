@@ -1102,7 +1102,19 @@
             "type": "integer",
             "format": "int64"
           },
+          "cupDepositsRefundedCents": {
+            "type": "integer",
+            "format": "int64"
+          },
           "cupsLent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cupsNotReturned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cupsReturned": {
             "type": "integer",
             "format": "int32"
           },
@@ -1148,7 +1160,10 @@
           "cancelledSalesCount",
           "cancelledSalesTotalCents",
           "cupDepositsPaidCents",
+          "cupDepositsRefundedCents",
           "cupsLent",
+          "cupsNotReturned",
+          "cupsReturned",
           "expectedCashCents",
           "itemsTotalCents",
           "lendsCups",

@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.domain.cupreturn
 
+import com.massbath.eventcashregister.domain.event.EventId
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.ddd.annotation.Repository
 
@@ -15,4 +16,7 @@ interface CupReturnRepository {
 
     /** The cup return recorded under [id], whatever its event: a cup return id is taken once for all events. */
     fun find(id: CupReturnId): CupReturn?
+
+    /** Every cup return recorded for the stand of [eventId], none of another event's. */
+    fun allOf(eventId: EventId): CupReturns
 }
