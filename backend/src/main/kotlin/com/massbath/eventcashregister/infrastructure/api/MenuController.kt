@@ -11,6 +11,7 @@ import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.api.hateoas.linkTo
 import com.massbath.eventcashregister.infrastructure.security.association
+import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
 import java.util.UUID
@@ -42,6 +44,7 @@ class MenuController(
     private val removeAMenuItem: RemoveAMenuItem,
 ) {
     @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
     fun add(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable eventId: UUID,
@@ -58,26 +61,26 @@ class MenuController(
     }
 
     @PutMapping("/{itemId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun revise(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
         @RequestBody body: MenuItemBody,
-    ): ResponseEntity<Unit> {
+    ) {
         reviseAMenuItem(
             session.association,
             ReviseAMenuItemRequest(EventId(eventId), MenuItemId(itemId), body.name, body.category, Money.ofCents(body.priceCents)),
         )
-        return ResponseEntity.noContent().build()
     }
 
     @DeleteMapping("/{itemId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun remove(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable eventId: UUID,
         @PathVariable itemId: UUID,
-    ): ResponseEntity<Unit> {
+    ) {
         removeAMenuItem(session.association, EventId(eventId), MenuItemId(itemId))
-        return ResponseEntity.noContent().build()
     }
 }

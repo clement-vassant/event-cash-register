@@ -33,6 +33,9 @@ import org.jmolecules.archunit.JMoleculesArchitectureRules
 import org.jmolecules.archunit.JMoleculesDddRules
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Repository
+import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.ResponseStatus
+import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 import kotlin.reflect.KClass
 import kotlin.reflect.KType
@@ -298,6 +301,25 @@ class ArchitectureTest {
             .dependOnClassesThat()
             .areAnnotatedWith(AggregateRoot::class.java)
             .because("a list reads its summaries straight from storage: only a view that carries actions loads its aggregate")
+
+    // springdoc reads the status of an answer from @ResponseStatus only: without it, the API description announces 200,
+    // whatever the ResponseEntity sends (204 No Content, 201 Created) or Spring answers to a method without a body.
+    @ArchTest
+    val controllersDeclareTheStatusTheyAnswer: ArchRule =
+        methods()
+            .that()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(RestController::class.java)
+            .and()
+            .haveRawReturnType(Void.TYPE)
+            .or()
+            .areDeclaredInClassesThat()
+            .areAnnotatedWith(RestController::class.java)
+            .and()
+            .haveRawReturnType(ResponseEntity::class.java)
+            .should()
+            .beAnnotatedWith(ResponseStatus::class.java)
+            .because("the API description, and the types the front generates from it, announce the status the API answers")
 
     @ArchTest
     val hateoasLinksAreOnlyBuiltByTheApi: ArchRule =
