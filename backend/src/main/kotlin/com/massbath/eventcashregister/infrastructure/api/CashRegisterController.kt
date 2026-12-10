@@ -132,11 +132,7 @@ data class CupReturnResponse(
     val id: UUID,
     val cups: Int,
     val refundCents: Long,
-    @get:JsonProperty("_links") val links: CupReturnLinks,
 )
-
-// A cup return offers no action yet: its links are an empty object, as for a cancelled sale.
-class CupReturnLinks
 
 data class OrderLineResponse(
     val menuItemId: UUID,
@@ -223,7 +219,7 @@ class CashRegisterController(
         return cupReturn.toResponse()
     }
 
-    private fun CupReturnView.toResponse(): CupReturnResponse = CupReturnResponse(id, cups, refundCents, CupReturnLinks())
+    private fun CupReturnView.toResponse(): CupReturnResponse = CupReturnResponse(id, cups, refundCents)
 
     private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
         log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)

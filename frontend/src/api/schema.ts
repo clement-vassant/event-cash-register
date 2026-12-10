@@ -323,9 +323,7 @@ export interface components {
             /** Format: int64 */
             cupDepositCents: number;
         };
-        CupReturnLinks: unknown;
         CupReturnResponse: {
-            _links: components["schemas"]["CupReturnLinks"];
             /** Format: int32 */
             cups: number;
             /** Format: uuid */
@@ -562,7 +560,6 @@ export type CashRegisterItemResponse = components['schemas']['CashRegisterItemRe
 export type CashRegisterLinks = components['schemas']['CashRegisterLinks'];
 export type CashRegisterResponse = components['schemas']['CashRegisterResponse'];
 export type CupDepositBody = components['schemas']['CupDepositBody'];
-export type CupReturnLinks = components['schemas']['CupReturnLinks'];
 export type CupReturnResponse = components['schemas']['CupReturnResponse'];
 export type EnterTheCashRegisterBody = components['schemas']['EnterTheCashRegisterBody'];
 export type EventLinks = components['schemas']['EventLinks'];

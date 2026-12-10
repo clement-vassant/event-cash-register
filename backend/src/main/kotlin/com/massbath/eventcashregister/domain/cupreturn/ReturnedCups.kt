@@ -12,9 +12,9 @@ import org.jmolecules.ddd.annotation.ValueObject
 value class ReturnedCups private constructor(
     val value: Int,
 ) {
-    operator fun times(cupDeposit: CupDeposit): Money = cupDeposit.amount * value
+    operator fun times(cupDeposit: CupDeposit): Money = cupDeposit * asCupCount()
 
-    fun asCupCount(): CupCount = CupCount.hydrate(value)
+    fun asCupCount(): CupCount = CupCount.create(value)
 
     companion object {
         fun create(value: Int): ReturnedCups {

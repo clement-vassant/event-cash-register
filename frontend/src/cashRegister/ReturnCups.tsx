@@ -43,17 +43,17 @@ type Props = {
 // Outside the « Commande » bar: returned cups are refunded apart from the order in progress.
 export function ReturnCups({ link, cupDepositCents, eventId, token, disabled, notice, onNotice, onExit }: Props) {
   const titleId = useId()
-  const frameRef = useRef<HTMLDivElement>(null)
+  const titleRef = useRef<HTMLSpanElement>(null)
   const [cups, setCups] = useState(() => keptReturnedCups(eventId))
   const [refund, setRefund] = useState<Refund>('closed')
   // The question keeps the number asked about while the dialog fades out, once the count is back at 0.
   const [askedCups, setAskedCups] = useState(cups)
-  const [focusFrame, setFocusFrame] = useState(0)
+  const [focusTitle, setFocusTitle] = useState(0)
 
   // Once the dialog has let go of the focus: the button that opened it may be gone.
   useEffect(() => {
-    if (focusFrame > 0) frameRef.current?.focus()
-  }, [focusFrame])
+    if (focusTitle > 0) titleRef.current?.focus()
+  }, [focusTitle])
 
   function count(next: number) {
     keepReturnedCups(eventId, next)
@@ -66,7 +66,7 @@ export function ReturnCups({ link, cupDepositCents, eventId, token, disabled, no
     setCups(0)
     setRefund('closed')
     onNotice(next)
-    setFocusFrame((times) => times + 1)
+    setFocusTitle((times) => times + 1)
   }
 
   async function refundCups(link: Link) {
@@ -106,14 +106,14 @@ export function ReturnCups({ link, cupDepositCents, eventId, token, disabled, no
       variant="outlined"
       role="group"
       aria-labelledby={titleId}
-      tabIndex={-1}
-      ref={frameRef}
-      sx={{ p: 2, outline: 'none' }}
+      sx={{ p: 2 }}
     >
       <Stack spacing={1}>
         <Stack direction="row" sx={{ alignItems: 'center', gap: 1 }}>
           <Stack sx={{ flexGrow: 1 }}>
-            <Typography id={titleId}>Gobelets rendus</Typography>
+            <Typography id={titleId} ref={titleRef} tabIndex={-1} sx={{ outline: 'none' }}>
+              Gobelets rendus
+            </Typography>
             <Typography variant="body2" color="text.secondary">
               {formatCents(cupDepositCents)} par gobelet
             </Typography>

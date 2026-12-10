@@ -6,3 +6,6 @@ CREATE TABLE cup_return (
     cup_deposit_cents BIGINT NOT NULL CHECK (cup_deposit_cents > 0),
     returned_at TIMESTAMP WITH TIME ZONE NOT NULL
 );
+
+-- The report reads every cup return of an event.
+CREATE INDEX cup_return_event_id_idx ON cup_return (event_id);

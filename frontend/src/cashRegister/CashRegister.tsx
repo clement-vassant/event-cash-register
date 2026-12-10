@@ -171,6 +171,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         keepOrder(eventId, selection)
         setOrder(selection)
         setNotice({ kind: 'saleCancelled', sale: response.body as SaleView })
+        forgetTheRefund()
         setCancellation('closed')
         void price(selection)
         return

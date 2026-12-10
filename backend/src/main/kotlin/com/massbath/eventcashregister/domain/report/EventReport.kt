@@ -41,7 +41,7 @@ data class EventReport private constructor(
 ) {
     val itemsTotal: Money get() = lines.fold(Money.ofCents(0)) { total, line -> total + line.amount }
 
-    val cupsNotReturned: Int get() = cupsLent - cupsReturned
+    val cupsNotReturned: Int get() = cupsLent.leftAfter(cupsReturned)
 
     companion object {
         fun of(

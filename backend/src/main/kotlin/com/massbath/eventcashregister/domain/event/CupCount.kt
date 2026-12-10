@@ -13,7 +13,7 @@ value class CupCount private constructor(
     operator fun plus(other: CupCount): CupCount = CupCount(value + other.value)
 
     // Below 0 when more cups came back than were lent: not a count of cups, so it is no CupCount.
-    operator fun minus(other: CupCount): Int = value - other.value
+    fun leftAfter(other: CupCount): Int = value - other.value
 
     companion object {
         val NONE: CupCount = CupCount(0)
