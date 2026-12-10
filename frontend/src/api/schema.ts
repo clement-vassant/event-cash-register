@@ -116,6 +116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/closing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["standClosingClose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{eventId}/cup-deposit": {
         parameters: {
             query?: never;
@@ -212,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["eventReportShow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{id}": {
         parameters: {
             query?: never;
@@ -279,18 +311,48 @@ export interface components {
         };
         EventLinks: {
             addAMenuItem?: components["schemas"]["Link"];
+            closeTheStand?: components["schemas"]["Link"];
             openTheStand?: components["schemas"]["Link"];
             self: components["schemas"]["Link"];
             setTheCupDeposit?: components["schemas"]["Link"];
             setThePaymentTerminal?: components["schemas"]["Link"];
+            showTheEventReport?: components["schemas"]["Link"];
             startLendingCups?: components["schemas"]["Link"];
             stopLendingCups?: components["schemas"]["Link"];
+        };
+        EventReportResponse: {
+            _links: components["schemas"]["SelfLink"];
+            /** Format: int32 */
+            cancelledSalesCount: number;
+            /** Format: int64 */
+            cancelledSalesTotalCents: number;
+            /** Format: int64 */
+            cupDepositsPaidCents: number;
+            /** Format: int32 */
+            cupsLent: number;
+            /** Format: int64 */
+            expectedCashCents: number;
+            /** Format: int64 */
+            itemsTotalCents: number;
+            lendsCups: boolean;
+            lines: components["schemas"]["ReportLineResponse"][];
+            /** Format: int64 */
+            paidByCardCents: number;
+            /** Format: int64 */
+            paidInCashCents: number;
+            provisional: boolean;
+            /** Format: int32 */
+            salesCount: number;
+            /** Format: int64 */
+            totalPaidCents: number;
         };
         EventResponse: {
             _links: components["schemas"]["EventLinks"];
             /** Format: int64 */
             cashFloatCents: number;
             cashRegisterPath?: string;
+            /** Format: date-time */
+            closedAt?: string;
             /** Format: int64 */
             cupDepositCents: number;
             /** Format: date */
@@ -303,7 +365,7 @@ export interface components {
             /** @enum {string} */
             paymentTerminal: "AVAILABLE" | "NONE";
             /** @enum {string} */
-            status: "IN_PREPARATION" | "OPEN";
+            status: "IN_PREPARATION" | "OPEN" | "CLOSED";
             volunteerAccessCode: string;
         };
         EventSummaryResponse: {
@@ -314,7 +376,7 @@ export interface components {
             id: string;
             name: string;
             /** @enum {string} */
-            status: "IN_PREPARATION" | "OPEN";
+            status: "IN_PREPARATION" | "OPEN" | "CLOSED";
         };
         Link: {
             href: string;
@@ -415,6 +477,13 @@ export interface components {
             title: string;
             type?: string;
         };
+        ReportLineResponse: {
+            /** Format: int64 */
+            amountCents: number;
+            name: string;
+            /** Format: int32 */
+            quantitySold: number;
+        };
         SaleLinks: {
             cancelASale?: components["schemas"]["Link"];
         };
@@ -456,6 +525,7 @@ export type CashRegisterResponse = components['schemas']['CashRegisterResponse']
 export type CupDepositBody = components['schemas']['CupDepositBody'];
 export type EnterTheCashRegisterBody = components['schemas']['EnterTheCashRegisterBody'];
 export type EventLinks = components['schemas']['EventLinks'];
+export type EventReportResponse = components['schemas']['EventReportResponse'];
 export type EventResponse = components['schemas']['EventResponse'];
 export type EventSummaryResponse = components['schemas']['EventSummaryResponse'];
 export type Link = components['schemas']['Link'];
@@ -473,6 +543,7 @@ export type PaymentTerminalBody = components['schemas']['PaymentTerminalBody'];
 export type PrepareAnEventBody = components['schemas']['PrepareAnEventBody'];
 export type PreparedEventResponse = components['schemas']['PreparedEventResponse'];
 export type ProblemDetail = components['schemas']['ProblemDetail'];
+export type ReportLineResponse = components['schemas']['ReportLineResponse'];
 export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
@@ -745,6 +816,35 @@ export interface operations {
             };
         };
     };
+    standClosingClose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     cupDepositSet: {
         parameters: {
             query?: never;
@@ -985,6 +1085,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    eventReportShow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EventReportResponse"];
+                };
             };
             /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
             "4XX": {

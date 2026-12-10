@@ -58,7 +58,8 @@ private fun EventRecord.toEvent(items: List<MenuItemRecord>): Event {
     val menu = Menu.hydrate(items.associate { MenuItemId(it.id!!) to it.toMenuItem() })
     val paymentTerminal = PaymentTerminal.valueOf(paymentTerminal!!)
     val status = EventStatus.valueOf(status!!)
-    return Event.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, status, version)
+    val closedAt = closedAt?.toInstant()
+    return Event.hydrate(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, status, closedAt, version)
 }
 
 private fun MenuItemRecord.toMenuItem(): MenuItem =

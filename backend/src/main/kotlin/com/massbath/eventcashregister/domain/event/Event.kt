@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
+import java.time.Instant
 
 @AggregateRoot
 sealed interface Event {
@@ -43,6 +44,7 @@ sealed interface Event {
             cupDeposit: CupDeposit,
             paymentTerminal: PaymentTerminal,
             status: EventStatus,
+            closedAt: Instant?,
             version: Long,
         ): Event =
             when (status) {
@@ -50,6 +52,10 @@ sealed interface Event {
                     EventInPreparation.of(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
                 EventStatus.OPEN ->
                     OpenEvent.of(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
+                EventStatus.CLOSED -> {
+                    val open = OpenEvent.of(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
+                    ClosedEvent.of(open, checkNotNull(closedAt) { "The closed event ${id.value} has no time its stand was closed at." })
+                }
             }
     }
 }
@@ -182,7 +188,11 @@ data class OpenEvent private constructor(
 ) : Event {
     override val status: EventStatus get() = EventStatus.OPEN
 
-    override val availableActions: Set<EventAction> get() = emptySet()
+    override val availableActions: Set<EventAction>
+        get() = setOf(EventAction.CLOSE_THE_STAND, EventAction.SHOW_THE_EVENT_REPORT)
+
+    /** Closes the stand at [now], the time of the server: from then on nothing is sold or cancelled, for good. */
+    fun closeTheStand(now: Instant): ClosedEvent = ClosedEvent.closedFrom(this, now)
 
     companion object {
         // The only way into this state from preparation: the guard lives here so that no public path skips it.
@@ -205,5 +215,42 @@ data class OpenEvent private constructor(
             paymentTerminal: PaymentTerminal,
             version: Long,
         ): OpenEvent = OpenEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version)
+    }
+}
+
+/** The event once its stand is closed, for good: it keeps everything as it was served, and the time its stand was closed at. */
+@AggregateRoot
+@ConsistentCopyVisibility
+data class ClosedEvent private constructor(
+    @field:Identity override val id: EventId,
+    override val association: AssociationId,
+    override val name: EventName,
+    override val date: EventDate,
+    override val cashFloat: CashFloat,
+    override val accessCode: VolunteerAccessCode,
+    override val menu: Menu,
+    override val cupDeposit: CupDeposit,
+    override val paymentTerminal: PaymentTerminal,
+    override val version: Long,
+    val closedAt: Instant,
+) : Event {
+    override val status: EventStatus get() = EventStatus.CLOSED
+
+    override val availableActions: Set<EventAction> get() = setOf(EventAction.SHOW_THE_EVENT_REPORT)
+
+    companion object {
+        // The only way into this state: closing the stand counts as a change of the event.
+        fun closedFrom(
+            event: OpenEvent,
+            now: Instant,
+        ): ClosedEvent = of(event, now).copy(version = event.version + 1)
+
+        internal fun of(
+            event: OpenEvent,
+            closedAt: Instant,
+        ): ClosedEvent =
+            with(event) {
+                ClosedEvent(id, association, name, date, cashFloat, accessCode, menu, cupDeposit, paymentTerminal, version, closedAt)
+            }
     }
 }

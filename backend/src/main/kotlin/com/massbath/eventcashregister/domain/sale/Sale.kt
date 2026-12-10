@@ -32,9 +32,6 @@ sealed interface Sale {
 
     val availableActions: Set<SaleAction>
 
-    /** Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost. */
-    fun cancel(now: Instant): CancelledSale
-
     fun isOf(eventId: EventId): Boolean = this.eventId == eventId
 
     /**
@@ -74,7 +71,7 @@ data class PaidSale private constructor(
 ) : Sale {
     override val availableActions: Set<SaleAction> get() = setOf(SaleAction.CANCEL_A_SALE)
 
-    override fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
+    internal fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
 
     override fun replayedBy(payment: PaidSale): PaidSale = if (isSamePaymentAs(payment)) this else throw SaleAlreadyRecorded()
 
@@ -112,7 +109,7 @@ data class CancelledSale private constructor(
 ) : Sale {
     override val availableActions: Set<SaleAction> get() = emptySet()
 
-    override fun cancel(now: Instant): CancelledSale = this
+    internal fun cancel(now: Instant): CancelledSale = this
 
     // Even the very same order: the id of a cancelled sale is never used again, its order is paid under a new one.
     override fun replayedBy(payment: PaidSale): Nothing = throw SaleCancelled()
@@ -134,4 +131,16 @@ data class SaleLine(
     val quantity: Quantity,
 ) {
     val amount: Money get() = price * quantity
+
+    fun isOf(item: MenuItemName): Boolean = name == item
 }
+
+/**
+ * Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost.
+ * Internal: only an open stand cancels a sale (OpenStand.cancelASale).
+ */
+internal fun Sale.cancel(now: Instant): CancelledSale =
+    when (this) {
+        is PaidSale -> cancel(now)
+        is CancelledSale -> cancel(now)
+    }

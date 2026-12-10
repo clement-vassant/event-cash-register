@@ -3,6 +3,8 @@ package com.massbath.eventcashregister.domain.event
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotInPreparation
+import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.ddd.annotation.Repository
 
@@ -32,6 +34,18 @@ interface EventRepository {
         // Exhaustive on purpose: each new state of the event will have to say whether it can still be prepared.
         when (val event = getBy(id, association)) {
             is EventInPreparation -> event
-            is OpenEvent -> throw EventNotInPreparation()
+            is OpenEvent, is ClosedEvent -> throw EventNotInPreparation()
+        }
+
+    /** The event whose stand is open for service. */
+    fun getOpen(
+        id: EventId,
+        association: AssociationId,
+    ): OpenEvent =
+        // Exhaustive on purpose: each new state of the event will have to say whether its stand is open.
+        when (val event = getBy(id, association)) {
+            is EventInPreparation -> throw EventNotOpen()
+            is OpenEvent -> event
+            is ClosedEvent -> throw StandClosed()
         }
 }

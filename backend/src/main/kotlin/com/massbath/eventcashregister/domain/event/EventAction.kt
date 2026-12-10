@@ -9,4 +9,6 @@ enum class EventAction {
     SET_THE_CUP_DEPOSIT,
     SET_THE_PAYMENT_TERMINAL,
     OPEN_THE_STAND,
+    CLOSE_THE_STAND,
+    SHOW_THE_EVENT_REPORT,
 }
