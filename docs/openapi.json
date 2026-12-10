@@ -51,6 +51,57 @@
         ]
       }
     },
+    "/api/cash-registers/{eventId}/cup-returns": {
+      "post": {
+        "operationId": "cashRegisterReturnCups",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnCupsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/CupReturnResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "cash-register-controller"
+        ]
+      }
+    },
     "/api/cash-registers/{eventId}/order-total": {
       "post": {
         "operationId": "cashRegisterTakeAnOrder",
@@ -909,6 +960,9 @@
       "CashRegisterLinks": {
         "type": "object",
         "properties": {
+          "returnCups": {
+            "$ref": "#/components/schemas/Link"
+          },
           "takeAnOrder": {
             "$ref": "#/components/schemas/Link"
           }
@@ -955,6 +1009,28 @@
         },
         "required": [
           "cupDepositCents"
+        ]
+      },
+      "CupReturnResponse": {
+        "type": "object",
+        "properties": {
+          "cups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "refundCents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "cups",
+          "id",
+          "refundCents"
         ]
       },
       "EnterTheCashRegisterBody": {
@@ -1021,7 +1097,19 @@
             "type": "integer",
             "format": "int64"
           },
+          "cupDepositsRefundedCents": {
+            "type": "integer",
+            "format": "int64"
+          },
           "cupsLent": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cupsNotReturned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cupsReturned": {
             "type": "integer",
             "format": "int32"
           },
@@ -1067,7 +1155,10 @@
           "cancelledSalesCount",
           "cancelledSalesTotalCents",
           "cupDepositsPaidCents",
+          "cupDepositsRefundedCents",
           "cupsLent",
+          "cupsNotReturned",
+          "cupsReturned",
           "expectedCashCents",
           "itemsTotalCents",
           "lendsCups",
@@ -1532,6 +1623,23 @@
           "amountCents",
           "name",
           "quantitySold"
+        ]
+      },
+      "ReturnCupsBody": {
+        "type": "object",
+        "properties": {
+          "cupReturnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cups": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "cupReturnId",
+          "cups"
         ]
       },
       "SaleLinks": {

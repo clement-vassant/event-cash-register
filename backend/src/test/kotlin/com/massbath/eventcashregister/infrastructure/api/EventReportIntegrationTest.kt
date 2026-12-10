@@ -73,6 +73,17 @@ class EventReportIntegrationTest : IntegrationTest() {
             .andExpect { status { isCreated() } }
     }
 
+    /** Refunds [cups] returned cups at the cash register of [stand], by following its returnCups link. */
+    private fun returnCups(
+        stand: Stand,
+        volunteer: String,
+        cups: Int,
+    ) {
+        val returnCups = mockMvc.get("/api/cash-registers/${stand.id}") { with(bearer(volunteer)) }.body().link("returnCups")
+        follow(returnCups, volunteer, """{"cupReturnId": "${UUID.randomUUID()}", "cups": $cups}""")
+            .andExpect { status { isCreated() } }
+    }
+
     private fun showTheEventReportLinkOf(
         stand: Stand,
         organizer: String,
@@ -106,8 +117,8 @@ class EventReportIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should show the provisional report of an open event by following its link, amounts in cents and cancelled sales apart`() {
-        // Given a sale paid in cash, a sale paid by card and a cancelled sale
+    fun `should show the provisional report of an open event by following its link, in cents, cup returns and cancelled sales apart`() {
+        // Given a sale paid in cash, a sale paid by card, a cancelled sale and a cup returned
         val organizer = logInAsOrganizer()
         val stand = givenTheVillageFairOpen(organizer)
         val volunteer = aVolunteerIn(stand)
@@ -115,6 +126,7 @@ class EventReportIntegrationTest : IntegrationTest() {
         sell(stand, volunteer, "payAnOrderByCard", stand.crepeId to 1)
         val cancelASale = sell(stand, volunteer, "payAnOrderInCash", stand.lemonadeId to 1).body().link("cancelASale")
         follow(cancelASale, volunteer).andExpect { status { isOk() } }
+        returnCups(stand, volunteer, cups = 1)
 
         // When / Then
         follow(showTheEventReportLinkOf(stand, organizer), organizer).andExpect {
@@ -128,7 +140,7 @@ class EventReportIntegrationTest : IntegrationTest() {
                       "totalPaidCents": 1100,
                       "paidInCashCents": 850,
                       "paidByCardCents": 250,
-                      "expectedCashCents": 5850,
+                      "expectedCashCents": 5750,
                       "lines": [
                         { "name": "Lemonade 25 cl", "quantitySold": 2, "amountCents": 400 },
                         { "name": "Crêpe", "quantitySold": 2, "amountCents": 500 }
@@ -137,6 +149,9 @@ class EventReportIntegrationTest : IntegrationTest() {
                       "lendsCups": true,
                       "cupsLent": 2,
                       "cupDepositsPaidCents": 200,
+                      "cupsReturned": 1,
+                      "cupDepositsRefundedCents": 100,
+                      "cupsNotReturned": 1,
                       "cancelledSalesCount": 1,
                       "cancelledSalesTotalCents": 200,
                       "_links": {

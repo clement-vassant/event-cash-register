@@ -14,6 +14,8 @@ value class Money private constructor(
 
     operator fun plus(other: Money): Money = Money(cents + other.cents)
 
+    operator fun minus(other: Money): Money = Money(cents - other.cents)
+
     operator fun times(count: Int): Money = Money(cents * count)
 
     companion object {

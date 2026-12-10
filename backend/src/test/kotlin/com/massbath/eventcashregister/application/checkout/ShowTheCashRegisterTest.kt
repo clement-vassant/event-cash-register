@@ -82,6 +82,32 @@ class ShowTheCashRegisterTest {
         assertThat(view).doesNotLendCups().hasCupDepositOfCents(0)
     }
 
+    // Rule: Only a stand that lends cups refunds returned cups
+
+    @Test
+    fun `should offer to return cups, next to taking an order, in the cash register of a stand that lends cups`() {
+        // Given
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 100))
+
+        // When
+        val view = showTheCashRegister(event.id)
+
+        // Then
+        assertThat(view).offersToTakeAnOrderAndToReturnCups()
+    }
+
+    @Test
+    fun `should not offer to return cups in the cash register of a stand that lends no cups`() {
+        // Given
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(crepeId to crepe), cupDepositCents = 0))
+
+        // When
+        val view = showTheCashRegister(event.id)
+
+        // Then
+        assertThat(view).doesNotOfferToReturnCups()
+    }
+
     // Rule: Only an open stand lets volunteers in
 
     @Test

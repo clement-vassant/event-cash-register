@@ -5,15 +5,20 @@ import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
 import com.massbath.eventcashregister.application.checkout.CashRegisterView
+import com.massbath.eventcashregister.application.checkout.CupReturnView
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.OrderView
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
 import com.massbath.eventcashregister.application.checkout.PayAnOrderRequest
+import com.massbath.eventcashregister.application.checkout.ReturnCups
+import com.massbath.eventcashregister.application.checkout.ReturnCupsRequest
 import com.massbath.eventcashregister.application.checkout.SaleView
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.TakeAnOrderRequest
+import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
+import com.massbath.eventcashregister.domain.cupreturn.ReturnedCups
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
@@ -22,6 +27,7 @@ import com.massbath.eventcashregister.domain.sale.SaleId
 import com.massbath.eventcashregister.domain.stand.OrderSelection
 import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_BY_CARD
 import com.massbath.eventcashregister.domain.stand.StandAction.PAY_AN_ORDER_IN_CASH
+import com.massbath.eventcashregister.domain.stand.StandAction.RETURN_CUPS
 import com.massbath.eventcashregister.domain.stand.StandAction.TAKE_AN_ORDER
 import com.massbath.eventcashregister.infrastructure.api.hateoas.Link
 import com.massbath.eventcashregister.infrastructure.api.hateoas.ifPresent
@@ -60,6 +66,7 @@ data class CashRegisterResponse(
 @JsonInclude(JsonInclude.Include.NON_NULL)
 data class CashRegisterLinks(
     val takeAnOrder: Link?,
+    val returnCups: Link?,
 )
 
 data class TakeAnOrderBody(
@@ -113,6 +120,20 @@ data class SaleLinks(
     val cancelASale: Link?,
 )
 
+data class ReturnCupsBody(
+    val cupReturnId: UUID,
+    val cups: Int,
+) {
+    fun toRequest(eventId: UUID): ReturnCupsRequest =
+        ReturnCupsRequest(EventId(eventId), CupReturnId(cupReturnId), ReturnedCups.create(cups))
+}
+
+data class CupReturnResponse(
+    val id: UUID,
+    val cups: Int,
+    val refundCents: Long,
+)
+
 data class OrderLineResponse(
     val menuItemId: UUID,
     val name: String,
@@ -136,6 +157,7 @@ class CashRegisterController(
     private val payAnOrderInCash: PayAnOrderInCash,
     private val payAnOrderByCard: PayAnOrderByCard,
     private val cancelASale: CancelASale,
+    private val returnCups: ReturnCups,
 ) {
     @PostMapping("/{eventId}/session")
     fun enter(
@@ -185,6 +207,20 @@ class CashRegisterController(
         return sale.toResponse(eventId)
     }
 
+    // Refunding under the same cup return id again answers the same cup return: the phone retries when the first answer was lost.
+    @PostMapping("/{eventId}/cup-returns")
+    @ResponseStatus(HttpStatus.CREATED)
+    fun returnCups(
+        @PathVariable eventId: UUID,
+        @RequestBody body: ReturnCupsBody,
+    ): CupReturnResponse {
+        val cupReturn = returnCups(body.toRequest(eventId))
+        log.info("Cups returned for event {}: cup return {}", eventId, cupReturn.id)
+        return cupReturn.toResponse()
+    }
+
+    private fun CupReturnView.toResponse(): CupReturnResponse = CupReturnResponse(id, cups, refundCents)
+
     private fun SaleView.toPaidResponse(eventId: UUID): SaleResponse {
         log.info("Order paid by {} for event {}: sale {}", paymentMethod, eventId, id)
         return toResponse(eventId)
@@ -221,6 +257,7 @@ class CashRegisterController(
             cupDepositCents,
             CashRegisterLinks(
                 takeAnOrder = actions.ifPresent(TAKE_AN_ORDER) { linkTo(CashRegisterController::takeAnOrder, eventId) },
+                returnCups = actions.ifPresent(RETURN_CUPS) { linkTo(CashRegisterController::returnCups, eventId) },
             ),
         )
 

@@ -24,6 +24,7 @@ import {
   type PaymentRelation,
   type Pricing,
 } from './OrderTotalBar'
+import { ReturnCups, type CupReturnNotice } from './ReturnCups'
 import { cancellationRefusalOf } from './saleRefusals'
 import { randomUuid } from './volunteerSession'
 
@@ -83,6 +84,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   const [payment, setPayment] = useState<Payment>({ kind: 'idle' })
   const [notice, setNotice] = useState<OrderNotice | undefined>(undefined)
   const [cancellation, setCancellation] = useState<Cancellation>('closed')
+  const [cupReturnNotice, setCupReturnNotice] = useState<CupReturnNotice | undefined>(undefined)
   // Answers may come back out of order: only the one to the last order sent is shown.
   const lastCall = useRef(0)
 
@@ -169,6 +171,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         keepOrder(eventId, selection)
         setOrder(selection)
         setNotice({ kind: 'saleCancelled', sale: response.body as SaleView })
+        forgetTheRefund()
         setCancellation('closed')
         void price(selection)
         return
@@ -201,11 +204,17 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
   const sendKeptOrder = useRef(() => void price(order))
   useEffect(() => sendKeptOrder.current(), [])
 
+  // What to give back for returned cups goes with the next customer's first tap on the order.
+  function forgetTheRefund() {
+    setCupReturnNotice((shown) => (shown?.kind === 'refunded' ? undefined : shown))
+  }
+
   function change(next: Order) {
     keepOrder(eventId, next)
     setOrder(next)
     setPayment({ kind: 'idle' })
     setNotice(undefined)
+    forgetTheRefund()
     void price(next)
   }
 
@@ -220,6 +229,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
     setOrder(EMPTY_ORDER)
     setPayment({ kind: 'idle' })
     setNotice(undefined)
+    forgetTheRefund()
     onCleared()
     void price(EMPTY_ORDER)
   }
@@ -260,6 +270,18 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
           disabled={paying}
           onAdd={() => change({ ...order, cups: order.cups + 1 })}
           onRemove={() => change({ ...order, cups: order.cups - 1 })}
+        />
+      )}
+      {view._links.returnCups !== undefined && (
+        <ReturnCups
+          link={view._links.returnCups}
+          cupDepositCents={view.cupDepositCents}
+          eventId={eventId}
+          token={token}
+          disabled={paying}
+          notice={cupReturnNotice}
+          onNotice={setCupReturnNotice}
+          onExit={onExit}
         />
       )}
       <OrderTotalBar

@@ -20,6 +20,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cash-registers/{eventId}/cup-returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cashRegisterReturnCups"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/cash-registers/{eventId}/order-total": {
         parameters: {
             query?: never;
@@ -292,6 +308,7 @@ export interface components {
             priceCents: number;
         };
         CashRegisterLinks: {
+            returnCups?: components["schemas"]["Link"];
             takeAnOrder?: components["schemas"]["Link"];
         };
         CashRegisterResponse: {
@@ -305,6 +322,14 @@ export interface components {
         CupDepositBody: {
             /** Format: int64 */
             cupDepositCents: number;
+        };
+        CupReturnResponse: {
+            /** Format: int32 */
+            cups: number;
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            refundCents: number;
         };
         EnterTheCashRegisterBody: {
             accessCode: string;
@@ -328,8 +353,14 @@ export interface components {
             cancelledSalesTotalCents: number;
             /** Format: int64 */
             cupDepositsPaidCents: number;
+            /** Format: int64 */
+            cupDepositsRefundedCents: number;
             /** Format: int32 */
             cupsLent: number;
+            /** Format: int32 */
+            cupsNotReturned: number;
+            /** Format: int32 */
+            cupsReturned: number;
             /** Format: int64 */
             expectedCashCents: number;
             /** Format: int64 */
@@ -484,6 +515,12 @@ export interface components {
             /** Format: int32 */
             quantitySold: number;
         };
+        ReturnCupsBody: {
+            /** Format: uuid */
+            cupReturnId: string;
+            /** Format: int32 */
+            cups: number;
+        };
         SaleLinks: {
             cancelASale?: components["schemas"]["Link"];
         };
@@ -523,6 +560,7 @@ export type CashRegisterItemResponse = components['schemas']['CashRegisterItemRe
 export type CashRegisterLinks = components['schemas']['CashRegisterLinks'];
 export type CashRegisterResponse = components['schemas']['CashRegisterResponse'];
 export type CupDepositBody = components['schemas']['CupDepositBody'];
+export type CupReturnResponse = components['schemas']['CupReturnResponse'];
 export type EnterTheCashRegisterBody = components['schemas']['EnterTheCashRegisterBody'];
 export type EventLinks = components['schemas']['EventLinks'];
 export type EventReportResponse = components['schemas']['EventReportResponse'];
@@ -544,6 +582,7 @@ export type PrepareAnEventBody = components['schemas']['PrepareAnEventBody'];
 export type PreparedEventResponse = components['schemas']['PreparedEventResponse'];
 export type ProblemDetail = components['schemas']['ProblemDetail'];
 export type ReportLineResponse = components['schemas']['ReportLineResponse'];
+export type ReturnCupsBody = components['schemas']['ReturnCupsBody'];
 export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
@@ -569,6 +608,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CashRegisterResponse"];
+                };
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    cashRegisterReturnCups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnCupsBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CupReturnResponse"];
                 };
             };
             /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */

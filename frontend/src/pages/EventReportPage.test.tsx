@@ -53,6 +53,9 @@ const oneSaleOfFourEuros: EventReport = {
   lendsCups: true,
   cupsLent: 0,
   cupDepositsPaidCents: 0,
+  cupsReturned: 0,
+  cupDepositsRefundedCents: 0,
+  cupsNotReturned: 0,
   cancelledSalesCount: 0,
   cancelledSalesTotalCents: 0,
 }
@@ -73,6 +76,9 @@ const evening = reportOf({
   itemsTotalCents: 1100,
   cupsLent: 3,
   cupDepositsPaidCents: 300,
+  cupsReturned: 2,
+  cupDepositsRefundedCents: 200,
+  cupsNotReturned: 1,
   cancelledSalesCount: 1,
   cancelledSalesTotalCents: 400,
 })
@@ -238,6 +244,9 @@ describe('Event report', () => {
         ['Carte', '2,50 €'],
         ['Gobelets prêtés', '3'],
         ['Consignes encaissées', '3,00 €'],
+        ['Gobelets rendus', '2'],
+        ['Consignes rendues', '2,00 €'],
+        ['Gobelets non rendus', '1'],
       ])
     })
 
@@ -424,6 +433,56 @@ describe('Event report', () => {
       expect(screen.queryByRole('region', { name: 'Gobelets' })).not.toBeInTheDocument()
       expect(screen.queryByText('Gobelets prêtés')).not.toBeInTheDocument()
       expect(screen.queryByText('Consignes encaissées')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gobelets rendus')).not.toBeInTheDocument()
+      expect(screen.queryByText('Consignes rendues')).not.toBeInTheDocument()
+      expect(screen.queryByText('Gobelets non rendus')).not.toBeInTheDocument()
+    })
+  })
+
+  describe('the cups not returned are the cups lent less the cups returned', () => {
+    it('reads « Gobelets rendus » 2, « Consignes rendues » 2,00 € and « Gobelets non rendus » 1 under « Gobelets »', async () => {
+      await showTheProvisionalReport(
+        reportOf({ cupsLent: 3, cupDepositsPaidCents: 300, cupsReturned: 2, cupDepositsRefundedCents: 200, cupsNotReturned: 1 }),
+      )
+
+      const cups = screen.getByRole('region', { name: 'Gobelets' })
+      expect(within(cups).getByText('Gobelets rendus')).toBeInTheDocument()
+      expect(within(cups).getByText('Consignes rendues')).toBeInTheDocument()
+      expect(within(cups).getByText('Gobelets non rendus')).toBeInTheDocument()
+      expect(descriptionListPairs()).toContainEqual(['Gobelets rendus', '2'])
+      expect(descriptionListPairs()).toContainEqual(['Consignes rendues', '2,00 €'])
+      expect(descriptionListPairs()).toContainEqual(['Gobelets non rendus', '1'])
+    })
+
+    it('reads « Gobelets non rendus » -2 when more cups came back than the sales hold', async () => {
+      await showTheProvisionalReport(
+        reportOf({ cupsLent: 1, cupDepositsPaidCents: 100, cupsReturned: 3, cupDepositsRefundedCents: 300, cupsNotReturned: -2 }),
+      )
+
+      expect(descriptionListPairs()).toContainEqual(['Gobelets non rendus', '-2'])
+    })
+
+    it('shows the cups returned though nothing was sold, as they come out of the expected cash', async () => {
+      await showTheProvisionalReport(
+        reportOf({
+          salesCount: 0,
+          totalPaidCents: 0,
+          paidInCashCents: 0,
+          expectedCashCents: 4800,
+          lines: [
+            { name: 'Lemonade 25 cl', quantitySold: 0, amountCents: 0 },
+            { name: 'Crêpe', quantitySold: 0, amountCents: 0 },
+          ],
+          itemsTotalCents: 0,
+          cupsReturned: 2,
+          cupDepositsRefundedCents: 200,
+          cupsNotReturned: -2,
+        }),
+      )
+
+      expect(screen.getByRole('region', { name: 'Gobelets' })).toBeInTheDocument()
+      expect(descriptionListPairs()).toContainEqual(['Consignes rendues', '2,00 €'])
+      expect(descriptionListPairs()).toContainEqual(['Espèces attendues dans la caisse', '48,00 €'])
     })
   })
 

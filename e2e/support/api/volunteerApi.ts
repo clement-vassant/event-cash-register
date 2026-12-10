@@ -13,7 +13,8 @@ export type SaleToRecord = {
 type CashRegister = { menu: { id: string; name: string }[] };
 
 /**
- * Arranges sales through the public HTTP API, as the volunteers' phones would have recorded them at the counter.
+ * Arranges sales and cup returns through the public HTTP API, as the volunteers' phones would have recorded them at
+ * the counter.
  * It goes through the frontend origin (`/api`, proxied to the backend), with a volunteer session of its own.
  */
 export class VolunteerApi {
@@ -37,6 +38,16 @@ export class VolunteerApi {
       ids.push(id);
     }
     return ids;
+  }
+
+  /** Refunds `cups` returned cups at the cup deposit of the stand, as « Rembourser la consigne » does. */
+  async returnCups(eventId: string, accessCode: string, cups: number): Promise<void> {
+    const token = await this.enterTheCashRegister(eventId, accessCode);
+    const response = await this.request.post(`${cashRegisterPath(eventId)}/cup-returns`, {
+      data: { cupReturnId: randomUUID(), cups },
+      headers: bearer(token),
+    });
+    expect(response.status(), 'cups returned through the API').toBe(201);
   }
 
   private async enterTheCashRegister(eventId: string, accessCode: string): Promise<string> {

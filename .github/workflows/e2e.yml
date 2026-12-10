@@ -17,7 +17,8 @@ concurrency:
 jobs:
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The whole suite at the pace of the recorded videos, then the test book with its videos, takes about 20 minutes.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 

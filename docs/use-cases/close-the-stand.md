@@ -2,9 +2,9 @@
 
 **What it does.** At the end of the event, the organizer closes the stand of an `OpenEvent` from its page: they choose « Clôturer la buvette », then confirm in a dialog (« Clôturer la buvette ? », « Plus aucune vente ne pourra être enregistrée et les bénévoles n'auront plus accès à la caisse. La clôture est définitive. », « Clôturer la buvette » or « Garder la buvette ouverte »). The event becomes a `ClosedEvent`, with the status `CLOSED` (« Clôturée ») and the time its stand was closed at (`closedAt`), read on the clock of the server; it keeps everything else as it was served. Closing is final: a closed event offers neither to open nor to close its stand, only its report. `CloseTheStand` reads the event through `EventRepository.getOpen`, which refuses an event still in preparation (`EventNotOpen`) and an event already closed (`StandClosed`), asks it to close its stand at the time of the server, then saves it; closing counts as a change of the event. An open event offers `CLOSE_THE_STAND` whatever it sold.
 
-The stand of a closed event is a `ClosedStand`: the page of the event no longer shares the cash register, and entering the cash register, showing it, taking an order, paying one and cancelling a sale are each refused as the stand is closed (`StandClosed`). Only an open stand cancels a sale (`OpenStand.cancelASale`), as only an open stand records one. A volunteer still in the cash register is not told at once: at their next exchange with the server they read « La caisse est fermée. » instead of the menu and of their order. Their session is not revoked: it just opens nothing any more.
+The stand of a closed event is a `ClosedStand`: the page of the event no longer shares the cash register, and entering the cash register, showing it, taking an order, paying one, cancelling a sale and returning cups are each refused as the stand is closed (`StandClosed`). Only an open stand cancels a sale (`OpenStand.cancelASale`), as only an open stand records one. A volunteer still in the cash register is not told at once: at their next exchange with the server they read « La caisse est fermée. » instead of the menu, their order and the cups they counted as returned. Their session is not revoked: it just opens nothing any more.
 
-`ShowTheEventReport` reads the report of the event (`EventReport`, `EventReportView`, « Bilan »), computed each time it is read, never stored, from the sales of the event (`Sales`, read through `SaleRepository.allOf`), its cash float and its frozen menu: the number of sales, the total paid (cup deposits included) and its split between cash and card, the cash the cash box should hold (the cash float plus the sales paid in cash), each item of the menu, in its order, with the quantity sold and its amount (`ReportLine`), the cups lent with the cup deposits paid, and, apart, the cancelled sales, which count in no total. An open event and a closed event both offer it (`SHOW_THE_EVENT_REPORT`); an event in preparation has none (`EventNotOpen`). While the stand is open the report is provisional (`provisional`, « Bilan provisoire ») and moves with each sale: the organizer reads it again with « Actualiser », and reads when it was computed (« Calculé à 22:47 »); once the stand is closed the report is final (« Bilan »), as no sale is recorded or cancelled any more. A payment that reached the server at the very moment of the closing may still be recorded: it then shows in the report the next time it is read, no sale is ever lost. The cash counted and its discrepancy with the expected cash are not part of this use case.
+`ShowTheEventReport` reads the report of the event (`EventReport`, `EventReportView`, « Bilan »), computed each time it is read, never stored, from the sales of the event (`Sales`, read through `SaleRepository.allOf`), its cup returns (`CupReturns`, read through `CupReturnRepository.allOf`, see [Return cups](return-cups.md)), its cash float and its frozen menu: the number of sales, the total paid (cup deposits included) and its split between cash and card, the cash the cash box should hold (the cash float plus the sales paid in cash, less the cup deposits refunded, always in cash), each item of the menu, in its order, with the quantity sold and its amount (`ReportLine`), the cups lent with the cup deposits paid, the cups returned with the cup deposits refunded, the cups not returned (the cups lent less the cups returned, below 0 when more cups came back than the sales hold), and, apart, the cancelled sales, which count in no total. An open event and a closed event both offer it (`SHOW_THE_EVENT_REPORT`); an event in preparation has none (`EventNotOpen`). While the stand is open the report is provisional (`provisional`, « Bilan provisoire ») and moves with each sale: the organizer reads it again with « Actualiser », and reads when it was computed (« Calculé à 22:47 »); once the stand is closed the report is final (« Bilan »), as no sale is recorded or cancelled any more. A payment that reached the server at the very moment of the closing may still be recorded: it then shows in the report the next time it is read, no sale is ever lost. The cash counted and its discrepancy with the expected cash are not part of this use case.
 
 **Who.** The organizer alone, with a valid organizer session (see [Common behaviours](common-behaviours.md)), for an event of their association (see [List my events](list-my-events.md)). A volunteer never reads the report.
 
@@ -143,6 +143,16 @@ Feature: Close the stand
       And they read « La caisse est fermée. »
       And the sale of 4,00 € paid in cash is not cancelled
 
+  Rule: Once the stand is closed, returned cups are no longer refunded
+
+    Example: The stand closes while the volunteer counts returned cups
+      Given the returned cups are at 2
+      And the organizer closed the stand of « Fête du village » since
+      When the volunteer refunds the returned cups
+      Then the cup return is refused as the stand is closed (`StandClosed`)
+      And they read « La caisse est fermée. »
+      And no cup return is recorded
+
   Rule: The organizer shows the report while the stand is open, and once it is closed
 
     Example: During the service, the report is provisional
@@ -212,7 +222,7 @@ Feature: Close the stand
       When the organizer shows the report of « Fête du village »
       Then they read « Espèces attendues dans la caisse : 53,00 € »
 
-  Rule: The expected cash is the cash float plus the sales paid in cash
+  Rule: The expected cash is the cash float plus the sales paid in cash, less the cup deposits refunded
 
     Background:
       Given the cash float of « Fête du village » is 50,00 €
@@ -227,6 +237,12 @@ Feature: Close the stand
       Given « Fête du village » has no sale
       When the organizer shows the report of « Fête du village »
       Then they read « Espèces attendues dans la caisse : 50,00 € »
+
+    Example: Cup deposits refunded come out of the cash box, even those paid by card
+      Given « Fête du village » has a sale of 2 « Limonade 25 cl » and 2 cups paid by card
+      And a cup return of 2 cups
+      When the organizer shows the report of « Fête du village »
+      Then they read « Espèces attendues dans la caisse : 48,00 € »
 
   Rule: The detail lists every item of the menu, in the order of the menu, with the quantity sold and its amount
 
@@ -270,6 +286,21 @@ Feature: Close the stand
       And « Tournoi de pétanque » has a sale of 1 « Crêpe » paid in cash
       When the organizer shows the report of « Tournoi de pétanque »
       Then they read neither « Gobelets prêtés » nor « Consignes encaissées »
+
+  Rule: The cups not returned are the cups lent less the cups returned
+
+    Example: Cups returned and cups not returned
+      Given « Fête du village » has a sale of 3 « Limonade 25 cl » and 3 cups paid in cash
+      And a cup return of 2 cups
+      When the organizer shows the report of « Fête du village »
+      Then they read « Gobelets rendus : 2 »
+      And « Consignes rendues : 2,00 € »
+      And « Gobelets non rendus : 1 »
+
+    Example: More cups came back than the sales hold
+      Given « Fête du village » has a sale of 1 cup paid in cash
+      And a cup return of 3 cups
+      When the organizer shows the report of « Fête du village »
+      Then they read « Gobelets non rendus : -2 »
 ```
 
-Closing the stand also stops the cups from being returned. Cup deposits refunded for cups returned (see the use case « Return cups ») come out of the cash box: once both use cases are shipped, the expected cash is the cash float plus the sales paid in cash, less the cup deposits refunded, and the report tells the cups returned and not returned. Those examples join this file with whichever of the two use cases ships second.

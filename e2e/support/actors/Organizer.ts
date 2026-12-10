@@ -532,6 +532,23 @@ export class Organizer {
     await this.reportScreen.expectFigure('Consignes encaissées', cups.depositsPaid);
   }
 
+  /** Under « Gobelets »: the cups lent and returned, the cup deposits paid and refunded, the cups not returned. */
+  async readsTheCupsLentAndReturned(cups: {
+    lent: number;
+    depositsPaid: string;
+    returned: number;
+    depositsRefunded: string;
+    notReturned: number;
+  }): Promise<void> {
+    await this.reportScreen.expectCupFigures([
+      ['Gobelets prêtés', String(cups.lent)],
+      ['Consignes encaissées', cups.depositsPaid],
+      ['Gobelets rendus', String(cups.returned)],
+      ['Consignes rendues', cups.depositsRefunded],
+      ['Gobelets non rendus', String(cups.notReturned)],
+    ]);
+  }
+
   /** `count` as the report reads it, `1 vente annulée : 3,00 €`, and that it counts in no total. */
   async readsTheCancelledSalesApart(count: string, countsInNoTotal: string): Promise<void> {
     await this.reportScreen.expectLine(count);

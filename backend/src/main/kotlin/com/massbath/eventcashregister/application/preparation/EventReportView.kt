@@ -15,6 +15,9 @@ data class EventReportView(
     val lendsCups: Boolean,
     val cupsLent: Int,
     val cupDepositsPaidCents: Long,
+    val cupsReturned: Int,
+    val cupDepositsRefundedCents: Long,
+    val cupsNotReturned: Int,
     val cancelledSalesCount: Int,
     val cancelledSalesTotalCents: Long,
 ) {
@@ -32,6 +35,9 @@ data class EventReportView(
                 lendsCups = report.lendsCups,
                 cupsLent = report.cupsLent.value,
                 cupDepositsPaidCents = report.cupDepositsPaid.cents,
+                cupsReturned = report.cupsReturned.value,
+                cupDepositsRefundedCents = report.cupDepositsRefunded.cents,
+                cupsNotReturned = report.cupsNotReturned,
                 cancelledSalesCount = report.cancelledSalesCount,
                 cancelledSalesTotalCents = report.cancelledSalesTotal.cents,
             )

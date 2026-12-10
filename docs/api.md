@@ -282,26 +282,28 @@ Sans session organisateur, la route répond 401 « Organizer session required »
 
 ### `GET /api/events/{eventId}/report` : afficher le bilan de l'événement
 
-Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. Le bilan se calcule à chaque lecture, d'après les ventes de l'événement, son fond de caisse et sa carte figée ; il n'est jamais enregistré.
+Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. Le bilan se calcule à chaque lecture, d'après les ventes de l'événement, ses retours de gobelets, son fond de caisse et sa carte figée ; il n'est jamais enregistré.
 
 - 200 :
 
 ```json
 {"provisional": true,
- "salesCount": 2, "totalPaidCents": 1100, "paidInCashCents": 850, "paidByCardCents": 250, "expectedCashCents": 15850,
+ "salesCount": 2, "totalPaidCents": 1100, "paidInCashCents": 850, "paidByCardCents": 250, "expectedCashCents": 15750,
  "lines": [{"name": "Limonade 25 cl", "quantitySold": 2, "amountCents": 400},
            {"name": "Crêpe", "quantitySold": 2, "amountCents": 500}],
  "itemsTotalCents": 900,
  "lendsCups": true, "cupsLent": 2, "cupDepositsPaidCents": 200,
+ "cupsReturned": 1, "cupDepositsRefundedCents": 100, "cupsNotReturned": 1,
  "cancelledSalesCount": 1, "cancelledSalesTotalCents": 200,
  "_links": {"self": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
 ```
 
-- `provisional` vaut `true` tant que la buvette est ouverte : le bilan bouge avec chaque vente ; `false` une fois la buvette clôturée.
+- `provisional` vaut `true` tant que la buvette est ouverte : le bilan bouge avec chaque vente et chaque retour de gobelets ; `false` une fois la buvette clôturée.
 - Seules les ventes payées comptent dans `salesCount`, `totalPaidCents` (consignes comprises), `paidInCashCents`, `paidByCardCents`, `lines`, `cupsLent` et `cupDepositsPaidCents` ; les ventes annulées se comptent à part, dans `cancelledSalesCount` et `cancelledSalesTotalCents`.
-- `expectedCashCents`, les espèces attendues dans la caisse, est le fond de caisse plus les ventes payées en espèces.
+- `expectedCashCents`, les espèces attendues dans la caisse, est le fond de caisse plus les ventes payées en espèces, moins les consignes rendues (`cupDepositsRefundedCents`), toujours rendues en espèces, même pour des gobelets dont la consigne a été payée par carte.
+- `cupsReturned` et `cupDepositsRefundedCents` additionnent les retours de gobelets de l'événement (voir [`POST /api/cash-registers/{eventId}/cup-returns`](#post-apicash-registerseventidcup-returns--rendre-des-gobelets)). `cupsNotReturned` est `cupsLent` moins `cupsReturned` : il est négatif quand plus de gobelets sont revenus que les ventes payées n'en comptent (une vente annulée, une vente jamais enregistrée).
 - `lines` liste chaque article de la carte, dans l'ordre de la carte, vendu ou non (`quantitySold` à 0 et `amountCents` à 0) ; `itemsTotalCents` additionne les lignes, sans les consignes.
-- `lendsCups` dit si la buvette prête des gobelets ; le front ne montre les gobelets que d'après lui.
+- `lendsCups` dit si la buvette prête des gobelets ; le front ne montre les gobelets que d'après lui, et, sans vente payée, seulement si des gobelets sont revenus (`cupsReturned` au-dessus de 0).
 - `_links` : `self` seulement.
 
 | Code d'erreur | Statut | `title` | Cas |
@@ -313,7 +315,7 @@ Sans session organisateur, la route répond 401 « Organizer session required »
 
 ## Caisse bénévoles
 
-Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte le lien de son action, `takeAnOrder`, que le front suit pour calculer le total d'une commande ; le total porte les liens d'encaissement, et la vente enregistrée le lien `cancelASale` ([api-conventions.md](api-conventions.md#format-des-réponses)).
+Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte les liens de ses actions : `takeAnOrder`, que le front suit pour calculer le total d'une commande, et `returnCups`, seulement si la buvette prête des gobelets, pour enregistrer un retour de gobelets ; le total porte les liens d'encaissement, et la vente enregistrée le lien `cancelASale` ([api-conventions.md](api-conventions.md#format-des-réponses)).
 
 Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévole n'a pas de compte : le bon code d'accès lui donne un jeton de session bénévole, un JWT signé en HS256 avec le même `ORGANIZER_TOKEN_SECRET`, de scope `VOLUNTEER`, dont le sujet (`sub`) est l'`EventId`, valable 12 heures. Il ouvre la caisse de cet événement seulement, et aucune route de l'organisateur (403 « Organizer access required ») ; le jeton organisateur, lui, n'ouvre pas la caisse. Toute autre méthode ou tout autre chemin sous `/api/cash-registers` répond 401 « Volunteer session required ».
 
@@ -361,11 +363,12 @@ Avec le jeton de session bénévole de cet événement dans `Authorization: Bear
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "priceCents": 200},
           {"id": "<itemId>", "name": "Crêpe", "priceCents": 250}],
  "lendsCups": true, "cupDepositCents": 100,
- "_links": {"takeAnOrder": {"href": "/api/cash-registers/<eventId>/order-total", "method": "POST"}}}
+ "_links": {"takeAnOrder": {"href": "/api/cash-registers/<eventId>/order-total", "method": "POST"},
+            "returnCups": {"href": "/api/cash-registers/<eventId>/cup-returns", "method": "POST"}}}
 ```
 
 - `lendsCups` dit si la buvette prête des gobelets ; `cupDepositCents` est sa consigne gobelet, au-dessus de 0 quand elle en prête, 0 sinon. Le front n'affiche les gobelets que d'après `lendsCups`.
-- `_links` : `takeAnOrder` quand la buvette prend des commandes (`OpenStand.availableActions`), aujourd'hui toujours. Pas de `self`.
+- `_links` : `takeAnOrder` quand la buvette prend des commandes (`OpenStand.availableActions`), aujourd'hui toujours ; `returnCups` en plus quand elle prête des gobelets (`lendsCups`), absent sinon. Pas de `self`.
 
 - 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un événement inconnu.
@@ -464,3 +467,35 @@ Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistr
 | `SALE_NOT_FOUND` | 404 | Sale not found | aucune vente sous ce `saleId`, ou la vente d'un autre événement, qui n'est alors pas annulée |
 
 La route relit la buvette avant la vente : les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé. Seule une buvette ouverte annule une vente. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), elle répond 401 « Volunteer session required », et la vente n'est pas annulée.
+
+### `POST /api/cash-registers/{eventId}/cup-returns` : rendre des gobelets
+
+Le front l'atteint par le lien `returnCups` de la caisse, présent seulement si la buvette prête des gobelets, avec le jeton de session bénévole de cet événement. La route enregistre un retour de gobelets de l'événement, à part des ventes et de la commande en cours : le nombre de gobelets rendus, la consigne gobelet figée de la buvette, remboursée pour chacun, et l'heure du retour, celle du serveur. Ni la buvette ni l'événement ne changent, et deux téléphones ne se gênent jamais. Les gobelets rendus ne sont pas comparés aux gobelets des ventes : il peut en revenir plus que les ventes n'en comptent.
+
+```json
+{"cupReturnId": "<uuid>", "cups": 2}
+```
+
+`cupReturnId` est tiré au hasard par le téléphone pour chaque retour : rejouer la même requête (la réponse s'est perdue) n'enregistre qu'un retour. `cups` est le nombre de gobelets rendus, 1 ou plus.
+
+- 201 :
+
+```json
+{"id": "<uuid>", "cups": 2, "refundCents": 200}
+```
+
+- `refundCents` est ce que le bénévole rend au client, en espèces : `cups` multiplié par la consigne gobelet de la buvette. C'est l'API qui le calcule.
+- Pas de `_links` : un retour de gobelets n'offre aucune action, il ne s'annule pas, et n'a pas de route de lecture (donc pas de `self`).
+- Rejouer le même `cupReturnId` avec le même nombre de gobelets répond de nouveau 201 avec le même retour, qui garde l'heure à laquelle il a été enregistré la première fois. Le même `cupReturnId` avec un autre nombre de gobelets, ou pour un autre événement, est refusé (`CUP_RETURN_ALREADY_RECORDED`), et le retour enregistré reste tel quel.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : le nombre de gobelets est vérifié avant que la buvette soit lue, si bien que 0 gobelet reçoit `NO_CUPS_TO_RETURN` même pour une buvette qui ne prête pas de gobelets.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `NO_CUPS_TO_RETURN` | 400 | No cups to return | `cups` à 0 ou négatif |
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée : aucun retour n'est enregistré |
+| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | la buvette ne prête pas de gobelets, et n'en reprend pas |
+| `CUP_RETURN_ALREADY_RECORDED` | 409 | Cup return already recorded | un autre nombre de gobelets, ou un autre événement, déjà remboursé sous ce `cupReturnId` |
+
+Une buvette qui ne prête pas de gobelets, ou qui n'est pas ouverte, ne donne pas le lien `returnCups` : `STAND_LENDS_NO_CUPS` et `EVENT_NOT_OPEN` ne s'atteignent qu'en construisant l'adresse, et `STAND_CLOSED` qu'avec un lien lu avant la clôture. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », et aucun retour n'est enregistré. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.

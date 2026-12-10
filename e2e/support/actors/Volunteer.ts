@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { VolunteerApi, type SaleToRecord } from '../api/volunteerApi';
 import { CashRegisterCancellation, type CancelledPaymentMethod } from '../screens/CashRegisterCancellation';
+import { CashRegisterCupReturn } from '../screens/CashRegisterCupReturn';
 import { CashRegisterOrder, type OrderLine } from '../screens/CashRegisterOrder';
 import { CashRegisterPayment, type SaleAnswer } from '../screens/CashRegisterPayment';
 import { VolunteerCashRegisterScreen, type CashRegisterMenuItem } from '../screens/VolunteerCashRegisterScreen';
@@ -11,11 +12,13 @@ export class Volunteer {
   private readonly order: CashRegisterOrder;
   private readonly payment: CashRegisterPayment;
   private readonly cancellation: CashRegisterCancellation;
+  private readonly cupReturn: CashRegisterCupReturn;
   private readonly api: VolunteerApi;
 
   constructor(page: Page) {
     this.api = new VolunteerApi(page);
     this.cancellation = new CashRegisterCancellation(page);
+    this.cupReturn = new CashRegisterCupReturn(page);
     this.cashRegisterScreen = new VolunteerCashRegisterScreen(page);
     this.order = new CashRegisterOrder(page);
     this.payment = new CashRegisterPayment(page);
@@ -36,6 +39,11 @@ export class Volunteer {
    */
   async hasRecordedTheseSalesEarlier(eventId: string, accessCode: string, sales: SaleToRecord[]): Promise<void> {
     await this.api.recordSales(eventId, accessCode, sales);
+  }
+
+  /** Arrangement only: these returned cups were refunded at the counter earlier, through the API. The page is left as it is. */
+  async hasRefundedReturnedCupsEarlier(eventId: string, accessCode: string, cups: number): Promise<void> {
+    await this.api.returnCups(eventId, accessCode, cups);
   }
 
   // --- When ----------------------------------------------------------------
@@ -143,7 +151,103 @@ export class Volunteer {
     await this.cancellation.loseTheNextAnswer();
   }
 
+  /** With « + » and « − » on « Gobelets rendus », never typing a figure. */
+  async setsTheReturnedCupsTo(cups: number): Promise<void> {
+    await this.cupReturn.setReturnedCups(cups);
+  }
+
+  /** « Rembourser la consigne »: the volunteer is asked, nothing is recorded yet. */
+  async startsRefundingTheReturnedCups(): Promise<void> {
+    await this.cupReturn.ask();
+  }
+
+  /** « Rembourser » in the question. */
+  async confirmsTheRefund(): Promise<void> {
+    await this.cupReturn.confirm();
+  }
+
+  /** « Annuler » in the question. */
+  async doesNotRefundAfterAll(): Promise<void> {
+    await this.cupReturn.keepCounting();
+  }
+
+  /** « Rembourser la consigne », then « Rembourser » in the question. */
+  async refundsTheReturnedCups(): Promise<void> {
+    await this.cupReturn.ask();
+    await this.cupReturn.confirm();
+  }
+
+  /** The phone loses the network right after its next refund reached the server: the cup return is recorded, its answer lost. */
+  async losesTheAnswerOfTheNextCupReturn(): Promise<void> {
+    await this.cupReturn.loseTheNextAnswer();
+  }
+
   // --- Then ----------------------------------------------------------------
+
+  /** « Gobelets rendus », with the cup deposit refunded for each: `1,00 €`. */
+  async isOfferedToReturnCups(cupDeposit: string): Promise<void> {
+    await this.cupReturn.expectOffered(cupDeposit);
+  }
+
+  /** Neither « Gobelets rendus » nor « Rembourser la consigne ». */
+  async isNotOfferedToReturnCups(): Promise<void> {
+    await this.cupReturn.expectNotOffered();
+  }
+
+  async seesTheReturnedCupsAt(cups: number): Promise<void> {
+    await this.cupReturn.expectReturnedCups(cups);
+  }
+
+  /** « Rembourser la consigne ». */
+  async isOfferedToRefund(): Promise<void> {
+    await this.cupReturn.expectRefundOffered();
+  }
+
+  async isNotOfferedToRefund(): Promise<void> {
+    await this.cupReturn.expectRefundNotOffered();
+  }
+
+  /** « Rembourser la consigne de 2 gobelets ? ». */
+  async isAskedWhetherToRefund(cups: number): Promise<void> {
+    await this.cupReturn.expectAsked(cups);
+  }
+
+  async isNoLongerAskedWhetherToRefund(): Promise<void> {
+    await this.cupReturn.expectNoLongerAsked();
+  }
+
+  async isToldTheCupReturnMayNotBeRecorded(): Promise<void> {
+    await this.cupReturn.expectCupReturnMaybeNotRecorded();
+  }
+
+  /** « 2 gobelets rendus. Rendez 2,00 € au client. »: `amount` as the reminder reads it, `2,00 €`. */
+  async readsWhatToGiveBackForTheCups(cups: number, amount: string): Promise<void> {
+    await this.cupReturn.expectReminderToGiveBack(cups, amount);
+  }
+
+  async noLongerReadsWhatToGiveBackForTheCups(): Promise<void> {
+    await this.cupReturn.expectNoReminder();
+  }
+
+  /** The phone asked once to refund `cups` returned cups, and the API refused it as the stand is closed (`StandClosed`). */
+  async hasHadTheCupReturnRefusedAsTheStandIsClosed(cups: number): Promise<void> {
+    await this.cupReturn.expectCupReturnRefusedAsTheStandIsClosed(cups);
+  }
+
+  /** The phone never asked the API to record a cup return. */
+  hasRecordedNoCupReturn(): void {
+    this.cupReturn.expectNoCupReturnSent();
+  }
+
+  /** The API recorded a cup return of `cups` returned cups, refunded `refundCents`, asked once. */
+  async hasRecordedACupReturn(cupReturn: { cups: number; refundCents: number }): Promise<void> {
+    await this.cupReturn.expectCupReturnRecorded(cupReturn);
+  }
+
+  /** The refund whose answer was lost and the one sent again recorded a single cup return. */
+  async hasRecordedOneCupReturnAcrossTheRetry(cupReturn: { cups: number; refundCents: number }): Promise<void> {
+    await this.cupReturn.expectOneCupReturnRecordedAcrossTheRetry(cupReturn);
+  }
 
   /** « Annuler la vente » next to « Vente enregistrée ». */
   async isOfferedToCancelTheSale(): Promise<void> {

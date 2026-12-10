@@ -19,7 +19,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - La consigne est strictement supérieure à 0 : un montant de 0 est refusé, seul l'interrupteur dit « aucune ».
 - Aucun article n'est « servi en gobelet » : à la commande, le bénévole saisit le nombre de gobelets pris, jamais imposé : 0 par défaut, par exemple pour un client qui a déjà son gobelet. Une commande peut ne compter que des gobelets, sans article.
 - La caisse d'une buvette qui ne prête pas de gobelets ne les montre pas, et une commande avec des gobelets y est refusée.
-- Le retour des gobelets est un use case de la V1, sans agrégat dédié.
+- La consigne d'un gobelet rapporté est remboursée au comptoir, en espèces (voir [Retour des gobelets](#retour-des-gobelets)).
 
 ## Ouverture de la buvette
 
@@ -49,7 +49,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Encaissement
 
 - Le bénévole encaisse la commande composée par « Espèces » ou par « Carte ». « Espèces » enregistre la vente en un appui. « Carte » affiche le montant à saisir sur le terminal de paiement (« Saisissez 8,50 € sur le terminal de paiement ») : « Paiement accepté » enregistre la vente, « Annuler » garde la commande. L'app ne pilote pas le terminal et ne vérifie pas le paiement : c'est le bénévole qui confirme.
-- En V1, la vente distingue seulement les espèces de la carte, pour savoir en fin d'événement ce que la caisse doit contenir : l'app ne demande pas les espèces reçues et ne calcule pas la monnaie à rendre.
+- En V1, la vente distingue seulement les espèces de la carte, pour savoir en fin d'événement ce que la caisse doit contenir, une fois retirées les consignes remboursées en espèces (voir [Retour des gobelets](#retour-des-gobelets)) : l'app ne demande pas les espèces reçues et ne calcule pas la monnaie à rendre.
 - La vente garde les noms, les prix et la consigne payés, son moyen de paiement et l'heure du paiement, celle du serveur, qu'aucun écran n'affiche encore. Une vente n'a pas de numéro.
 - Le téléphone tire l'identifiant de la vente avant de demander le paiement : encaisser de nouveau la même commande quand la réponse s'est perdue n'enregistre qu'une vente ; si la commande a changé entre-temps, c'est une nouvelle vente.
 - Après la vente, la caisse revient d'elle-même à une commande vide pour le client suivant, avec « Vente enregistrée » jusqu'au premier appui de la commande suivante.
@@ -67,18 +67,30 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - Annuler de nouveau la même vente quand la réponse s'est perdue ne l'annule qu'une fois. Une seule action d'annulation pour les espèces et la carte.
 - Use case à venir : une vue de l'ensemble des ventes pour l'organisateur, qui pourra en annuler après coup, pour diverses raisons.
 
+## Retour des gobelets
+
+- Le bénévole rembourse la consigne des gobelets qu'un client rapporte au comptoir, buvette ouverte seulement, et seulement dans une buvette qui prête des gobelets : une buvette qui n'en prête pas ne le propose pas et refuse un retour envoyé quand même.
+- Le retour se fait à part de la commande : un compteur des gobelets rendus (« Gobelets rendus »), qui change par « + » et « − », sans chiffre à taper, puis « Rembourser la consigne », qui enregistre le retour une fois confirmé. La commande en cours et son total ne bougent pas : rendre 2 gobelets et reprendre une crêpe, c'est rendre 2,00 € puis encaisser 2,50 €.
+- Un retour compte au moins 1 gobelet. L'app calcule ce qu'il faut rendre, le nombre de gobelets multiplié par la consigne figée à l'ouverture ; l'écran l'affiche une fois le retour enregistré.
+- Le remboursement est toujours en espèces, même si la consigne a été payée par carte : un gobelet n'est rattaché à aucune vente, l'app ne sait donc pas comment sa consigne a été payée. La boîte à espèces rembourse donc aussi des consignes payées par carte : le fond de caisse doit y suffire. L'app ne le vérifie pas et ne suit pas le contenu de la boîte à espèces ; c'est le bénévole qui rend l'argent.
+- Les gobelets rendus ne sont pas contrôlés contre les gobelets prêtés : plus de gobelets peuvent revenir que les ventes n'en comptent (une vente annulée, une vente jamais enregistrée). L'écart se lit au bilan, dans les gobelets non rendus.
+- Une confirmation dans une boîte de dialogue précède l'enregistrement (« Rembourser la consigne de 2 gobelets ? », « Rembourser » ou « Annuler »), parce qu'un retour enregistré ne s'annule pas : « Annuler » n'enregistre rien et garde les gobelets comptés.
+- Le retour s'enregistre à part des ventes, pour l'événement : son nombre de gobelets, la consigne remboursée pour chacun et son heure, celle du serveur, qu'aucun écran n'affiche encore. Un retour n'a pas de numéro et aucun écran ne liste les retours.
+- Le téléphone tire l'identifiant du retour avant de demander le remboursement : rembourser de nouveau les mêmes gobelets quand la réponse s'est perdue n'enregistre qu'un retour, à l'heure du premier.
+- Les espèces attendues du bilan déduisent les consignes remboursées (voir [Bilan](#bilan)). Une buvette clôturée refuse aussi le retour des gobelets (voir [Clôture de la buvette](#clôture-de-la-buvette)).
+
 ## Clôture de la buvette
 
 - En fin d'événement, seul l'organisateur clôture la buvette, depuis la page de l'événement, après une confirmation dans une boîte de dialogue (« Clôturer la buvette ? »). Une buvette se clôture même sans aucune vente.
 - La clôture est définitive en V1 : une buvette clôturée ne se rouvre pas. Un use case de réouverture se décidera plus tard, s'il s'avère nécessaire.
-- La clôture ferme la caisse des bénévoles : toute opération y est refusée (entrer avec le code, saisir ou encaisser une commande, annuler une vente, rendre des gobelets), et le bénévole lit « La caisse est fermée. » à son prochain appui, sans être prévenu avant ; sa commande en cours est perdue. Sa session n'est pas révoquée : elle n'ouvre plus rien. L'organisateur clôture donc une fois les gobelets revenus.
+- La clôture ferme la caisse des bénévoles : toute opération y est refusée (entrer avec le code, saisir ou encaisser une commande, annuler une vente, rendre des gobelets), et le bénévole lit « La caisse est fermée. » à son prochain appui, sans être prévenu avant ; sa commande en cours et les gobelets rendus qu'il comptait sont perdus. Sa session n'est pas révoquée : elle n'ouvre plus rien. L'organisateur clôture donc une fois les gobelets revenus.
 - L'heure de la clôture, celle du serveur, est gardée et affichée sur la page de l'événement.
 - Un paiement parti à la seconde même de la clôture peut encore s'enregistrer, sans verrou pour l'empêcher : il apparaît alors au bilan relu, aucune vente n'est perdue.
 
 ## Bilan
 
 - L'organisateur suit les ventes par le bilan de l'événement, pendant le service (« Bilan provisoire », recalculé à chaque lecture) et une fois la buvette clôturée (« Bilan ») ; un bénévole ne le lit jamais. Un événement en préparation n'a pas de bilan.
-- Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces ; moins les consignes rendues, une fois le retour des gobelets livré), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
+- Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces, moins les consignes rendues, toujours en espèces), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées, les gobelets rendus et les consignes rendues, et les gobelets non rendus, prêtés moins rendus, négatifs quand plus de gobelets sont revenus que les ventes n'en comptent (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
 - En V1, l'organisateur ne saisit pas les espèces comptées : il compare lui-même la caisse aux espèces attendues. La saisie du compté et l'écart de caisse feront l'objet d'un use case à part.
 - Le bilan montre des totaux : la liste vente par vente reste le use case à venir de la vue organisateur des ventes.
 

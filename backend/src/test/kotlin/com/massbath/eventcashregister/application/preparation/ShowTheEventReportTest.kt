@@ -4,8 +4,12 @@ import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
 import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixtures.anOrderOf
+import com.massbath.eventcashregister.application.checkout.ReturnCups
+import com.massbath.eventcashregister.application.checkout.ReturnCupsRequest
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
+import com.massbath.eventcashregister.domain.cupreturn.CupReturnId
+import com.massbath.eventcashregister.domain.cupreturn.ReturnedCups
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.event.Category
@@ -21,6 +25,7 @@ import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CARD
 import com.massbath.eventcashregister.domain.sale.PaymentMethod.CASH
 import com.massbath.eventcashregister.domain.sale.SaleId
+import com.massbath.eventcashregister.infrastructure.persistence.InMemoryCupReturnRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemorySaleRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
@@ -35,12 +40,14 @@ class ShowTheEventReportTest {
     private val events = InMemoryEventRepository()
     private val stands = InMemoryStandRepository(events)
     private val sales = InMemorySaleRepository()
+    private val cupReturns = InMemoryCupReturnRepository()
     private val clock = TestClock()
     private val payAnOrderInCash = PayAnOrderInCash(stands, sales, clock)
     private val payAnOrderByCard = PayAnOrderByCard(stands, sales, clock)
     private val cancelASale = CancelASale(stands, sales, clock)
+    private val returnCups = ReturnCups(stands, cupReturns, clock)
     private val closeTheStand = CloseTheStand(events, clock)
-    private val showTheEventReport = ShowTheEventReport(events, sales)
+    private val showTheEventReport = ShowTheEventReport(events, sales, cupReturns)
 
     // « Lemonade 25 cl » at 2.00, then « Crêpe » at 2.50, with a cup deposit of 1.00
     private val lemonadeId = MenuItemId.generate()
@@ -81,6 +88,11 @@ class ShowTheEventReportTest {
         cups: Int = 0,
     ) {
         cancelASale(id, sells(*quantities, cups = cups))
+    }
+
+    /** Records a cup return of [cups] at the stand of this event. */
+    private fun OpenEvent.getsCupsBack(cups: Int) {
+        returnCups(ReturnCupsRequest(id, CupReturnId(UUID.randomUUID()), ReturnedCups.create(cups)))
     }
 
     private fun OpenEvent.report(): EventReportView = showTheEventReport(ourAssociation, id)
@@ -276,6 +288,20 @@ class ShowTheEventReportTest {
         assertThat(report).expectsCashOfCents(5_000)
     }
 
+    @Test
+    fun `should take the cup deposits refunded out of the expected cash, even those paid by card`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen(cashFloatCents = 5_000)
+        villageFair.sells(lemonadeId to 2, cups = 2, paidBy = CARD)
+        villageFair.getsCupsBack(2)
+
+        // When
+        val report = villageFair.report()
+
+        // Then
+        assertThat(report).expectsCashOfCents(4_800)
+    }
+
     // Rule: The detail lists every item of the menu, in the order of the menu, with the quantity sold and its amount
 
     @Test
@@ -369,5 +395,52 @@ class ShowTheEventReportTest {
 
         // Then
         assertThat(report).lendsNoCups().hasCupsLent(0).hasCupDepositsPaidOfCents(0)
+    }
+
+    // Rule: The cups not returned are the cups lent less the cups returned
+
+    @Test
+    fun `should count the cups returned, the cup deposits refunded and the cups not returned`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.sells(lemonadeId to 3, cups = 3)
+        villageFair.getsCupsBack(2)
+
+        // When
+        val report = villageFair.report()
+
+        // Then
+        assertThat(report)
+            .hasCupsReturned(2)
+            .hasCupDepositsRefundedOfCents(200)
+            .hasCupsNotReturned(1)
+    }
+
+    @Test
+    fun `should count fewer cups not returned than none when more cups came back than the sales hold`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.sells(cups = 1)
+        villageFair.getsCupsBack(3)
+
+        // When
+        val report = villageFair.report()
+
+        // Then
+        assertThat(report).hasCupsNotReturned(-2)
+    }
+
+    @Test
+    fun `should not count the cup returns of another event`() {
+        // Given
+        val villageFair = givenTheVillageFairOpen()
+        val summerFestival = givenTheVillageFairOpen()
+        summerFestival.getsCupsBack(2)
+
+        // When
+        val report = villageFair.report()
+
+        // Then
+        assertThat(report).hasCupsReturned(0).hasCupDepositsRefundedOfCents(0)
     }
 }

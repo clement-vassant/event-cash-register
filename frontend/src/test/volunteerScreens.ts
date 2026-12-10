@@ -244,6 +244,111 @@ export async function findSaleCancelled(text: string) {
   });
 }
 
+// The frame of the returned cups: a group named by its title only, outside the order bar.
+export function returnedCupsFrame() {
+  return screen.getByRole("group", { name: "Gobelets rendus" });
+}
+
+export function queryReturnedCupsFrame() {
+  return screen.queryByRole("group", { name: "Gobelets rendus" });
+}
+
+export function addReturnedCupButton() {
+  return within(returnedCupsFrame()).getByRole("button", {
+    name: "Ajouter un gobelet rendu",
+  });
+}
+
+export function removeReturnedCupButton() {
+  return within(returnedCupsFrame()).getByRole("button", {
+    name: "Retirer un gobelet rendu",
+  });
+}
+
+export function queryRemoveReturnedCupButton() {
+  return within(returnedCupsFrame()).queryByRole("button", {
+    name: "Retirer un gobelet rendu",
+  });
+}
+
+// « Rembourser la consigne » of the frame, which asks first: « Rembourser » of the dialog is confirmRefundButton.
+export function refundButton() {
+  return within(returnedCupsFrame()).getByRole("button", {
+    name: "Rembourser la consigne",
+  });
+}
+
+export function queryRefundButton() {
+  return within(returnedCupsFrame()).queryByRole("button", {
+    name: "Rembourser la consigne",
+  });
+}
+
+// The dialog that asks before a cup return is recorded, named by its question. While it is open, the rest of the
+// screen is hidden from roles: look for nothing behind it.
+export function findRefundDialog(question: string) {
+  return screen.findByRole("dialog", { name: named(question) });
+}
+
+export function queryRefundDialog() {
+  return screen.queryByRole("dialog");
+}
+
+// The dialog fades out before it leaves the screen.
+export async function waitForRefundDialogToClose() {
+  await waitFor(() => expect(queryRefundDialog()).not.toBeInTheDocument());
+}
+
+export function confirmRefundButton() {
+  return within(screen.getByRole("dialog")).getByRole("button", {
+    name: "Rembourser",
+  });
+}
+
+export function queryConfirmRefundButton() {
+  return within(screen.getByRole("dialog")).queryByRole("button", {
+    name: "Rembourser",
+  });
+}
+
+// « Annuler » of the dialog: the returned cups stay as counted.
+export function keepCountingButton() {
+  return within(screen.getByRole("dialog")).getByRole("button", {
+    name: "Annuler",
+  });
+}
+
+export function findRefundingButton() {
+  return within(screen.getByRole("dialog")).findByRole("button", {
+    name: "Enregistrement…",
+  });
+}
+
+export function findRefundDialogAlert() {
+  return within(screen.getByRole("dialog")).findByRole("alert");
+}
+
+// The status of the frame that reminds what to give back for the returned cups, if any.
+export function queryRefundReminder() {
+  return within(returnedCupsFrame()).queryByRole("status");
+}
+
+// Waits until the frame reminds `text`, compared with plain spaces. The frame is hidden from roles while the
+// dialog is open: it is looked for again at each try.
+export async function findRefundReminder(text: string) {
+  return waitFor(() => {
+    const status = queryRefundReminder();
+    if (status === null || !named(text)(status.textContent ?? ""))
+      throw new Error(`The returned cups do not read « ${text} »`);
+    return status;
+  });
+}
+
+// The alert of the frame, once no dialog hides it.
+export async function findReturnedCupsAlert() {
+  return waitFor(() => within(returnedCupsFrame()).getByRole("alert"));
+}
+
 // The status that tells the volunteer the stand was closed, the only thing left to read with « Caisse bénévoles ».
 export async function findStandClosed() {
   return waitFor(() => {

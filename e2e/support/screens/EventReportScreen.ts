@@ -40,6 +40,12 @@ export class EventReportScreen {
     await expect(this.figure(term)).toHaveText(value);
   }
 
+  /** In the « Gobelets » section of the report: `value` as it reads next to each `term`, `2,00 €`, or a count. */
+  async expectCupFigures(figures: [term: string, value: string][]): Promise<void> {
+    const cups = this.page.getByRole('region', { name: 'Gobelets', exact: true });
+    for (const [term, value] of figures) await expect(this.figure(term, cups)).toHaveText(value);
+  }
+
   /** A line of text of the report, read whole: `2 ventes`, `Fond de caisse : 150,00 €`. */
   async expectLine(text: string): Promise<void> {
     await expect(this.page.getByText(text, { exact: true })).toBeVisible();
@@ -61,8 +67,8 @@ export class EventReportScreen {
   }
 
   // The figures are <dl>: a definition has no accessible name of its own, so it is found next to its term.
-  private figure(term: string): Locator {
-    return this.page
+  private figure(term: string, within: Page | Locator = this.page): Locator {
+    return within
       .getByRole('term')
       .filter({ hasText: new RegExp(`^${term}$`) })
       .locator('xpath=following-sibling::dd[1]');

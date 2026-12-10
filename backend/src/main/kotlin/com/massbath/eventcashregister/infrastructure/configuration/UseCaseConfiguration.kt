@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.EnterTheCashRegister
 import com.massbath.eventcashregister.application.checkout.PayAnOrderByCard
 import com.massbath.eventcashregister.application.checkout.PayAnOrderInCash
+import com.massbath.eventcashregister.application.checkout.ReturnCups
 import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
@@ -21,6 +22,7 @@ import com.massbath.eventcashregister.application.preparation.ShowAnEvent
 import com.massbath.eventcashregister.application.preparation.ShowTheEventReport
 import com.massbath.eventcashregister.application.preparation.StartLendingCups
 import com.massbath.eventcashregister.application.preparation.StopLendingCups
+import com.massbath.eventcashregister.domain.cupreturn.CupReturnRepository
 import com.massbath.eventcashregister.domain.event.EventRepository
 import com.massbath.eventcashregister.domain.sale.SaleRepository
 import com.massbath.eventcashregister.domain.stand.StandRepository
@@ -109,5 +111,13 @@ class UseCaseConfiguration {
     fun showTheEventReport(
         events: EventRepository,
         sales: SaleRepository,
-    ) = ShowTheEventReport(events, sales)
+        cupReturns: CupReturnRepository,
+    ) = ShowTheEventReport(events, sales, cupReturns)
+
+    @Bean
+    fun returnCups(
+        stands: StandRepository,
+        cupReturns: CupReturnRepository,
+        clock: Clock,
+    ) = ReturnCups(stands, cupReturns, clock)
 }

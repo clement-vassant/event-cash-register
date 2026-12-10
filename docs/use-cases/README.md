@@ -16,6 +16,7 @@ One file per use case, plus the behaviours they share:
 - [UC6. Take an order](take-an-order.md)
 - [UC7. Pay an order](pay-an-order.md)
 - [UC8. Cancel a sale](cancel-a-sale.md)
+- [UC9. Return cups](return-cups.md)
 - [UC10. Close the stand](close-the-stand.md), with the report of the event
 - [List my events](list-my-events.md)
 
