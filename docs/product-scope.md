@@ -78,7 +78,7 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 ## Bilan
 
 - L'organisateur suit les ventes par le bilan de l'événement, pendant le service (« Bilan provisoire », recalculé à chaque lecture) et une fois la buvette clôturée (« Bilan ») ; un bénévole ne le lit jamais. Un événement en préparation n'a pas de bilan.
-- Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces, moins les consignes rendues), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
+- Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces ; moins les consignes rendues, une fois le retour des gobelets livré), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
 - En V1, l'organisateur ne saisit pas les espèces comptées : il compare lui-même la caisse aux espèces attendues. La saisie du compté et l'écart de caisse feront l'objet d'un use case à part.
 - Le bilan montre des totaux : la liste vente par vente reste le use case à venir de la vue organisateur des ventes.
 
