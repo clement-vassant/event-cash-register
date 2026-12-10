@@ -40,6 +40,19 @@ export class VolunteerCashRegisterScreen {
     await expect(this.page.getByRole('alert').filter({ hasText: message })).toHaveText(message);
   }
 
+  /** « La caisse est fermée. » under « Caisse bénévoles »: neither the code, nor the menu, nor an order. */
+  async expectClosed(): Promise<void> {
+    await expect(this.page.getByRole('heading', { level: 1, name: 'Caisse bénévoles', exact: true })).toBeVisible();
+    await expect(this.page.getByRole('status').filter({ hasText: /^La caisse est fermée\.$/ })).toBeVisible();
+    await expect(this.accessCodeField()).toHaveCount(0);
+    await expect(this.page.getByRole('list', { name: 'Carte', exact: true })).toHaveCount(0);
+  }
+
+  /** None of these names shows anywhere on the screen. */
+  async expectNoneOf(names: string[]): Promise<void> {
+    for (const name of names) await expect(this.page.getByText(name)).toHaveCount(0);
+  }
+
   /** The name of the event as the title, and the code is no longer asked. */
   async expectEntered(eventName: string): Promise<void> {
     await expect(this.page.getByRole('heading', { level: 1, name: eventName, exact: true })).toBeVisible();

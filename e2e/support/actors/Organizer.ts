@@ -5,6 +5,7 @@ import { organizerPassword } from '../environment';
 import { AdminBanner } from '../screens/AdminBanner';
 import { AppShellScreen } from '../screens/AppShellScreen';
 import { CupDepositRow } from '../screens/CupDepositRow';
+import { EventReportScreen, type ReportLine, type ReportTitle } from '../screens/EventReportScreen';
 import { EventScreen } from '../screens/EventScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { MyEventsScreen } from '../screens/MyEventsScreen';
@@ -12,6 +13,7 @@ import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/M
 import { PaymentTerminalRow } from '../screens/PaymentTerminalRow';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
 import { ShareCashRegisterPanel } from '../screens/ShareCashRegisterPanel';
+import { StandClosing } from '../screens/StandClosing';
 import { StandOpening } from '../screens/StandOpening';
 import { VolunteerCashRegisterScreen } from '../screens/VolunteerCashRegisterScreen';
 
@@ -25,6 +27,8 @@ export class Organizer {
   private readonly cupDepositRow: CupDepositRow;
   private readonly paymentTerminalRow: PaymentTerminalRow;
   private readonly standOpening: StandOpening;
+  private readonly standClosing: StandClosing;
+  private readonly reportScreen: EventReportScreen;
   private readonly sharePanel: ShareCashRegisterPanel;
   private readonly volunteerCashRegister: VolunteerCashRegisterScreen;
   private readonly adminBanner: AdminBanner;
@@ -41,6 +45,8 @@ export class Organizer {
     this.cupDepositRow = new CupDepositRow(page);
     this.paymentTerminalRow = new PaymentTerminalRow(page);
     this.standOpening = new StandOpening(page);
+    this.standClosing = new StandClosing(page);
+    this.reportScreen = new EventReportScreen(page);
     this.sharePanel = new ShareCashRegisterPanel(page);
     this.volunteerCashRegister = new VolunteerCashRegisterScreen(page);
     this.adminBanner = new AdminBanner(page);
@@ -97,6 +103,11 @@ export class Organizer {
   /** Arrangement only: the stand is opened through the API, once logged in. */
   async hasOpenedTheStand(eventId: string): Promise<void> {
     await this.api.openTheStand(eventId);
+  }
+
+  /** Arrangement only: the stand is closed through the API, once logged in. */
+  async hasClosedTheStand(eventId: string): Promise<void> {
+    await this.api.closeTheStand(eventId);
   }
 
   /** Arrangement only: the address the organizer shares with the volunteers, read from the API. */
@@ -246,6 +257,27 @@ export class Organizer {
   /** Through « Ouvrir la buvette », then « Annuler ». */
   async cancelsOpeningTheStand(): Promise<void> {
     await this.standOpening.cancel();
+  }
+
+  /** « Clôturer la buvette »: the dialog « Clôturer la buvette ? » shows, nothing is closed yet. */
+  async asksToCloseTheStand(): Promise<void> {
+    await this.standClosing.ask();
+  }
+
+  /** « Clôturer la buvette », in the dialog. Waits until the page says the stand is closed. */
+  async confirmsClosingTheStand(): Promise<void> {
+    await this.standClosing.confirm();
+    await this.standClosing.expectClosedAnnouncement();
+  }
+
+  /** « Garder la buvette ouverte », in the dialog. */
+  async keepsTheStandOpen(): Promise<void> {
+    await this.standClosing.keepOpen();
+  }
+
+  /** From the event page, through « Bilan provisoire » while the stand is open, « Bilan » once it is closed. */
+  async opensTheReport(title: ReportTitle): Promise<void> {
+    await this.reportScreen.openFromTheEventPage(title);
   }
 
   /** The absolute link « Partager la caisse aux bénévoles » shows (what its QR code encodes), to hand to a volunteer. */
@@ -438,6 +470,72 @@ export class Organizer {
 
   async seesNoWayToShareTheCashRegister(): Promise<void> {
     await this.sharePanel.expectAbsent();
+  }
+
+  /** What « Clôturer la buvette ? » warns about, before « Clôturer la buvette ». */
+  async isWarnedBeforeClosingTheStand(warning: string): Promise<void> {
+    await this.standClosing.expectWarning(warning);
+  }
+
+  async canCloseTheStand(): Promise<void> {
+    await this.standClosing.expectOffered();
+  }
+
+  async cannotCloseTheStand(): Promise<void> {
+    await this.standClosing.expectNotOffered();
+  }
+
+  /** « Clôturée le 13/06/2027 à 23:10 », next to the status. */
+  async seesWhenTheStandWasClosed(): Promise<void> {
+    await this.standClosing.expectClosedAtATime();
+  }
+
+  /** On the event page: the button that leads to the report. */
+  async isOfferedTheReport(title: ReportTitle): Promise<void> {
+    await this.reportScreen.expectOfferedOnTheEventPage(title);
+  }
+
+  /** « Bilan provisoire », with « Actualiser », while the stand is open. */
+  async seesTheProvisionalReportOf(eventName: string): Promise<void> {
+    await this.reportScreen.expectDisplayed('Bilan provisoire', eventName);
+    await this.reportScreen.expectRefreshable();
+  }
+
+  /** « Bilan », with no « Actualiser », once the stand is closed. */
+  async seesTheFinalReportOf(eventName: string): Promise<void> {
+    await this.reportScreen.expectDisplayed('Bilan', eventName);
+    await this.reportScreen.expectNotRefreshable();
+  }
+
+  /** Amounts as the report reads them: `11,00 €`. */
+  async readsWhatWasPaid(paid: { total: string; sales: string; inCash: string; byCard: string }): Promise<void> {
+    await this.reportScreen.expectFigure('Total encaissé', paid.total);
+    await this.reportScreen.expectLine(paid.sales);
+    await this.reportScreen.expectFigure('Espèces', paid.inCash);
+    await this.reportScreen.expectFigure('Carte', paid.byCard);
+  }
+
+  /** « Espèces attendues dans la caisse », and the cash float under it. */
+  async readsTheExpectedCash(expected: string, cashFloat: string): Promise<void> {
+    await this.reportScreen.expectFigure('Espèces attendues dans la caisse', expected);
+    await this.reportScreen.expectLine(`Fond de caisse : ${cashFloat}`);
+  }
+
+  /** « Détail par article »: every item of the menu, in its order, then « Articles ». */
+  async readsTheDetailByItem(lines: ReportLine[], itemsTotal: string): Promise<void> {
+    await this.reportScreen.expectDetail(lines, itemsTotal);
+  }
+
+  /** « Gobelets prêtés » and « Consignes encaissées ». */
+  async readsTheCups(cups: { lent: number; depositsPaid: string }): Promise<void> {
+    await this.reportScreen.expectFigure('Gobelets prêtés', String(cups.lent));
+    await this.reportScreen.expectFigure('Consignes encaissées', cups.depositsPaid);
+  }
+
+  /** `count` as the report reads it, `1 vente annulée : 3,00 €`, and that it counts in no total. */
+  async readsTheCancelledSalesApart(count: string, countsInNoTotal: string): Promise<void> {
+    await this.reportScreen.expectLine(count);
+    await this.reportScreen.expectLine(countsInNoTotal);
   }
 
   async seesTheLightTheme(): Promise<void> {
