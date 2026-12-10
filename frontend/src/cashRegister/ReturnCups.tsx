@@ -80,8 +80,8 @@ export function ReturnCups({ link, cupDepositCents, eventId, token, disabled, no
         return
       }
       const refusal = cupReturnRefusalOf(response)
-      if (refusal.kind === 'sessionExpired') {
-        onExit('sessionExpired')
+      if (refusal.kind === 'sessionExpired' || refusal.kind === 'standClosed') {
+        onExit(refusal.kind)
       } else if (refusal.kind === 'eventGone') {
         forgetReturnedCups(eventId)
         forgetOrder(eventId)

@@ -25,6 +25,8 @@ export function EventReport({ report, cashFloatCents }: Props) {
   const detailId = useId()
   const cupsId = useId()
   const sold = report.salesCount > 0
+  // Cups returned come out of the expected cash, even when nothing was sold.
+  const cupsMoved = sold || report.cupsReturned > 0
   const oneCancelled = plural.select(report.cancelledSalesCount) === 'one'
 
   return (
@@ -100,7 +102,7 @@ export function EventReport({ report, cashFloatCents }: Props) {
               </Table>
             </Paper>
           )}
-          {sold && report.lendsCups && (
+          {cupsMoved && report.lendsCups && (
             <Paper component="section" variant="outlined" aria-labelledby={cupsId} sx={{ p: 2 }}>
               <Stack spacing={1.5}>
                 <Typography variant="h2" id={cupsId}>
@@ -109,6 +111,9 @@ export function EventReport({ report, cashFloatCents }: Props) {
                 <Pairs>
                   <Pair term="Gobelets prêtés">{report.cupsLent}</Pair>
                   <Pair term="Consignes encaissées">{formatCents(report.cupDepositsPaidCents)}</Pair>
+                  <Pair term="Gobelets rendus">{report.cupsReturned}</Pair>
+                  <Pair term="Consignes rendues">{formatCents(report.cupDepositsRefundedCents)}</Pair>
+                  <Pair term="Gobelets non rendus">{report.cupsNotReturned}</Pair>
                 </Pairs>
               </Stack>
             </Paper>

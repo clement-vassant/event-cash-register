@@ -12,6 +12,7 @@ import {
   type Notice,
 } from '../cashRegister/EnterTheCashRegister'
 import { forgetOrder } from '../cashRegister/orderInProgress'
+import { forgetReturnedCups } from '../cashRegister/returnedCupsInProgress'
 import { forgetVolunteerToken, storeVolunteerToken, volunteerToken } from '../cashRegister/volunteerSession'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { codesOf } from '../menu/menuRefusals'
@@ -34,6 +35,7 @@ function exitTo(eventId: string, reason: CashRegisterExit): Screen {
 
 function standClosed(eventId: string): Screen {
   forgetOrder(eventId)
+  forgetReturnedCups(eventId)
   return { kind: 'closed' }
 }
 
