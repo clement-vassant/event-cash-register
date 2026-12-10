@@ -63,7 +63,7 @@ Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. 
 1. Dans « Mes événements », cliquez sur « Nouvel événement » (« Préparer un événement » si vous n'avez encore aucun événement). Dans le formulaire « Nouvel événement », remplissez :
    - « Nom de l'événement », par exemple « Fête du village » ;
    - « Date », le jour de l'événement ; une date passée est acceptée ;
-   - « Fond de caisse (€) », les espèces présentes dans la caisse à l'ouverture, par exemple « 150 » ou « 150,50 » (virgule ou point, deux décimales au plus) ; 0 est accepté ;
+   - « Fond de caisse (€) », les espèces présentes dans la caisse à l'ouverture, par exemple « 150 » ou « 150,50 » (virgule ou point, deux décimales au plus) ; 0 est accepté. Si la buvette prête des gobelets, prévoyez de quoi rendre les consignes en espèces, même celles payées par carte (voir [Rendre des gobelets](#rendre-des-gobelets)) ;
    - « Code d'accès bénévoles », 4 à 6 chiffres de votre choix ; un zéro au début est gardé (« 0482 »). Deux événements peuvent avoir le même code.
 2. Cliquez sur « Préparer l'événement » (le bouton affiche « Création… » pendant l'enregistrement).
 3. L'app ouvre la page de l'événement, qui figure désormais dans « Mes événements ».
@@ -157,7 +157,7 @@ Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. 
 
 ### Fixer la consigne gobelet
 
-À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet. La consigne est la même pour tous les gobelets de l'événement. Avant le jour J, vous dites si la buvette prête des gobelets, puis à quel montant, depuis la page de l'événement, tant qu'il est « En préparation ».
+À quoi ça sert : le client qui prend un gobelet réutilisable paie une consigne, qui lui est rendue quand il rapporte le gobelet (voir [Rendre des gobelets](#rendre-des-gobelets)). La consigne est la même pour tous les gobelets de l'événement. Avant le jour J, vous dites si la buvette prête des gobelets, puis à quel montant, depuis la page de l'événement, tant qu'il est « En préparation ».
 
 Prêter des gobelets n'est pas obligatoire : un nouvel événement n'en prête pas, et sa page affiche « Consigne gobelet : aucune » en tête de la carte, avec un interrupteur éteint au bout de la ligne. Si la buvette ne prête pas de gobelets, il n'y a donc rien à faire.
 
@@ -243,7 +243,7 @@ Le bénévole tient la caisse de la buvette pendant l'événement, sur son tél�
 
 ### Entrer dans la caisse
 
-À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients, les encaisser et, en cas d'erreur, annuler la vente tout juste enregistrée (voir [Saisir une commande](#saisir-une-commande), [Encaisser une commande](#encaisser-une-commande) et [Annuler une vente](#annuler-une-vente)).
+À quoi ça sert : ouvrir sur son téléphone la caisse de la buvette, avec la carte et ses prix, pour y saisir les commandes des clients, les encaisser, en cas d'erreur annuler la vente tout juste enregistrée, et rendre la consigne des gobelets que les clients rapportent (voir [Saisir une commande](#saisir-une-commande), [Encaisser une commande](#encaisser-une-commande), [Annuler une vente](#annuler-une-vente) et [Rendre des gobelets](#rendre-des-gobelets)).
 
 1. Scannez le QR code que l'organisateur montre une fois la buvette ouverte, ou ouvrez le lien qu'il vous a envoyé. Le téléphone affiche « Caisse bénévoles », sans demander de mot de passe ; la page ne montre rien de l'événement tant que le code n'est pas tapé.
 2. Tapez le code d'accès bénévoles que l'organisateur vous a donné dans « Code d'accès » (le téléphone propose son clavier de chiffres), puis appuyez sur « Entrer » (le bouton affiche « Vérification… » pendant la vérification).
@@ -277,7 +277,7 @@ Au bout de 12 heures, la page affiche « Votre accès a expiré, saisissez à no
 
 Ce que l'app calcule pour vous : le montant de chaque article commandé (2 « Limonade 25 cl » à 2,00 € : « 4,00 € »), affiché au bout de sa ligne ; la consigne des gobelets (2 gobelets à 1,00 € : « 2,00 € ») ; et le total, articles et consigne compris. Une commande vide affiche « Commande vide » et « Total : 0,00 € ». Après chaque appui, la quantité change tout de suite ; le temps que l'app recalcule, les montants passent en gris et le total affiche « Total : Calcul… ». Les prix et la consigne sont ceux figés à l'ouverture de la buvette.
 
-Si la buvette ne prête pas de gobelets, la caisse n'affiche ni « Gobelets » ni « Consigne gobelet ».
+Si la buvette ne prête pas de gobelets, la caisse n'affiche ni « Gobelets » ni « Consigne gobelet », ni « Gobelets rendus ».
 
 Ce que l'app retient : la commande en cours reste sur le téléphone tant qu'elle n'est ni encaissée ni vidée, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compose sa propre commande sur son téléphone, sans gêner les autres.
 
@@ -346,6 +346,36 @@ Ce que l'app signale :
 | L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; la vente n'est pas annulée. Une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Annuler la vente » : cette vente ne peut plus être annulée depuis la caisse |
 
+### Rendre des gobelets
+
+À quoi ça sert : un client rapporte au comptoir un ou plusieurs gobelets réutilisables ; vous lui rendez leur consigne, en espèces. L'app enregistre le retour pour l'événement : avec les ventes payées en espèces, les retours diront en fin d'événement ce que la caisse doit contenir, et combien de gobelets ne sont jamais revenus. Seule une buvette qui prête des gobelets le propose : sinon, la caisse n'affiche pas « Gobelets rendus ».
+
+1. Dans la caisse, sous la ligne « Gobelets » de la commande, le cadre « Gobelets rendus » rappelle la consigne (« 1,00 € par gobelet ») et compte les gobelets que le client vous rend, 0 au départ. Appuyez sur « + » pour chaque gobelet, sur « − » pour en retirer un (un lecteur d'écran les annonce « Ajouter un gobelet rendu » et « Retirer un gobelet rendu »). « − » n'apparaît qu'à partir de 1 gobelet. Il n'y a aucun chiffre à taper.
+2. Dès 1 gobelet compté, appuyez sur « Rembourser la consigne ».
+3. Une boîte de dialogue demande, par exemple, « Rembourser la consigne de 2 gobelets ? » (« Rembourser la consigne de 1 gobelet ? » pour un seul), avec « 1,00 € par gobelet ». Appuyez sur « Rembourser » pour confirmer (le bouton affiche « Enregistrement… » pendant l'enregistrement), ou sur « Annuler » : rien n'est enregistré, et les gobelets comptés restent tels quels. Fermer la boîte de dialogue sans choisir revient au même. L'app pose la question parce qu'un retour enregistré ne s'annule pas.
+4. L'app affiche ce qu'il faut rendre, par exemple « 2 gobelets rendus. Rendez 2,00 € au client. » (« 1 gobelet rendu. Rendez 1,00 € au client. » pour un seul), et le compteur repart de 0 pour le client suivant. C'est vous qui rendez l'argent, pris dans la caisse : l'app ne pilote pas la caisse.
+
+Ce que l'app calcule pour vous : ce qu'il faut rendre, le nombre de gobelets multiplié par la consigne figée à l'ouverture de la buvette.
+
+Toujours en espèces : la consigne se rend en espèces, même si le client l'avait payée par carte, puisque l'app ne sait pas avec quelle vente le gobelet est parti. La vente payée par carte reste telle quelle.
+
+À part de la commande : rendre des gobelets ne touche pas à la commande en cours, ni à ses articles, ni à ses gobelets, ni à son total. Un client qui rapporte 2 gobelets et reprend une « Crêpe » se fait rendre 2,00 €, puis paie 2,50 €. L'app ne compare pas les gobelets rendus aux gobelets vendus : vous pouvez en rembourser plus que les ventes n'en comptent, l'écart se lira en fin d'événement.
+
+Le rappel de ce qu'il faut rendre disparaît au premier changement de la commande, quand vous la videz, quand vous changez les gobelets rendus ou quand la page se recharge. Encaisser la commande en cours telle quelle le laisse affiché, à côté de « Vente enregistrée ». Pendant l'étape « Carte » et pendant l'enregistrement d'une vente, « + », « − » et « Rembourser la consigne » ne répondent pas.
+
+Ce que l'app retient : les gobelets comptés et pas encore remboursés restent sur le téléphone, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compte les siens sur son téléphone : plusieurs bénévoles peuvent rendre des gobelets en même temps.
+
+Ce que l'app signale :
+
+| Situation | Ce qui se passe |
+|---|---|
+| Le serveur ne répond pas pendant l'enregistrement | « Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte avec sa question. Appuyez de nouveau sur « Rembourser » : même si le premier essai était passé, l'app n'enregistre qu'un retour. Si vous appuyez sur « Annuler », le message reste affiché sous « Gobelets rendus », avec les gobelets comptés et « Rembourser la consigne » : le retour est peut-être enregistré alors que vous n'avez rien rendu |
+| Vous changez les gobelets rendus au lieu de réessayer | Le message disparaît, et les gobelets comptés se remboursent comme un nouveau retour : si le premier essai était passé, il reste enregistré |
+| La page s'est rechargée avant la réponse | Les gobelets comptés reviennent : appuyez sur « Rembourser la consigne », puis sur « Rembourser », l'app n'enregistre qu'un retour |
+| Les gobelets gardés sur le téléphone ne valent plus, par exemple comptés dans deux onglets à la fois | « Ce retour n'a pas été enregistré : recomptez les gobelets. » ; la boîte de dialogue se ferme et le compteur repart de 0. Le message disparaît dès que vous comptez de nouveau un gobelet |
+| L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; une fois le code retapé, les gobelets comptés reviennent, et les rembourser n'enregistre qu'un retour |
+| La buvette n'existe plus | La page affiche « Cette caisse n'existe pas. », et les gobelets comptés comme la commande en cours sont oubliés |
+
 ## Pas encore possible
 
 - Modifier ou supprimer un événement préparé.
@@ -358,10 +388,11 @@ Ce que l'app signale :
 - Retirer ou rétablir le paiement par carte bancaire une fois la buvette ouverte, par exemple si le terminal de paiement tombe en panne : le réglage se fait avant l'ouverture, et les bénévoles encaissent alors en espèces sans appuyer sur « Carte ».
 - Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup.
 - Rembourser le client depuis l'app : après une annulation, l'app rappelle seulement ce qu'il faut rendre.
-- Retrouver les ventes enregistrées, leur heure ou un numéro de vente : aucun écran ne les affiche.
+- Annuler un retour de gobelets enregistré par erreur.
+- Rendre la consigne d'un gobelet par carte : elle se rend toujours en espèces.
+- Retrouver les ventes ou les retours de gobelets enregistrés, leur heure ou un numéro : aucun écran ne les affiche.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».
-- Rendre la consigne des gobelets rapportés.
 - Clôturer la buvette : total de caisse, comptage des espèces et détail des ventes en fin d'événement.
 - Changer le mot de passe de l'organisateur depuis l'app : il est fixé à l'installation.

@@ -69,12 +69,12 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 
 ## Retour des gobelets
 
-- Le bénévole rembourse la consigne des gobelets qu'un client rapporte au comptoir, buvette ouverte seulement, et seulement dans une buvette qui prête des gobelets : une buvette dont la consigne est à 0 ne le propose pas et refuse un retour envoyé quand même.
-- Le retour se fait à part de la commande : un compteur des gobelets rendus, qui change par « + » et « − », sans chiffre à taper, puis une action qui enregistre le retour. La commande en cours et son total ne bougent pas : rendre 2 gobelets et reprendre une crêpe, c'est rendre 2,00 € puis encaisser 2,50 €.
+- Le bénévole rembourse la consigne des gobelets qu'un client rapporte au comptoir, buvette ouverte seulement, et seulement dans une buvette qui prête des gobelets : une buvette qui n'en prête pas ne le propose pas et refuse un retour envoyé quand même.
+- Le retour se fait à part de la commande : un compteur des gobelets rendus (« Gobelets rendus »), qui change par « + » et « − », sans chiffre à taper, puis « Rembourser la consigne », qui enregistre le retour une fois confirmé. La commande en cours et son total ne bougent pas : rendre 2 gobelets et reprendre une crêpe, c'est rendre 2,00 € puis encaisser 2,50 €.
 - Un retour compte au moins 1 gobelet. L'app calcule ce qu'il faut rendre, le nombre de gobelets multiplié par la consigne figée à l'ouverture ; l'écran l'affiche une fois le retour enregistré.
 - Le remboursement est toujours en espèces, même si la consigne a été payée par carte : un gobelet n'est rattaché à aucune vente, l'app ne sait donc pas comment sa consigne a été payée. La boîte à espèces rembourse donc aussi des consignes payées par carte : le fond de caisse doit y suffire. L'app ne le vérifie pas et ne suit pas le contenu de la boîte à espèces ; c'est le bénévole qui rend l'argent.
 - Les gobelets rendus ne sont pas contrôlés contre les gobelets prêtés : plus de gobelets peuvent revenir que les ventes n'en comptent (une vente annulée, une vente jamais enregistrée). L'écart se lira au bilan.
-- Une confirmation dans une boîte de dialogue précède l'enregistrement, parce qu'un retour enregistré ne s'annule pas.
+- Une confirmation dans une boîte de dialogue précède l'enregistrement (« Rembourser la consigne de 2 gobelets ? », « Rembourser » ou « Annuler »), parce qu'un retour enregistré ne s'annule pas : « Annuler » n'enregistre rien et garde les gobelets comptés.
 - Le retour s'enregistre à part des ventes, pour l'événement : son nombre de gobelets, la consigne remboursée pour chacun et son heure, celle du serveur, qu'aucun écran n'affiche encore. Un retour n'a pas de numéro et aucun écran ne liste les retours.
 - Le téléphone tire l'identifiant du retour avant de demander le remboursement : rembourser de nouveau les mêmes gobelets quand la réponse s'est perdue n'enregistre qu'un retour, à l'heure du premier.
 - Les espèces attendues en fin d'événement tiendront compte des consignes remboursées. Ce que devient le retour des gobelets après la clôture se décidera avec la clôture.
