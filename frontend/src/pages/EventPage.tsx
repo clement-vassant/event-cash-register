@@ -1,4 +1,6 @@
+import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Link from '@mui/material/Link'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
@@ -8,18 +10,22 @@ import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { followLink, type Link as ApiLink } from '../api/links'
 import { organizerApi, type EventView } from '../api/organizerApi'
 import { MY_EVENTS_PATH } from '../auth/session'
-import { formatIsoDate } from '../format/dates'
+import { formatDateTime, formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
+import { CloseTheStand, type StandClosingOutcome } from '../stand/CloseTheStand'
 import { PaymentTerminal } from '../stand/PaymentTerminal'
 import { OpenTheStand, ADD_AN_ITEM_FIRST, type StandOpeningOutcome } from '../stand/OpenTheStand'
 import { ShareCashRegister } from '../stand/ShareCashRegister'
+import { standClosingRefusalOf } from '../stand/standClosingRefusals'
 import { standOpeningRefusalOf } from '../stand/standOpeningRefusals'
 import { Banner } from '../ui/Banner'
 import { EventStatusChip } from '../ui/EventStatusChip'
 
 export type EventPageState = { self?: ApiLink }
+
+const eventReportPath = (eventId: string) => `${MY_EVENTS_PATH}/${encodeURIComponent(eventId)}/report`
 
 type Loaded = { kind: 'loading' } | { kind: 'found'; event: EventView } | { kind: 'notFound' } | { kind: 'failed' }
 
@@ -28,6 +34,8 @@ type PageBanner = { tone: 'success' | 'error'; text: string } | null
 const STAND_OPEN = 'La buvette est ouverte.'
 const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son état actuel."
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
+const STAND_CLOSED = 'La buvette est clôturée.'
+const ALREADY_CLOSED = 'La buvette est déjà clôturée : la page montre son état actuel.'
 
 export function EventPage() {
   const { eventId = '' } = useParams()
@@ -116,6 +124,38 @@ export function EventPage() {
     return 'settled'
   }
 
+  async function closeTheStand(link: ApiLink, self: ApiLink): Promise<StandClosingOutcome> {
+    let response
+    try {
+      response = await followLink(link)
+    } catch {
+      return 'serverUnreachable'
+    }
+    if (response.status >= 200 && response.status < 300) {
+      setPageBanner({ tone: 'success', text: STAND_CLOSED })
+    } else {
+      const refusal = standClosingRefusalOf(response)
+      switch (refusal.kind) {
+        case 'serverUnreachable':
+          return 'serverUnreachable'
+        case 'sessionExpired':
+          // The API layer has already sent the organizer to the login page.
+          return 'settled'
+        case 'standClosed':
+          setPageBanner({ tone: 'error', text: ALREADY_CLOSED })
+          break
+        case 'changedMeanwhile':
+          setPageBanner({ tone: 'error', text: EVENT_CHANGED_MEANWHILE })
+          break
+        case 'eventGone':
+          break
+      }
+    }
+    // Awaited: the dialog stays until the event is read again, so that the button to close never shows meanwhile.
+    await reload(self).catch(() => setLoaded({ kind: 'failed' }))
+    return 'settled'
+  }
+
   switch (loaded.kind) {
     case 'loading':
       return <Typography role="status">Chargement de l'événement…</Typography>
@@ -139,12 +179,39 @@ export function EventPage() {
             <Typography variant="h1" ref={titleRef} tabIndex={-1}>
               {event.name}
             </Typography>
-            <EventStatusChip status={event.status} />
+            <Stack direction="row" spacing={2} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
+              <EventStatusChip status={event.status} />
+              {event.closedAt !== undefined && <Typography>Clôturée le {formatDateTime(event.closedAt)}</Typography>}
+            </Stack>
             <OpenTheStand
               event={event}
               onStart={() => setPageBanner(null)}
               onConfirm={(link) => openTheStand(link, event._links.self)}
             />
+            <Stack
+              direction={{ xs: 'column', sm: 'row' }}
+              spacing={1}
+              useFlexGap
+              sx={{ flexWrap: 'wrap', alignSelf: { xs: 'stretch', sm: 'flex-start' }, '&:empty': { display: 'none' } }}
+            >
+              {event._links.showTheEventReport !== undefined && (
+                <Button
+                  component={RouterLink}
+                  to={eventReportPath(event.id)}
+                  state={{ self: event._links.self } satisfies EventPageState}
+                  variant={event.status === 'CLOSED' ? 'contained' : 'tonal'}
+                  startIcon={<ReceiptLongOutlined aria-hidden />}
+                >
+                  {event.status === 'CLOSED' ? 'Bilan' : 'Bilan provisoire'}
+                </Button>
+              )}
+              <CloseTheStand
+                event={event}
+                onStart={() => setPageBanner(null)}
+                onConfirm={(link) => closeTheStand(link, event._links.self)}
+                onSettled={() => titleRef.current?.focus()}
+              />
+            </Stack>
           </Stack>
           {pageBanner !== null && <Banner tone={pageBanner.tone}>{pageBanner.text}</Banner>}
           {/* Always the same tree: the menu section must keep its state when the share panel appears. */}

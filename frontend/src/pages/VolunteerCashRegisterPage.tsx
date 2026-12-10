@@ -1,7 +1,7 @@
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { volunteerApi, type CashRegisterView } from '../api/volunteerApi'
 import { CashRegister, type CashRegisterExit } from '../cashRegister/CashRegister'
@@ -11,6 +11,7 @@ import {
   SERVER_UNREACHABLE,
   type Notice,
 } from '../cashRegister/EnterTheCashRegister'
+import { forgetOrder } from '../cashRegister/orderInProgress'
 import { forgetVolunteerToken, storeVolunteerToken, volunteerToken } from '../cashRegister/volunteerSession'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { codesOf } from '../menu/menuRefusals'
@@ -19,14 +20,21 @@ import { Banner } from '../ui/Banner'
 const ENTRY_TITLE = 'Caisse bénévoles'
 const ACCESS_EXPIRED = 'Votre accès a expiré, saisissez à nouveau le code.'
 
-const EXIT_NOTICES: Record<CashRegisterExit, Notice> = {
+const EXIT_NOTICES: Record<Exclude<CashRegisterExit, 'standClosed'>, Notice> = {
   sessionExpired: { tone: 'info', text: ACCESS_EXPIRED },
   eventGone: { tone: 'error', text: CASH_REGISTER_NOT_FOUND },
 }
 
+// The volunteer session stays: a closed stand is no expired access, and coming back reads the same screen.
 function exitTo(eventId: string, reason: CashRegisterExit): Screen {
+  if (reason === 'standClosed') return standClosed(eventId)
   forgetVolunteerToken(eventId)
   return { kind: 'entry', notice: EXIT_NOTICES[reason] }
+}
+
+function standClosed(eventId: string): Screen {
+  forgetOrder(eventId)
+  return { kind: 'closed' }
 }
 
 type Screen =
@@ -34,6 +42,7 @@ type Screen =
   | { kind: 'loading'; token: string }
   | { kind: 'entered'; view: CashRegisterView; token: string }
   | { kind: 'unreachable'; token: string }
+  | { kind: 'closed' }
 
 export function VolunteerCashRegisterPage() {
   const { eventId = '' } = useParams()
@@ -58,6 +67,8 @@ export function VolunteerCashRegisterPage() {
           setScreen(exitTo(eventId, 'sessionExpired'))
         } else if (response.status === 404 && codesOf(response.body)?.includes('EVENT_NOT_FOUND')) {
           setScreen(exitTo(eventId, 'eventGone'))
+        } else if (response.status === 409 && codesOf(response.body)?.includes('STAND_CLOSED')) {
+          setScreen(exitTo(eventId, 'standClosed'))
         } else {
           setScreen({ kind: 'unreachable', token })
         }
@@ -70,6 +81,11 @@ export function VolunteerCashRegisterPage() {
 
   const exit = (reason: CashRegisterExit) => setScreen(exitTo(eventId, reason))
 
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (screen.kind === 'closed') titleRef.current?.focus()
+  }, [screen.kind])
+
   function entered(token: string) {
     storeVolunteerToken(eventId, token)
     setScreen({ kind: 'loading', token })
@@ -80,11 +96,19 @@ export function VolunteerCashRegisterPage() {
       {screen.kind === 'entered' ? (
         <CashRegister view={screen.view} eventId={eventId} token={screen.token} onExit={exit} />
       ) : (
-        <Typography variant="h1">{ENTRY_TITLE}</Typography>
+        <Typography variant="h1" ref={titleRef} tabIndex={-1}>
+          {ENTRY_TITLE}
+        </Typography>
       )}
       {screen.kind === 'entry' && (
-        <EnterTheCashRegister eventId={eventId} notice={screen.notice} onEntered={entered} />
+        <EnterTheCashRegister
+          eventId={eventId}
+          notice={screen.notice}
+          onEntered={entered}
+          onClosed={() => setScreen(standClosed(eventId))}
+        />
       )}
+      {screen.kind === 'closed' && <Banner tone="info">La caisse est fermée.</Banner>}
       {screen.kind === 'loading' && <Typography role="status">Chargement de la caisse…</Typography>}
       {screen.kind === 'unreachable' && (
         <>

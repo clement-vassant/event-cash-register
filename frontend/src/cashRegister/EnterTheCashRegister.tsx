@@ -28,9 +28,10 @@ type Props = {
   eventId: string
   notice?: Notice
   onEntered: (token: string) => void
+  onClosed: () => void
 }
 
-export function EnterTheCashRegister({ eventId, notice, onEntered }: Props) {
+export function EnterTheCashRegister({ eventId, notice, onEntered, onClosed }: Props) {
   const codeRef = useRef<HTMLInputElement>(null)
   const [accessCode, setAccessCode] = useState('')
   const [wrongCode, setWrongCode] = useState(false)
@@ -50,6 +51,10 @@ export function EnterTheCashRegister({ eventId, notice, onEntered }: Props) {
         return
       }
       const refusal = entryRefusalOf(response)
+      if (refusal.kind === 'standClosed') {
+        onClosed()
+        return
+      }
       if (refusal.kind === 'wrongCode') {
         setWrongCode(true)
         setAccessCode('')

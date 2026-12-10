@@ -6,6 +6,7 @@ export type OrderRefusal =
   | { kind: 'eventGone' }
   | { kind: 'staleOrder' }
   | { kind: 'saleAlreadyRecorded' }
+  | { kind: 'standClosed' }
   | { kind: 'serverUnreachable' }
 
 // Only an order kept on the phone can hold these: the screen itself sends items of the menu, at 1 or more.
@@ -25,5 +26,6 @@ export function orderRefusalOf(response: ApiResponse): OrderRefusal {
     return { kind: 'staleOrder' }
   }
   if (response.status === 409 && codes.includes('SALE_ALREADY_RECORDED')) return { kind: 'saleAlreadyRecorded' }
+  if (response.status === 409 && codes.includes('STAND_CLOSED')) return { kind: 'standClosed' }
   return { kind: 'serverUnreachable' }
 }
