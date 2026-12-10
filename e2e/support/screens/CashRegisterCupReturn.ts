@@ -9,6 +9,9 @@ export type CupReturnSent = { cupReturnId: string; cups: number };
  */
 export type CupReturnAnswer = { cupReturnId: string; status: number; id: string; cups: number; refundCents: number };
 
+/** What the API answered to a refund it refused: the codes of its problem detail (`STAND_CLOSED`). */
+export type CupReturnRefusal = { cupReturnId: string; status: number; errors: string[] };
+
 const CUP_RETURNS = /\/api\/cash-registers\/[^/]+\/cup-returns$/;
 
 const CUP_RETURN_MAYBE_NOT_RECORDED = "Impossible de joindre le serveur. Le retour n'est peut-être pas enregistré : réessayez.";
@@ -22,13 +25,15 @@ const CUP_RETURN_MAYBE_NOT_RECORDED = "Impossible de joindre le serveur. Le reto
  * While the dialog is open, and until it has faded out, the rest of the screen is hidden from the roles: every locator
  * of the frame waits for it to come back.
  *
- * Nothing in the API reads cup returns back: what the phone sent and what the API answered to each refund is observed
- * on the network of the phone, the only proof that a cup return was recorded, or was not.
+ * The cash register reads no cup return back (only the report of the organizer counts them): what the phone sent and
+ * what the API answered to each refund is observed on the network of the phone, the proof on the phone that a cup
+ * return was recorded, or was refused.
  */
 export class CashRegisterCupReturn {
   private readonly sent: CupReturnSent[] = [];
   private readonly answers: CupReturnAnswer[] = [];
   private readonly lostAnswers: CupReturnAnswer[] = [];
+  private readonly refusals: CupReturnRefusal[] = [];
 
   constructor(private readonly page: Page) {
     page.on('request', (request) => {
@@ -37,7 +42,9 @@ export class CashRegisterCupReturn {
     page.on('response', async (response) => {
       const request = response.request();
       if (!isACupReturn(request)) return;
-      this.answers.push(answerOf(request, response.status(), await response.json().catch(() => ({}))));
+      const body: unknown = await response.json().catch(() => ({}));
+      if (!response.ok()) this.refusals.push(refusalOf(request, response.status(), body));
+      this.answers.push(answerOf(request, response.status(), body));
     });
   }
 
@@ -158,6 +165,15 @@ export class CashRegisterCupReturn {
     expect(this.answers).toEqual([{ ...sent, status: 201, id: sent.cupReturnId, ...cupReturn }]);
   }
 
+  /** The phone asked once to refund `cups` returned cups, and the API refused it (409) as the stand is closed. */
+  async expectCupReturnRefusedAsTheStandIsClosed(cups: number): Promise<void> {
+    await expect.poll(() => this.answers.length, { message: 'an answer to the refund' }).toBeGreaterThan(0);
+    expect(this.sent).toHaveLength(1);
+    const [sent] = this.sent;
+    expect(sent.cups).toBe(cups);
+    expect(this.refusals).toEqual([{ cupReturnId: sent.cupReturnId, status: 409, errors: ['STAND_CLOSED'] }]);
+  }
+
   /**
    * The refund whose answer was lost and the one sent again are the same cup return: both carried the same cup return
    * id and number of cups, the server recorded the first (201), and answered the second (201) with that same cup return.
@@ -206,6 +222,11 @@ function isACupReturn(request: Request): boolean {
 function answerOf(request: Request, status: number, body: unknown): CupReturnAnswer {
   const { id = '', cups = 0, refundCents = 0 } = body as Partial<CupReturnAnswer>;
   return { cupReturnId: sentBy(request).cupReturnId, status, id, cups, refundCents };
+}
+
+function refusalOf(request: Request, status: number, body: unknown): CupReturnRefusal {
+  const { errors = [] } = body as { errors?: string[] };
+  return { cupReturnId: sentBy(request).cupReturnId, status, errors };
 }
 
 function sentBy(request: Request): CupReturnSent {

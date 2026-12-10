@@ -10,9 +10,10 @@ import { and, given, then, when } from '../support/evidence';
  * The time a cup return is recorded at and the one it keeps when refunded again, a cup return below 1 cup, returned
  * cups sent anyway to a stand that lends no cups, another number of cups under a cup return id already recorded, and an
  * event in preparation or unknown are proven by the use case and integration tests; a phone reloaded before the answer,
- * « Enregistrement… » during the call, a refund refused and the focus by the screen tests. Nothing in the API reads cup
- * returns back: that a cup return is recorded is read from what the API answered the phone. Here, the journeys of a
- * volunteer who refunds the cups a customer brings back, through the real stack.
+ * « Enregistrement… » during the call, a refund refused and the focus by the screen tests. The cash register reads no
+ * cup return back: on the phone, that a cup return is recorded is read from what the API answered it; the report of the
+ * organizer counts them (close-the-stand.spec.ts). Here, the journeys of a volunteer who refunds the cups a customer
+ * brings back, through the real stack.
  */
 test.describe('ReturnCups', () => {
   const accessCode = '4821';

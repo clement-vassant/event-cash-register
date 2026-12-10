@@ -41,6 +41,11 @@ export class Volunteer {
     await this.api.recordSales(eventId, accessCode, sales);
   }
 
+  /** Arrangement only: these returned cups were refunded at the counter earlier, through the API. The page is left as it is. */
+  async hasRefundedReturnedCupsEarlier(eventId: string, accessCode: string, cups: number): Promise<void> {
+    await this.api.returnCups(eventId, accessCode, cups);
+  }
+
   // --- When ----------------------------------------------------------------
 
   /** `address` as the organizer shares it, by QR code or by link: `/caisse/{eventId}`, or the absolute link. */
@@ -222,6 +227,11 @@ export class Volunteer {
 
   async noLongerReadsWhatToGiveBackForTheCups(): Promise<void> {
     await this.cupReturn.expectNoReminder();
+  }
+
+  /** The phone asked once to refund `cups` returned cups, and the API refused it as the stand is closed (`StandClosed`). */
+  async hasHadTheCupReturnRefusedAsTheStandIsClosed(cups: number): Promise<void> {
+    await this.cupReturn.expectCupReturnRefusedAsTheStandIsClosed(cups);
   }
 
   /** The phone never asked the API to record a cup return. */

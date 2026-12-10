@@ -1,16 +1,18 @@
 import type { EventToPrepare } from '../support/api/organizerApi';
 import { Organizer } from '../support/actors/Organizer';
 import { Volunteer } from '../support/actors/Volunteer';
+import { testWithTheOrganizerLaptop as test } from '../support/browser/organizerLaptop';
 import { uniqueName } from '../support/data';
-import { and, given, test, then, when } from '../support/evidence';
+import { and, given, then, when } from '../support/evidence';
 
 /**
  * Close the stand, and show the report of the event. Rules and examples: docs/use-cases/close-the-stand.md.
  * Closing twice, closing an event in preparation, a payment or a cancellation sent after the closing, the report of an
  * event in preparation, the sales of another event and every sum of the report are proven by CloseTheStandTest,
- * ShowTheEventReportTest and the integration tests; « Clôture… », the server that cannot be reached, « Actualiser » and
- * a report with no sale by the screen tests. Here, the journeys of the organizer who reads the report, closes the stand
- * and reads the final report, and of the volunteers who find the cash register closed, through the real stack.
+ * ShowTheEventReportTest and the integration tests (more cups returned than the sales hold included); « Clôture… »,
+ * the server that cannot be reached, « Actualiser » and a report with no sale by the screen tests. Here, the journeys
+ * of the organizer who reads the report, cups returned included, closes the stand and reads the final report, and of
+ * the volunteers who find the cash register closed, while selling or refunding cups, through the real stack.
  */
 test.describe('CloseTheStand', () => {
   const accessCode = '4821';
@@ -18,18 +20,19 @@ test.describe('CloseTheStand', () => {
   const crepe = 'Crêpe';
 
   /**
-   * « Lemonade 25 cl » at 2,00 €, « Crêpe » at 2,50 €, a cup deposit of 1,00 € and a cash float of 150,00 €, opened
-   * through the API. Returns the name and the id of the event.
+   * « Lemonade 25 cl » at 2,00 €, « Crêpe » at 2,50 €, a cup deposit of 1,00 € and a cash float of 150,00 € unless
+   * told otherwise, opened through the API. Returns the name and the id of the event.
    */
   async function anOpenStandPreparedBy(
     organizer: Organizer,
     prepare: (event: EventToPrepare) => Promise<string>,
+    cashFloatCents = 15000,
   ): Promise<{ eventName: string; eventId: string }> {
     const eventName = uniqueName('Village fair');
     const eventId = await prepare({
       name: eventName,
       date: '2027-06-14',
-      cashFloatCents: 15000,
+      cashFloatCents,
       volunteerAccessCode: accessCode,
     });
     await organizer.hasAddedAnItemToTheMenu(eventId, { name: lemonade, category: 'DRINK', priceCents: 200 });
@@ -40,8 +43,11 @@ test.describe('CloseTheStand', () => {
   }
 
   /** The organizer is logged in on their laptop. */
-  function anOpenStandOfTheLoggedInOrganizer(organizer: Organizer): Promise<{ eventName: string; eventId: string }> {
-    return anOpenStandPreparedBy(organizer, (event) => organizer.hasPreparedAnEvent(event));
+  function anOpenStandOfTheLoggedInOrganizer(
+    organizer: Organizer,
+    cashFloatCents?: number,
+  ): Promise<{ eventName: string; eventId: string }> {
+    return anOpenStandPreparedBy(organizer, (event) => organizer.hasPreparedAnEvent(event), cashFloatCents);
   }
 
   /** The organizer opened it from their own laptop: the phone holds no organizer session. */
@@ -90,6 +96,41 @@ test.describe('CloseTheStand', () => {
       );
       await organizer.readsTheCups({ lent: 2, depositsPaid: '2,00 €' });
       await organizer.readsTheCancelledSalesApart('1 vente annulée : 3,00 €', 'Elle ne compte dans aucun total.');
+    });
+  });
+
+  test('organizer reads the cups returned in the report, their deposits taken out of the expected cash even when paid by card', async ({ page }) => {
+    const organizer = new Organizer(page);
+    const volunteers = new Volunteer(page);
+
+    await given(`the stand of « Village fair » is open with a cash float of 50,00 €, and has a sale of 3 « ${lemonade} » and 3 cups paid by card, and a cup return of 2 cups`, async () => {
+      await organizer.isLoggedIn();
+      const stand = await anOpenStandOfTheLoggedInOrganizer(organizer, 5000);
+      await volunteers.hasRecordedTheseSalesEarlier(stand.eventId, accessCode, [
+        { items: { [lemonade]: 3 }, cups: 3, paymentMethod: 'CARD' },
+      ]);
+      await volunteers.hasRefundedReturnedCupsEarlier(stand.eventId, accessCode, 2);
+      await organizer.opensTheEventPage(stand.eventId);
+      await organizer.isOfferedTheReport('Bilan provisoire');
+    });
+
+    await when('the organizer opens « Bilan provisoire » from the page of the event', async () => {
+      await organizer.opensTheReport('Bilan provisoire');
+    });
+
+    await then(page, 'they read « Espèces attendues dans la caisse : 48,00 € »: the 2,00 € of cup deposits refunded come out of the cash float, though paid by card', async () => {
+      await organizer.readsWhatWasPaid({ total: '9,00 €', sales: '1 vente', inCash: '0,00 €', byCard: '9,00 €' });
+      await organizer.readsTheExpectedCash('48,00 €', '50,00 €');
+    });
+
+    await and(page, 'under « Gobelets », they read « Gobelets rendus : 2 », « Consignes rendues : 2,00 € » and « Gobelets non rendus : 1 », of the 3 cups lent', async () => {
+      await organizer.readsTheCupsLentAndReturned({
+        lent: 3,
+        depositsPaid: '3,00 €',
+        returned: 2,
+        depositsRefunded: '2,00 €',
+        notReturned: 1,
+      });
     });
   });
 
@@ -190,6 +231,53 @@ test.describe('CloseTheStand', () => {
     await then(page, `they read « La caisse est fermée. », and neither their order nor « ${lemonade} » or « ${crepe} »`, async () => {
       await volunteer.readsThatTheCashRegisterIsClosed();
       await volunteer.readsNoneOf([lemonade, crepe]);
+    });
+  });
+
+  test('volunteer counting returned cups reads that the cash register is closed when refunding, and no cup return is recorded @volunteer', async ({ page, organizerPage }) => {
+    const organizer = new Organizer(organizerPage);
+    const volunteer = new Volunteer(page);
+    let eventId = '';
+
+    await given(`a volunteer is in the cash register of « Village fair », which lent 1 cup with a sale of 1 « ${lemonade} », and their returned cups are at 2`, async () => {
+      await organizer.isLoggedIn();
+      const stand = await anOpenStandOfTheLoggedInOrganizer(organizer);
+      eventId = stand.eventId;
+      await volunteer.hasRecordedTheseSalesEarlier(eventId, accessCode, [
+        { items: { [lemonade]: 1 }, cups: 1, paymentMethod: 'CASH' },
+      ]);
+      await volunteer.hasEnteredTheCashRegister(await organizer.sharesTheCashRegisterLink(eventId), accessCode, stand.eventName);
+      await volunteer.setsTheReturnedCupsTo(2);
+      await volunteer.isOfferedToRefund();
+    });
+
+    await given('the organizer closed the stand since, from their laptop', async () => {
+      await organizer.hasClosedTheStand(eventId);
+    });
+
+    await when('the volunteer refunds the returned cups, with « Rembourser la consigne » then « Rembourser »', async () => {
+      await volunteer.refundsTheReturnedCups();
+    });
+
+    await then(page, 'they read « La caisse est fermée. », and neither « Gobelets rendus » nor the menu', async () => {
+      await volunteer.readsThatTheCashRegisterIsClosed();
+      await volunteer.readsNoneOf(['Gobelets rendus', 'Rembourser la consigne', lemonade, crepe]);
+    });
+
+    await and(page, 'the cup return of 2 cups was refused as the stand is closed', async () => {
+      await volunteer.hasHadTheCupReturnRefusedAsTheStandIsClosed(2);
+    });
+
+    await and(organizerPage, 'no cup return is recorded: in « Bilan », the organizer reads « Gobelets rendus : 0 » and « Gobelets non rendus : 1 »', async () => {
+      await organizer.opensTheEventPage(eventId);
+      await organizer.opensTheReport('Bilan');
+      await organizer.readsTheCupsLentAndReturned({
+        lent: 1,
+        depositsPaid: '1,00 €',
+        returned: 0,
+        depositsRefunded: '0,00 €',
+        notReturned: 1,
+      });
     });
   });
 
