@@ -127,7 +127,8 @@ class StandOpeningIntegrationTest : IntegrationTest() {
                       "_links": {
                         "self": { "href": "/api/events/$id", "method": "GET" },
                         "closeTheStand": { "href": "/api/events/$id/closing", "method": "POST" },
-                        "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" }
+                        "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" },
+                        "listTheSales": { "href": "/api/events/$id/sales", "method": "GET" }
                       }
                     }
                     """,
