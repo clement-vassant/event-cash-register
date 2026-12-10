@@ -54,7 +54,7 @@ Une PR est finie, et passe prête pour revue, quand :
 - `mise run check` passe et la CI de la PR est verte ;
 - chaque `Example` de la spec du use case (et chaque ligne d'un `Scenario Outline`) a son test, au bon niveau du diamant ; les parcours e2e du use case sont ajoutés et toute la suite e2e rejouée, sur un poste ou dans la CI, quand il est livré de bout en bout ;
 - la doc suit (case « Doc » de la PR remplie) et chaque remarque durable d'un humain est reportée à sa place ;
-- `code-reviewer` a relu le diff fini une fois, et ses points bloquants sont corrigés.
+- le diff fini a été relu une fois, selon le skill `reviewing-the-diff`, et ses points bloquants sont corrigés.
 
 Relire avant, à chaque étape, coûte sans rien trouver de plus : les tests, ArchUnit, ktlint et la CI donnent déjà un retour précis au fil de l'eau.
 
@@ -65,7 +65,7 @@ Relire avant, à chaque étape, coûte sans rien trouver de plus : les tests, Ar
 3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
 4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
 5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.
-6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases/`) ; **`code-reviewer`** relit le diff, doc comprise, avant de demander le feu vert.
+6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases/`) ; la session relit le diff, doc comprise, selon le skill `reviewing-the-diff`, avant de demander le feu vert.
 
 ## Agents spécialisés (`.claude/agents/`)
 
@@ -80,4 +80,3 @@ Les utiliser plutôt que tout faire dans la conversation principale :
 | `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
 | `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
 | `doc-writer` | dans chaque PR, use case ou non (commande, CI, configuration…), après le code et les tests et avant le feu vert : guide des fonctionnalités par rôle (`docs/features.md`), README, CONTRIBUTING, doc technique et spec vivante dans `docs/`, d'après le diff ; remplit la case « Doc » de la PR |
-| `code-reviewer` | une fois, sur le diff fini, avant de passer la PR prête pour revue : relit le diff contre ces règles et la définition de « fini » |
