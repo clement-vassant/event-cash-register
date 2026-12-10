@@ -4,14 +4,12 @@ import com.massbath.eventcashregister.domain.report.EventReport
 import com.massbath.eventcashregister.domain.report.ReportLine
 
 data class EventReportView(
-    // « Bilan provisoire » while the stand is open, « Bilan » once it is closed.
     val provisional: Boolean,
     val salesCount: Int,
     val totalPaidCents: Long,
     val paidInCashCents: Long,
     val paidByCardCents: Long,
     val expectedCashCents: Long,
-    // Every item of the menu, in its order.
     val lines: List<ReportLineView>,
     val itemsTotalCents: Long,
     val lendsCups: Boolean,
@@ -46,6 +44,6 @@ data class ReportLineView(
     val amountCents: Long,
 ) {
     companion object {
-        fun from(line: ReportLine): ReportLineView = ReportLineView(line.name.value, line.quantitySold, line.amount.cents)
+        fun from(line: ReportLine): ReportLineView = ReportLineView(line.name.value, line.quantitySold.value, line.amount.cents)
     }
 }

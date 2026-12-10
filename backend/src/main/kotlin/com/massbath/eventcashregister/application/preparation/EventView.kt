@@ -21,7 +21,6 @@ data class EventView(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
-    // Only once its stand is closed: the time of the server it was closed at.
     val closedAt: Instant?,
     val cupDepositCents: Long,
     val lendsCups: Boolean,

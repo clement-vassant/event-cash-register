@@ -19,7 +19,6 @@ import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
-import com.massbath.eventcashregister.domain.sale.cancel
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
 import java.time.Instant
@@ -96,11 +95,18 @@ data class OpenStand internal constructor(
         return pay(saleId, selection, PaymentMethod.CARD, now)
     }
 
-    /** Cancels [sale], a sale of this stand, at [now]: only an open stand cancels a sale, as only an open stand records one. */
+    /**
+     * Cancels [sale], a sale of this stand, at [now]: only an open stand cancels a sale, as only an open stand records one.
+     * Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost.
+     */
     fun cancelASale(
         sale: Sale,
         now: Instant,
-    ): CancelledSale = sale.cancel(now)
+    ): CancelledSale =
+        when (sale) {
+            is PaidSale -> sale.cancel(now)
+            is CancelledSale -> sale.cancel(now)
+        }
 
     private fun pay(
         saleId: SaleId,

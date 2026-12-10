@@ -28,11 +28,14 @@ sealed interface Sale {
     val cupDeposit: CupDeposit
     val paymentMethod: PaymentMethod
     val paidAt: Instant
-    val total: Money get() = lines.fold(cupDeposit * cups) { total, line -> total + line.amount }
+    val cupDepositsPaid: Money get() = cupDeposit * cups
+    val total: Money get() = lines.fold(cupDepositsPaid) { total, line -> total + line.amount }
 
     val availableActions: Set<SaleAction>
 
     fun isOf(eventId: EventId): Boolean = this.eventId == eventId
+
+    fun isPaidBy(method: PaymentMethod): Boolean = paymentMethod == method
 
     /**
      * Judges [payment], made under the id of this sale already recorded: it is this sale paid again, which answers itself
@@ -134,13 +137,3 @@ data class SaleLine(
 
     fun isOf(item: MenuItemName): Boolean = name == item
 }
-
-/**
- * Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost.
- * Internal: only an open stand cancels a sale (OpenStand.cancelASale).
- */
-internal fun Sale.cancel(now: Instant): CancelledSale =
-    when (this) {
-        is PaidSale -> cancel(now)
-        is CancelledSale -> cancel(now)
-    }

@@ -16,6 +16,8 @@ interface SaleRepository {
      * Records a cancelled [sale] as cancelled once: saving it again keeps the time it was first cancelled at.
      * Nothing locks the stand while a sale is saved: a payment that read the stand open just before the organizer closed it is
      * still recorded. Accepted on purpose: such a sale shows in the report the next time it is read, no sale is ever lost.
+     * The same goes for a cancellation that read the stand open just before it closed: the sale is still saved cancelled, and
+     * the report, read again, counts it apart. Accepted on purpose too, like the payment.
      */
     fun save(sale: Sale)
 

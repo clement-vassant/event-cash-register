@@ -43,7 +43,6 @@ class JooqSaleRepository(
                 tx
                     .selectFrom(SALE)
                     .where(SALE.EVENT_ID.eq(eventId.value))
-                    .orderBy(SALE.PAID_AT, SALE.ID)
                     .fetch()
             val linesBySale =
                 tx

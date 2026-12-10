@@ -368,7 +368,7 @@ interface SaleRepositoryContract {
     }
 
     @Test
-    fun `should read every sale of an event, paid and cancelled, whole, in the order they were paid`() {
+    fun `should read every sale of an event, paid and cancelled, whole`() {
         // Given
         val event = givenAnOpenEvent()
         val cancelled = aSale(event, paymentMethod = PaymentMethod.CARD, paidAt = Instant.parse("2027-06-13T13:42:00Z"))

@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.domain.event.MenuItemName
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.QuantitySold
 import com.massbath.eventcashregister.domain.sale.Sales
 import org.jmolecules.ddd.annotation.ValueObject
 
@@ -77,7 +78,7 @@ data class EventReport private constructor(
 @ConsistentCopyVisibility
 data class ReportLine private constructor(
     val name: MenuItemName,
-    val quantitySold: Int,
+    val quantitySold: QuantitySold,
     val amount: Money,
 ) {
     companion object {

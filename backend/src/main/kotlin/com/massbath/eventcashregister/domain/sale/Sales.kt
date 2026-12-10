@@ -9,7 +9,7 @@ import org.jmolecules.ddd.annotation.ValueObject
 @ValueObject
 @ConsistentCopyVisibility
 data class Sales private constructor(
-    private val sales: List<Sale>,
+    private val sales: Set<Sale>,
 ) {
     // A cancelled sale counts in no total: only the paid ones are added up, the cancelled ones are counted apart.
     private val paid: List<PaidSale> get() = sales.filterIsInstance<PaidSale>()
@@ -22,15 +22,15 @@ data class Sales private constructor(
 
     val cupsLent: CupCount get() = paid.fold(CupCount.NONE) { cups, sale -> cups + sale.cups }
 
-    val cupDepositsPaid: Money get() = paid.addUp { it.cupDeposit * it.cups }
+    val cupDepositsPaid: Money get() = paid.addUp { it.cupDepositsPaid }
 
     val cancelledCount: Int get() = cancelled.size
 
     val cancelledTotal: Money get() = cancelled.addUp { it.total }
 
-    fun paidBy(paymentMethod: PaymentMethod): Money = paid.filter { it.paymentMethod == paymentMethod }.addUp { it.total }
+    fun paidBy(paymentMethod: PaymentMethod): Money = paid.filter { it.isPaidBy(paymentMethod) }.addUp { it.total }
 
-    fun quantitySoldOf(item: MenuItemName): Int = paidLinesOf(item).sumOf { it.quantity.value }
+    fun quantitySoldOf(item: MenuItemName): QuantitySold = paidLinesOf(item).fold(QuantitySold.NONE) { sold, line -> sold + line.quantity }
 
     fun amountSoldOf(item: MenuItemName): Money = paidLinesOf(item).addUp { it.amount }
 
@@ -40,6 +40,6 @@ data class Sales private constructor(
     private fun <T> List<T>.addUp(amount: (T) -> Money): Money = fold(Money.ofCents(0)) { total, each -> total + amount(each) }
 
     companion object {
-        fun hydrate(sales: List<Sale>): Sales = Sales(sales.toList())
+        fun hydrate(sales: Collection<Sale>): Sales = Sales(sales.toSet())
     }
 }
