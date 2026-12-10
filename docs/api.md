@@ -48,7 +48,7 @@ Point d'entrée de l'organisateur : les événements de son association, et le l
 ```
 
 - `events` liste les événements à venir d'abord (le jour même compris), du plus proche au plus lointain, puis les événements passés, du plus récent au plus ancien ; à date égale, par nom (comparé caractère par caractère, selon les points de code Unicode), puis par `id`. Il est vide pour une association sans événement. Le jour est la date UTC de l'horloge du serveur (`Clock.systemUTC()`) : entre minuit et 1 h ou 2 h, heure de Paris, c'est encore la veille.
-- `status` de chaque événement vaut `IN_PREPARATION` ou `OPEN` (buvette ouverte).
+- `status` de chaque événement vaut `IN_PREPARATION`, `OPEN` (buvette ouverte) ou `CLOSED` (buvette clôturée).
 - `_links` de chaque événement : `self`, sa lecture par `GET /api/events/{id}`.
 - `_links` de la liste : `self`, et `prepareAnEvent`, que le front suit pour préparer un événement.
 - 401 « Organizer session required » sans session organisateur.
@@ -95,15 +95,29 @@ Une fois la buvette ouverte :
  "cupDepositCents": 100, "lendsCups": true, "paymentTerminal": "AVAILABLE",
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {}}],
  "cashRegisterPath": "/caisse/<uuid>",
- "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"}}}
+ "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
+            "closeTheStand": {"href": "/api/events/<uuid>/closing", "method": "POST"},
+            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
 ```
 
-- `status` vaut `IN_PREPARATION` (en préparation) ou `OPEN` (buvette ouverte).
+Une fois la buvette clôturée :
+
+```json
+{"id": "<uuid>", "name": "Fête du village", "date": "2027-06-14", "cashFloatCents": 15000, "volunteerAccessCode": "4821", "status": "CLOSED",
+ "closedAt": "2027-06-14T21:10:00Z",
+ "cupDepositCents": 100, "lendsCups": true, "paymentTerminal": "AVAILABLE",
+ "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {}}],
+ "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
+            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
+```
+
+- `status` vaut `IN_PREPARATION` (en préparation), `OPEN` (buvette ouverte) ou `CLOSED` (buvette clôturée).
+- `closedAt` est l'heure de la clôture de la buvette, celle du serveur, en UTC ; le front l'affiche à l'heure de l'appareil. Il n'est présent que pour une buvette clôturée : le champ est absent, et non `null`, avant.
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
 - `lendsCups` dit si la buvette prête des gobelets : `false` pour un événement qui vient d'être préparé. `cupDepositCents` est la consigne gobelet, au-dessus de 0 quand la buvette en prête, 0 sinon. Le front affiche « aucune » et règle l'interrupteur d'après `lendsCups`, sans comparer le montant à 0.
 - `paymentTerminal` dit si la buvette a un terminal de paiement : `AVAILABLE`, valeur d'un événement qui vient d'être préparé, ou `NONE`. Le front affiche « Paiement par carte bancaire : accepté » ou « non accepté ».
-- `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation. Ce n'est pas une route d'API, donc pas un lien.
-- `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte n'a que `self`.
+- `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation et une fois la buvette clôturée. Ce n'est pas une route d'API, donc pas un lien.
+- `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte a `self`, `closeTheStand` et `showTheEventReport`, quoi qu'elle ait vendu ; une buvette clôturée, `self` et `showTheEventReport`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre association.
 
@@ -122,7 +136,7 @@ Les routes de la carte sont sous `/api/events/{eventId}/menu/items`. Chaque refu
 | `INVALID_PRICE` | 400 | Invalid price | prix nul ou négatif |
 | `MENU_ITEM_NAME_ALREADY_TAKEN` | 409 | Menu item name already taken | un autre article de la carte porte ce nom, sans tenir compte de la casse |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
-| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la carte ne change plus |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte ou clôturée : la carte ne change plus |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | article inconnu sur la carte de cet événement |
 
@@ -166,7 +180,7 @@ Rejouer la requête, ou l'envoyer à une buvette qui prête déjà des gobelets 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
-| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la consigne ne change plus |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte ou clôturée : la consigne ne change plus |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
 ### `DELETE /api/events/{eventId}/cup-lending` : ne plus prêter de gobelets
@@ -194,7 +208,7 @@ La consigne remplace la précédente, quel que soit son montant. Elle est strict
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
-| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : la consigne ne change plus |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte ou clôturée : la consigne ne change plus |
 | `EVENT_LENDS_NO_CUPS` | 409 | Event lends no cups | la buvette de l'événement ne prête pas de gobelets, par exemple parce qu'elle a cessé d'en prêter depuis la lecture de la page ; une telle buvette ne donne pas le lien `setTheCupDeposit` |
 | `INVALID_CUP_DEPOSIT` | 400 | Invalid cup deposit | consigne de 0 ou négative |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
@@ -219,7 +233,7 @@ Le front l'atteint par le lien `setThePaymentTerminal` de `GET /api/events/{id}`
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
-| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte : le réglage ne change plus |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est ouverte ou clôturée : le réglage ne change plus |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
 Une valeur autre que `AVAILABLE` ou `NONE`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
@@ -238,17 +252,72 @@ L'événement passe à l'état `OPEN` : sa carte, sa consigne gobelet et son ter
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
-| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est déjà ouverte |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette est déjà ouverte, ou clôturée : une buvette clôturée ne se rouvre pas |
 | `EMPTY_MENU` | 409 | Empty menu | la carte n'a aucun article |
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de l'ouverture ; relire puis recommencer |
 
 Sans session organisateur, la route répond 401 « Organizer session required ».
+
+## Clôture de la buvette
+
+### `POST /api/events/{eventId}/closing` : clôturer la buvette
+
+Le front l'atteint par le lien `closeTheStand` de `GET /api/events/{id}`, présent seulement pour une buvette ouverte, qu'elle ait vendu ou non. Pas de corps.
+
+L'événement passe à l'état `CLOSED`, pour de bon, avec l'heure de la clôture, celle du serveur (`closedAt`) ; il garde tout le reste tel qu'il a été servi, et `GET /api/events/{id}` ne porte plus `cashRegisterPath`. Toute route de la caisse bénévoles répond désormais 409 `STAND_CLOSED` (voir [Caisse bénévoles](#caisse-bénévoles)). Une seconde clôture est refusée et garde l'heure de la première : `POST`, comme l'ouverture.
+
+- 204.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code ; seul le premier qui s'applique est renvoyé.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est déjà clôturée |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de la clôture ; relire puis recommencer |
+
+Sans session organisateur, la route répond 401 « Organizer session required ».
+
+## Bilan
+
+### `GET /api/events/{eventId}/report` : afficher le bilan de l'événement
+
+Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. Le bilan se calcule à chaque lecture, d'après les ventes de l'événement, son fond de caisse et sa carte figée ; il n'est jamais enregistré.
+
+- 200 :
+
+```json
+{"provisional": true,
+ "salesCount": 2, "totalPaidCents": 1100, "paidInCashCents": 850, "paidByCardCents": 250, "expectedCashCents": 15850,
+ "lines": [{"name": "Limonade 25 cl", "quantitySold": 2, "amountCents": 400},
+           {"name": "Crêpe", "quantitySold": 2, "amountCents": 500}],
+ "itemsTotalCents": 900,
+ "lendsCups": true, "cupsLent": 2, "cupDepositsPaidCents": 200,
+ "cancelledSalesCount": 1, "cancelledSalesTotalCents": 200,
+ "_links": {"self": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
+```
+
+- `provisional` vaut `true` tant que la buvette est ouverte : le bilan bouge avec chaque vente ; `false` une fois la buvette clôturée.
+- Seules les ventes payées comptent dans `salesCount`, `totalPaidCents` (consignes comprises), `paidInCashCents`, `paidByCardCents`, `lines`, `cupsLent` et `cupDepositsPaidCents` ; les ventes annulées se comptent à part, dans `cancelledSalesCount` et `cancelledSalesTotalCents`.
+- `expectedCashCents`, les espèces attendues dans la caisse, est le fond de caisse plus les ventes payées en espèces.
+- `lines` liste chaque article de la carte, dans l'ordre de la carte, vendu ou non (`quantitySold` à 0 et `amountCents` à 0) ; `itemsTotalCents` additionne les lignes, sans les consignes.
+- `lendsCups` dit si la buvette prête des gobelets ; le front ne montre les gobelets que d'après lui.
+- `_links` : `self` seulement.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation : il n'a pas de bilan |
+
+Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole reçoit 403 « Organizer access required ».
 
 ## Caisse bénévoles
 
 Les routes de la caisse sont sous `/api/cash-registers/{eventId}`, où `{eventId}` est l'identifiant de l'événement que porte le QR code (`cashRegisterPath`). L'entrée dans la caisse et sa lecture sont des points d'entrée : le front construit leur adresse d'après celle de la page, et ni la session ni la caisse n'ont de `self`. La caisse porte les liens de ses actions : `takeAnOrder`, que le front suit pour calculer le total d'une commande, et `returnCups`, seulement si la buvette prête des gobelets, pour enregistrer un retour de gobelets ; le total porte les liens d'encaissement, et la vente enregistrée le lien `cancelASale` ([api-conventions.md](api-conventions.md#format-des-réponses)).
 
 Elles ont leur propre chaîne de sécurité, sans état elle aussi. Le bénévole n'a pas de compte : le bon code d'accès lui donne un jeton de session bénévole, un JWT signé en HS256 avec le même `ORGANIZER_TOKEN_SECRET`, de scope `VOLUNTEER`, dont le sujet (`sub`) est l'`EventId`, valable 12 heures. Il ouvre la caisse de cet événement seulement, et aucune route de l'organisateur (403 « Organizer access required ») ; le jeton organisateur, lui, n'ouvre pas la caisse. Toute autre méthode ou tout autre chemin sous `/api/cash-registers` répond 401 « Volunteer session required ».
+
+Une fois la buvette clôturée, chaque route de la caisse répond 409 « Stand closed » (`STAND_CLOSED`) : le bon code ne donne plus de jeton, et le jeton d'un bénévole déjà entré, qui n'est pas révoqué, n'ouvre plus rien jusqu'à son expiration.
 
 ### `POST /api/cash-registers/{eventId}/session` : entrer dans la caisse
 
@@ -272,11 +341,12 @@ X-Device-Id: 3f9a1c2e-7b4d-4e8f-a6c1-0d2b5e7f9a13
 | `TOO_MANY_WRONG_ACCESS_CODES` | 429 | Too many wrong access codes | la limite des codes faux est atteinte : 5 dans la minute pour cet événement sur ce `X-Device-Id`, ou 30 pour cet événement, tous téléphones confondus ; même le bon code est refusé, une minute au plus |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée |
 | `WRONG_VOLUNTEER_ACCESS_CODE` | 400 | Wrong volunteer access code | le code n'est pas celui de l'événement, y compris un code mal formé ou celui d'une autre buvette |
 
 Un code faux répond 400, et non 401, que le front lit comme une session expirée.
 
-`TOO_MANY_WRONG_ACCESS_CODES` n'est pas un refus métier mais une limite de débit, posée par un filtre devant la route (`WrongAccessCodeLimitFilter`) : il répond avant que le code soit regardé, avec le même format de problem detail (`detail` : « Too many wrong access codes were typed: try again in a minute. »). Il prend un essai avant de laisser passer la requête et le rend si la réponse n'est pas un 400 : il compte donc un code faux pour chaque réponse 400 de cette route, c'est-à-dire un code faux, mais aussi un corps sans `accessCode` ou un JSON mal formé (le problem detail 400 « Bad Request » de Spring, sans liste `errors`). Un essai refusé par la limite n'est pas compté, pas plus qu'un 404 ou un 409. Les essais reviennent tous d'un coup à la fin de la minute en cours, comptée depuis le premier essai : un refus dure une minute au plus. Le compte vit en mémoire du serveur : un redémarrage le remet à zéro.
+`TOO_MANY_WRONG_ACCESS_CODES` n'est pas un refus métier mais une limite de débit, posée par un filtre devant la route (`WrongAccessCodeLimitFilter`) : il répond avant que le code soit regardé, avec le même format de problem detail (`detail` : « Too many wrong access codes were typed: try again in a minute. »). Il prend un essai avant de laisser passer la requête et le rend si la réponse n'est pas un 400 : il compte donc un code faux pour chaque réponse 400 de cette route, c'est-à-dire un code faux, mais aussi un corps sans `accessCode` ou un JSON mal formé (le problem detail 400 « Bad Request » de Spring, sans liste `errors`). Un essai refusé par la limite n'est pas compté, pas plus qu'un 404 ou un 409 (`EVENT_NOT_OPEN`, `STAND_CLOSED`). Les essais reviennent tous d'un coup à la fin de la minute en cours, comptée depuis le premier essai : un refus dure une minute au plus. Le compte vit en mémoire du serveur : un redémarrage le remet à zéro.
 
 Sans en-tête `X-Device-Id`, ou si sa valeur n'est pas un UUID, la route répond 400 « Bad Request » (`detail` : « The X-Device-Id header must carry the id of the phone. »), sans liste `errors`, sans regarder le code ni compter de code faux.
 
@@ -300,7 +370,7 @@ Avec le jeton de session bénévole de cet événement dans `Authorization: Bear
 
 - 401 « Volunteer session required » (avec l'en-tête `WWW-Authenticate: Bearer`) quand le jeton manque, a expiré, n'a pas d'expiration (`exp`), a été modifié, n'a pas été signé avec ce secret, est le jeton bénévole d'un autre événement, ou un jeton organisateur. Le 401 ne dit pas lequel ; la raison va dans les logs du serveur.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un événement inconnu.
-- 409 « Event not open » (`EVENT_NOT_OPEN`) pour un événement qui n'est pas ouvert ; aujourd'hui une buvette ouverte le reste, et seule une buvette ouverte donne un jeton.
+- 409 « Event not open » (`EVENT_NOT_OPEN`) pour un événement encore en préparation (seule une buvette ouverte donne un jeton), et 409 « Stand closed » (`STAND_CLOSED`) une fois la buvette clôturée.
 
 ### `POST /api/cash-registers/{eventId}/order-total` : saisir une commande
 
@@ -331,7 +401,8 @@ Le front l'atteint par le lien `takeAnOrder` de la caisse, avec le jeton de sess
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
-| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement n'est pas ouvert |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée |
 | `INVALID_CUP_COUNT` | 400 | Invalid cup count | `cups` négatif |
 | `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | des gobelets alors que la buvette n'en prête pas |
 | `MENU_ITEM_NOT_FOUND` | 404 | Menu item not found | un article qui n'est pas sur la carte de cette buvette |
@@ -359,6 +430,7 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 - `_links` : `cancelASale`, que porte toute vente payée (`PaidSale.availableActions`). Pas de `self`, faute de route de lecture d'une vente.
 
 - Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`). Une fois la vente annulée, tout paiement sous son `saleId` est refusé, même pour la même commande (`SALE_CANCELLED`) : la commande s'encaisse de nouveau sous un nouveau `saleId`.
+- Une fois la buvette clôturée, aucun paiement n'est plus enregistré (`STAND_CLOSED`, parmi les refus de `order-total`). Rien ne verrouille pourtant la buvette pendant l'enregistrement : un paiement arrivé à l'instant même de la clôture peut encore s'enregistrer, et apparaît alors au bilan dès sa lecture suivante.
 - Sur `…/sales/card`, `STAND_TAKES_NO_CARD_PAYMENTS` passe avant le chiffrage de la commande, dès que la buvette est lue ouverte : il est renvoyé plutôt que `STAND_LENDS_NO_CUPS`, `MENU_ITEM_NOT_FOUND` ou `NOTHING_TO_PAY`. Une telle buvette ne donne pas le lien `payAnOrderByCard` : ce refus ne s'atteint qu'en construisant l'adresse.
 - Les refus de `order-total` s'appliquent, dans le même ordre, puis :
 
@@ -387,9 +459,12 @@ Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistr
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée : la vente n'est pas annulée |
 | `SALE_NOT_FOUND` | 404 | Sale not found | aucune vente sous ce `saleId`, ou la vente d'un autre événement, qui n'est alors pas annulée |
 
-La route ne relit que la vente, pas la buvette : elle ne répond ni `EVENT_NOT_FOUND` ni `EVENT_NOT_OPEN`. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), elle répond 401 « Volunteer session required », et la vente n'est pas annulée.
+La route relit la buvette avant la vente : les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé. Seule une buvette ouverte annule une vente. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), elle répond 401 « Volunteer session required », et la vente n'est pas annulée.
 
 ### `POST /api/cash-registers/{eventId}/cup-returns` : rendre des gobelets
 
@@ -417,7 +492,8 @@ Le front l'atteint par le lien `returnCups` de la caisse, présent seulement si 
 | `NO_CUPS_TO_RETURN` | 400 | No cups to return | `cups` à 0 ou négatif |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement n'est pas ouvert |
-| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | la consigne gobelet est à 0 : la buvette ne prête pas de gobelets, et n'en reprend pas |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée |
+| `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | la buvette ne prête pas de gobelets, et n'en reprend pas |
 | `CUP_RETURN_ALREADY_RECORDED` | 409 | Cup return already recorded | un autre nombre de gobelets, ou un autre événement, déjà remboursé sous ce `cupReturnId` |
 
 Une buvette qui ne prête pas de gobelets, ou qui n'est pas ouverte, ne donne pas le lien `returnCups` : `STAND_LENDS_NO_CUPS` et `EVENT_NOT_OPEN` ne s'atteignent qu'en construisant l'adresse. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », et aucun retour n'est enregistré. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.

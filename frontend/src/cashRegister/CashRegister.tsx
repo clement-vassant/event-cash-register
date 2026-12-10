@@ -28,7 +28,7 @@ import { ReturnCups, type CupReturnNotice } from './ReturnCups'
 import { cancellationRefusalOf } from './saleRefusals'
 import { randomUuid } from './volunteerSession'
 
-export type CashRegisterExit = 'sessionExpired' | 'eventGone'
+export type CashRegisterExit = 'sessionExpired' | 'eventGone' | 'standClosed'
 
 type Props = {
   view: CashRegisterView
@@ -101,8 +101,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         return
       }
       const refusal = orderRefusalOf(response)
-      if (refusal.kind === 'sessionExpired') {
-        onExit('sessionExpired')
+      if (refusal.kind === 'sessionExpired' || refusal.kind === 'standClosed') {
+        onExit(refusal.kind)
       } else if (refusal.kind === 'eventGone') {
         forgetOrder(eventId)
         onExit('eventGone')
@@ -141,8 +141,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         return
       }
       const refusal = orderRefusalOf(response)
-      if (refusal.kind === 'sessionExpired') {
-        onExit('sessionExpired')
+      if (refusal.kind === 'sessionExpired' || refusal.kind === 'standClosed') {
+        onExit(refusal.kind)
       } else if (refusal.kind === 'eventGone') {
         forgetOrder(eventId)
         onExit('eventGone')
@@ -176,8 +176,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
         return
       }
       const refusal = cancellationRefusalOf(response)
-      if (refusal.kind === 'sessionExpired') {
-        onExit('sessionExpired')
+      if (refusal.kind === 'sessionExpired' || refusal.kind === 'standClosed') {
+        onExit(refusal.kind)
       } else if (refusal.kind === 'saleNotFound') {
         setNotice({ kind: 'saleNotFound' })
         setCancellation('closed')

@@ -29,6 +29,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import java.net.URI
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -55,11 +56,13 @@ data class EventResponse(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
+    // Left out, rather than null, until the stand is closed.
+    @get:JsonInclude(JsonInclude.Include.NON_NULL) val closedAt: Instant?,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
     val paymentTerminal: PaymentTerminal,
     val menu: List<MenuItemResponse>,
-    // Left out, rather than null, for an event in preparation: there is no cash register to reach yet.
+    // Left out, rather than null, unless the stand is open: there is no cash register to reach.
     @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
     @get:JsonProperty("_links") val links: EventLinks,
 )
@@ -73,6 +76,8 @@ data class EventLinks(
     val setTheCupDeposit: Link?,
     val setThePaymentTerminal: Link?,
     val openTheStand: Link?,
+    val closeTheStand: Link?,
+    val showTheEventReport: Link?,
 )
 
 // No self link: a menu item has no route of its own, it is read with its event.
@@ -155,6 +160,7 @@ class EventController(
             cashFloatCents = cashFloatCents,
             volunteerAccessCode = volunteerAccessCode,
             status = status,
+            closedAt = closedAt,
             cupDepositCents = cupDepositCents,
             lendsCups = lendsCups,
             paymentTerminal = paymentTerminal,
@@ -170,6 +176,9 @@ class EventController(
                     setThePaymentTerminal =
                         actions.ifPresent(EventAction.SET_THE_PAYMENT_TERMINAL) { linkTo(PaymentTerminalController::set, id) },
                     openTheStand = actions.ifPresent(EventAction.OPEN_THE_STAND) { linkTo(StandOpeningController::open, id) },
+                    closeTheStand = actions.ifPresent(EventAction.CLOSE_THE_STAND) { linkTo(StandClosingController::close, id) },
+                    showTheEventReport =
+                        actions.ifPresent(EventAction.SHOW_THE_EVENT_REPORT) { linkTo(EventReportController::show, id) },
                 ),
         )
 

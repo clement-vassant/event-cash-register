@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import type { UserEvent } from '@testing-library/user-event'
 import { ORGANIZER_PASSWORD } from './organizerApi'
 
@@ -341,4 +341,85 @@ export function shareSection() {
 
 export function findShareSection() {
   return screen.findByRole('region', { name: SHARE_TITLE })
+}
+
+export const CLOSE_THE_STAND = 'Clôturer la buvette'
+
+const STAND_CLOSING_QUESTION = 'Clôturer la buvette ?'
+
+// « Clôturer la buvette » of the page. While the dialog is open, the rest of the page is hidden from roles.
+export function closeTheStandButton() {
+  return screen.getByRole('button', { name: CLOSE_THE_STAND })
+}
+
+export function queryCloseTheStandButton() {
+  return screen.queryByRole('button', { name: CLOSE_THE_STAND })
+}
+
+export function standClosingDialog() {
+  return screen.getByRole('dialog', { name: STAND_CLOSING_QUESTION })
+}
+
+export function queryStandClosingDialog() {
+  return screen.queryByRole('dialog', { name: STAND_CLOSING_QUESTION })
+}
+
+export async function askToCloseTheStand(user: UserEvent) {
+  await user.click(await screen.findByRole('button', { name: CLOSE_THE_STAND }))
+  return screen.findByRole('dialog', { name: STAND_CLOSING_QUESTION })
+}
+
+export async function closeTheStand(user: UserEvent) {
+  const dialog = await askToCloseTheStand(user)
+  await user.click(within(dialog).getByRole('button', { name: CLOSE_THE_STAND }))
+  return dialog
+}
+
+export async function keepTheStandOpen(user: UserEvent) {
+  const dialog = await askToCloseTheStand(user)
+  await user.click(within(dialog).getByRole('button', { name: 'Garder la buvette ouverte' }))
+}
+
+// The dialog fades out before it leaves the page.
+export async function waitForStandClosingDialogToClose() {
+  await waitFor(() => expect(queryStandClosingDialog()).not.toBeInTheDocument())
+}
+
+export const eventReportPage = (eventId: string) => `/admin/events/${eventId}/report`
+
+// « Bilan provisoire » while the stand is open, « Bilan » once it is closed.
+export function reportLink(name: 'Bilan provisoire' | 'Bilan') {
+  return screen.getByRole('link', { name })
+}
+
+export function queryReportLink(name: 'Bilan provisoire' | 'Bilan') {
+  return screen.queryByRole('link', { name })
+}
+
+export function findReportTitle(name: 'Bilan provisoire' | 'Bilan') {
+  return screen.findByRole('heading', { level: 1, name })
+}
+
+const normalized = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim()
+
+// Matches the innermost element that reads `expected`, Intl's non-breaking spaces read as plain spaces.
+export function readingExactly(expected: string) {
+  return (_: string, element: Element | null) =>
+    element !== null &&
+    normalized(element.textContent) === expected &&
+    Array.from(element.children).every((child) => normalized(child.textContent) !== expected)
+}
+
+export function itemsSoldTable() {
+  return within(screen.getByRole('region', { name: 'Détail par article' })).getByRole('table', {
+    name: 'Détail par article',
+  })
+}
+
+// Each row of the detail under its header, as the organizer reads it: the cells that hold a text, in order.
+export function itemsSoldRows() {
+  return within(itemsSoldTable())
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => Array.from(row.children).map((cell) => normalized(cell.textContent)).filter((text) => text !== ''))
 }

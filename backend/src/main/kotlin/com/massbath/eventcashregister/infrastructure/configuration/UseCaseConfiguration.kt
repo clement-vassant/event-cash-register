@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
+import com.massbath.eventcashregister.application.preparation.CloseTheStand
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
 import com.massbath.eventcashregister.application.preparation.OpenTheStand
@@ -18,6 +19,7 @@ import com.massbath.eventcashregister.application.preparation.ReviseAMenuItem
 import com.massbath.eventcashregister.application.preparation.SetTheCupDeposit
 import com.massbath.eventcashregister.application.preparation.SetThePaymentTerminal
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
+import com.massbath.eventcashregister.application.preparation.ShowTheEventReport
 import com.massbath.eventcashregister.application.preparation.StartLendingCups
 import com.massbath.eventcashregister.application.preparation.StopLendingCups
 import com.massbath.eventcashregister.domain.cupreturn.CupReturnRepository
@@ -94,9 +96,22 @@ class UseCaseConfiguration {
 
     @Bean
     fun cancelASale(
+        stands: StandRepository,
         sales: SaleRepository,
         clock: Clock,
-    ) = CancelASale(sales, clock)
+    ) = CancelASale(stands, sales, clock)
+
+    @Bean
+    fun closeTheStand(
+        events: EventRepository,
+        clock: Clock,
+    ) = CloseTheStand(events, clock)
+
+    @Bean
+    fun showTheEventReport(
+        events: EventRepository,
+        sales: SaleRepository,
+    ) = ShowTheEventReport(events, sales)
 
     @Bean
     fun returnCups(

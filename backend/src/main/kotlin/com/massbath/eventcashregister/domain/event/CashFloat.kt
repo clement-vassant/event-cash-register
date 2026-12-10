@@ -9,6 +9,8 @@ import org.jmolecules.ddd.annotation.ValueObject
 value class CashFloat private constructor(
     val amount: Money,
 ) {
+    operator fun plus(cash: Money): Money = amount + cash
+
     companion object {
         fun create(amount: Money): CashFloat {
             if (amount.isNegative()) throw NegativeCashFloat()

@@ -5,11 +5,13 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.our
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
+import com.massbath.eventcashregister.domain.event.EventAction.CLOSE_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.OPEN_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_CUP_DEPOSIT
 import com.massbath.eventcashregister.domain.event.EventAction.SET_THE_PAYMENT_TERMINAL
+import com.massbath.eventcashregister.domain.event.EventAction.SHOW_THE_EVENT_REPORT
 import com.massbath.eventcashregister.domain.event.EventAction.START_LENDING_CUPS
 import com.massbath.eventcashregister.domain.event.EventAction.STOP_LENDING_CUPS
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -21,12 +23,14 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.testing.assertThat
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -248,16 +252,16 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer no action on an open event`() {
+    fun `should offer only to close the stand and to show the report of an open event`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).offersNoAction()
+        assertThat(view).offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
     }
 
     @Test
-    fun `should offer no action on an open event that lends cups, its cup deposit being frozen`() {
+    fun `should offer no change of the cup deposit of an open event that lends cups, its cup deposit being frozen`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade), cupDepositCents = 100))
 
         val view = showAnEvent(ourAssociation, event.id)
@@ -266,7 +270,63 @@ class ShowAnEventTest {
             .isOpen()
             .lendsCups()
             .hasCupDepositOfCents(100)
-            .offersNoAction()
+            .offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
+    }
+
+    @Test
+    fun `should offer neither to close the stand nor to show the report of an event in preparation`() {
+        val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
+        events.save(event)
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).doesNotOffer(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
+    }
+
+    @Test
+    fun `should give an open event no closing time`() {
+        val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).isOpen().hasNoClosingTime()
+    }
+
+    @Test
+    fun `should show a closed event as closed, with the time its stand was closed at and its menu in order`() {
+        // Given
+        val prepared = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe), cupDepositCents = 100)
+        val event = events.saveWithItsStandClosed(prepared, closedAt = Instant.parse("2027-06-13T21:10:00Z"))
+
+        // When
+        val view = showAnEvent(ourAssociation, event.id)
+
+        // Then
+        assertThat(view)
+            .isClosed()
+            .closedAt(Instant.parse("2027-06-13T21:10:00Z"))
+            .isNamed("Village fair")
+            .hasMenuItemsInOrder(listOf(lemonadeId, crepeId))
+            .hasCupDepositOfCents(100)
+    }
+
+    @Test
+    fun `should offer only to show the report of a closed event`() {
+        val event = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).offersOnly(SHOW_THE_EVENT_REPORT)
+        assertThat(view).hasMenuItem(lemonadeId).offersNoAction()
+    }
+
+    @Test
+    fun `should give a closed event no volunteer cash register`() {
+        val event = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
+
+        val view = showAnEvent(ourAssociation, event.id)
+
+        assertThat(view).hasNoVolunteerCashRegister()
     }
 
     @Test

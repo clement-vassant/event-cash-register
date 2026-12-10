@@ -5,6 +5,7 @@ import com.massbath.eventcashregister.domain.error.EventNotOpen
 import com.massbath.eventcashregister.domain.error.InvalidCupCount
 import com.massbath.eventcashregister.domain.error.InvalidQuantity
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -26,6 +27,7 @@ import com.massbath.eventcashregister.testing.shouldBe
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.ValueSource
+import java.time.Instant
 import java.util.UUID
 
 class TakeAnOrderTest {
@@ -343,5 +345,20 @@ class TakeAnOrderTest {
         // Then
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
+    }
+
+    @Test
+    fun `should refuse to price an order once the stand closed during it`() {
+        // Given the order holds 2 lemonades, then the organizer closes the stand
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.order(lemonadeId to 2)
+        val closed = villageFair.closeTheStand(Instant.parse("2027-06-13T21:10:00Z")).also(events::save)
+
+        // When the volunteer adds a crêpe
+        val refusal = refusalOf { villageFair.order(lemonadeId to 2, crepeId to 1) }
+
+        // Then
+        refusal shouldBe StandClosed::class
+        assertThat(events).hasEventUnchanged(closed).hasClosedEvent(villageFair.id)
     }
 }

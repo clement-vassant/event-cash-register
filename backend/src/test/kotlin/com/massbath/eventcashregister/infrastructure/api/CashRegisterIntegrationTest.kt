@@ -1582,4 +1582,89 @@ class CashRegisterIntegrationTest : IntegrationTest() {
 
         mockMvc.get("/api/events") { with(bearer(token)) }.andExpect { status { isForbidden() } }
     }
+
+    // Rule: A closed stand lets no volunteer in, and a volunteer still in sells nothing more
+
+    private fun closeTheStandOf(stand: Stand) {
+        val organizer = logInAsOrganizer()
+        follow(follow(stand.organizerPage, organizer).body().link("closeTheStand"), organizer).andExpect { status { isNoContent() } }
+    }
+
+    private fun ResultActionsDsl.isRefusedAsTheStandIsClosed(): ResultActionsDsl =
+        andExpectProblem(409, "Stand closed", "The stand of the event is closed.", "STAND_CLOSED")
+
+    @Test
+    fun `should refuse the right code once the stand is closed, with its error code`() {
+        // Given
+        val stand = givenAStand(volunteerAccessCode = "4821")
+        closeTheStandOf(stand)
+
+        // When / Then
+        enter(stand.id, "4821").isRefusedAsTheStandIsClosed().andExpect { jsonPath("$.token") { doesNotExist() } }
+    }
+
+    @Test
+    fun `should refuse to show the cash register of a closed stand to a volunteer still in it, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        closeTheStandOf(stand)
+
+        // When / Then
+        showTheCashRegister(stand.id, token).isRefusedAsTheStandIsClosed().andExpect {
+            jsonPath("$.eventName") { doesNotExist() }
+            jsonPath("$.menu") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `should refuse to total an order once the stand closed during it, with its error code`() {
+        // Given the volunteer read the cash register, then the organizer closes the stand
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val (lemonadeId, crepeId) = stand.menuItemIds
+        val takeAnOrder = takeAnOrderLinkOf(stand, token)
+        closeTheStandOf(stand)
+
+        // When / Then
+        follow(takeAnOrder, token, order(lemonadeId to 2, crepeId to 1)).isRefusedAsTheStandIsClosed()
+    }
+
+    @Test
+    fun `should refuse an order paid in cash once the stand closed during it, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val (lemonadeId) = stand.menuItemIds
+        val payAnOrderInCash = payAnOrderInCashLinkOf(stand, token, lemonadeId to 2)
+        closeTheStandOf(stand)
+
+        // When / Then
+        follow(payAnOrderInCash, token, payment(UUID.randomUUID(), lemonadeId to 2)).isRefusedAsTheStandIsClosed()
+    }
+
+    @Test
+    fun `should refuse an order paid by card once the stand closed during it, with its error code`() {
+        // Given
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val (lemonadeId) = stand.menuItemIds
+        val payAnOrderByCard = payAnOrderByCardLinkOf(stand, token, lemonadeId to 2)
+        closeTheStandOf(stand)
+
+        // When / Then
+        follow(payAnOrderByCard, token, payment(UUID.randomUUID(), lemonadeId to 2)).isRefusedAsTheStandIsClosed()
+    }
+
+    @Test
+    fun `should refuse to cancel a sale once the stand is closed, with its error code`() {
+        // Given a volunteer just had an order paid in cash, then the organizer closes the stand
+        val stand = givenAStand()
+        val token = givenAVolunteerIn(stand.id)
+        val cancelASale = cancelASaleLinkOfACashSale(stand, token, UUID.randomUUID())
+        closeTheStandOf(stand)
+
+        // When / Then
+        follow(cancelASale, token).isRefusedAsTheStandIsClosed()
+    }
 }

@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.anotherAssociation
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.event.EventRepository
@@ -11,7 +12,9 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.domain.stand.ClosedStand
 import com.massbath.eventcashregister.domain.stand.StandNotYetOpen
 import com.massbath.eventcashregister.domain.stand.StandRepository
 import com.massbath.eventcashregister.testing.refusalOf
@@ -84,6 +87,20 @@ interface StandRepositoryContract {
         events.save(event)
 
         refusalOf { stands.getOpen(event.id) } shouldBe EventNotOpen::class
+    }
+
+    @Test
+    fun `should find the stand of a closed event closed`() {
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        assertThat(stands.findBy(closedEvent.id)).isEqualTo(ClosedStand(closedEvent.id))
+    }
+
+    @Test
+    fun `should refuse to get the stand of a closed event as open as it is closed`() {
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        refusalOf { stands.getOpen(closedEvent.id) } shouldBe StandClosed::class
     }
 
     @Test

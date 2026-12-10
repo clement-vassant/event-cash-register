@@ -1,6 +1,7 @@
 package com.massbath.eventcashregister.application.preparation
 
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventInPreparation
@@ -9,6 +10,7 @@ import com.massbath.eventcashregister.domain.event.MenuItem
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -19,6 +21,7 @@ data class EventView(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
+    val closedAt: Instant?,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
     val paymentTerminal: PaymentTerminal,
@@ -40,6 +43,11 @@ data class EventView(
                 cashFloatCents = event.cashFloat.amount.cents,
                 volunteerAccessCode = event.accessCode.value,
                 status = event.status,
+                closedAt =
+                    when (event) {
+                        is EventInPreparation, is OpenEvent -> null
+                        is ClosedEvent -> event.closedAt
+                    },
                 cupDepositCents = event.cupDeposit.amount.cents,
                 lendsCups = event.cupDeposit.lendsCups(),
                 paymentTerminal = event.paymentTerminal,
@@ -50,7 +58,7 @@ data class EventView(
                 actions = event.availableActions - MENU_ITEM_ACTIONS,
                 hasAVolunteerCashRegister =
                     when (event) {
-                        is EventInPreparation -> false
+                        is EventInPreparation, is ClosedEvent -> false
                         is OpenEvent -> true
                     },
             )

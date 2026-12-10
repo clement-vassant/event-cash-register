@@ -6,6 +6,7 @@ import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
+import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventAction
@@ -22,6 +23,7 @@ import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import org.assertj.core.api.AbstractAssert
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -53,6 +55,8 @@ class SavedEventsAssert(
     fun hasEventInPreparation(id: EventId): EventAssert = hasEventIn<EventInPreparation>(id, "in preparation")
 
     fun hasOpenEvent(id: EventId): EventAssert = hasEventIn<OpenEvent>(id, "open")
+
+    fun hasClosedEvent(id: EventId): EventAssert = hasEventIn<ClosedEvent>(id, "closed")
 
     private inline fun <reified S : Event> hasEventIn(
         id: EventId,
@@ -92,6 +96,8 @@ class EventAssert(
     fun hasAPaymentTerminal(): EventAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.AVAILABLE)
 
     fun hasNoPaymentTerminal(): EventAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.NONE)
+
+    fun closedAt(instant: Instant): EventAssert = check("time its stand was closed at", (actual as? ClosedEvent)?.closedAt, instant)
 
     // The version counts the changes saved since the event was prepared.
     fun hasBeenChangedTimes(changes: Long): EventAssert = check("number of saved changes", actual.version, changes)
@@ -172,6 +178,12 @@ class EventViewAssert(
     fun isInPreparation(): EventViewAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
 
     fun isOpen(): EventViewAssert = check("status", actual.status, EventStatus.OPEN)
+
+    fun isClosed(): EventViewAssert = check("status", actual.status, EventStatus.CLOSED)
+
+    fun closedAt(instant: Instant): EventViewAssert = check("time its stand was closed at", actual.closedAt, instant)
+
+    fun hasNoClosingTime(): EventViewAssert = check("time its stand was closed at", actual.closedAt, null)
 
     fun hasAVolunteerCashRegister(): EventViewAssert = check("volunteer cash register", actual.hasAVolunteerCashRegister, true)
 
@@ -352,6 +364,8 @@ class EventSummaryAssert(
     fun isInPreparation(): EventSummaryAssert = check("status", actual.status, EventStatus.IN_PREPARATION)
 
     fun isOpen(): EventSummaryAssert = check("status", actual.status, EventStatus.OPEN)
+
+    fun isClosed(): EventSummaryAssert = check("status", actual.status, EventStatus.CLOSED)
 
     private fun <T> check(
         property: String,

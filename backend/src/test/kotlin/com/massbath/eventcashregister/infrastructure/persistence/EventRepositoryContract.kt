@@ -5,6 +5,8 @@ import com.massbath.eventcashregister.domain.association.AssociationFixtures.our
 import com.massbath.eventcashregister.domain.error.EventChangedMeanwhile
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotInPreparation
+import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -19,11 +21,13 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.testing.refusalOf
 import com.massbath.eventcashregister.testing.shouldBe
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -225,6 +229,78 @@ interface EventRepositoryContract {
         val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
 
         refusalOf { events.getInPreparation(openEvent.id, ourAssociation) } shouldBe EventNotInPreparation::class
+    }
+
+    @Test
+    fun `should save and reload a closed event with the time its stand was closed at`() {
+        // Given
+        val event = villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade), cupDepositCents = 100)
+
+        // When
+        val closedEvent = events.saveWithItsStandClosed(event, closedAt = Instant.parse("2027-06-13T21:10:00Z"))
+
+        // Then
+        assertThat(events.findBy(event.id, ourAssociation)).isEqualTo(closedEvent)
+    }
+
+    @Test
+    fun `should reload the menu of a closed event in order`() {
+        val crepeId = MenuItemId.generate()
+        val lemonadeId = MenuItemId.generate()
+
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(crepeId to crepe, lemonadeId to lemonade)))
+
+        assertThat(menuOrderOf(closedEvent.id)).containsExactly(crepeId, lemonadeId)
+    }
+
+    @Test
+    fun `should refuse to save the closing of a stand read before another closing was saved`() {
+        // Given two organizers read the open event, and one closes its stand
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+        events.save(openEvent.closeTheStand(Instant.parse("2027-06-13T21:09:00Z")))
+
+        // When
+        val refusal = refusalOf { events.save(openEvent.closeTheStand(Instant.parse("2027-06-13T21:10:00Z"))) }
+
+        // Then
+        refusal shouldBe EventChangedMeanwhile::class
+        assertThat(events.findBy(openEvent.id, ourAssociation)).isEqualTo(openEvent.closeTheStand(Instant.parse("2027-06-13T21:09:00Z")))
+    }
+
+    @Test
+    fun `should get an open event as open`() {
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        assertThat(events.getOpen(openEvent.id, ourAssociation)).isEqualTo(openEvent)
+    }
+
+    @Test
+    fun `should refuse to get an event in preparation as open`() {
+        val event = villageFairInPreparation()
+        events.save(event)
+
+        refusalOf { events.getOpen(event.id, ourAssociation) } shouldBe EventNotOpen::class
+    }
+
+    @Test
+    fun `should refuse to get a closed event as open as its stand is closed`() {
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        refusalOf { events.getOpen(closedEvent.id, ourAssociation) } shouldBe StandClosed::class
+    }
+
+    @Test
+    fun `should refuse to get an unknown event as open`() {
+        val unknownId = EventId(UUID.fromString("00000000-0000-0000-0000-000000000000"))
+
+        refusalOf { events.getOpen(unknownId, ourAssociation) } shouldBe EventNotFound::class
+    }
+
+    @Test
+    fun `should refuse to get a closed event to prepare it`() {
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        refusalOf { events.getInPreparation(closedEvent.id, ourAssociation) } shouldBe EventNotInPreparation::class
     }
 
     // Map equality ignores order: the order of the menu is checked on its keys.

@@ -7,6 +7,7 @@ import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.error.StandTakesNoCardPayments
 import com.massbath.eventcashregister.domain.error.WrongVolunteerAccessCode
+import com.massbath.eventcashregister.domain.event.ClosedEvent
 import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.Event
 import com.massbath.eventcashregister.domain.event.EventId
@@ -16,8 +17,10 @@ import com.massbath.eventcashregister.domain.event.Menu
 import com.massbath.eventcashregister.domain.event.OpenEvent
 import com.massbath.eventcashregister.domain.event.PaymentTerminal
 import com.massbath.eventcashregister.domain.event.VolunteerAccessCode
+import com.massbath.eventcashregister.domain.sale.CancelledSale
 import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.Sale
 import com.massbath.eventcashregister.domain.sale.SaleId
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
@@ -40,6 +43,7 @@ sealed interface Stand {
             when (event) {
                 is EventInPreparation -> StandNotYetOpen(event.id)
                 is OpenEvent -> OpenStand(event.id, event.name, event.accessCode, event.menu, event.cupDeposit, event.paymentTerminal)
+                is ClosedEvent -> ClosedStand(event.id)
             }
     }
 }
@@ -95,6 +99,19 @@ data class OpenStand internal constructor(
         return pay(saleId, selection, PaymentMethod.CARD, now)
     }
 
+    /**
+     * Cancels [sale], a sale of this stand, at [now]: only an open stand cancels a sale, as only an open stand records one.
+     * Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost.
+     */
+    fun cancelASale(
+        sale: Sale,
+        now: Instant,
+    ): CancelledSale =
+        when (sale) {
+            is PaidSale -> sale.cancel(now)
+            is CancelledSale -> sale.cancel(now)
+        }
+
     /** Records the cups a customer brings back as a cup return of the event, refunded at the frozen cup deposit of the stand. */
     fun returnCups(
         cupReturnId: CupReturnId,
@@ -117,4 +134,13 @@ data class OpenStand internal constructor(
         if (order.isEmpty()) throw NothingToPay()
         return order.paidAs(saleId, id, paymentMethod, now)
     }
+}
+
+/** The stand of an event whose stand is closed, for good: no volunteer gets in, nothing is sold or cancelled any more. */
+@AggregateRoot
+@ConsistentCopyVisibility
+data class ClosedStand internal constructor(
+    @field:Identity override val id: EventId,
+) : Stand {
+    override val availableActions: Set<StandAction> get() = emptySet()
 }

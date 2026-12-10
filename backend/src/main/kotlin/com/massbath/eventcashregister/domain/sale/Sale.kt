@@ -28,14 +28,14 @@ sealed interface Sale {
     val cupDeposit: CupDeposit
     val paymentMethod: PaymentMethod
     val paidAt: Instant
-    val total: Money get() = lines.fold(cupDeposit * cups) { total, line -> total + line.amount }
+    val cupDepositsPaid: Money get() = cupDeposit * cups
+    val total: Money get() = lines.fold(cupDepositsPaid) { total, line -> total + line.amount }
 
     val availableActions: Set<SaleAction>
 
-    /** Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost. */
-    fun cancel(now: Instant): CancelledSale
-
     fun isOf(eventId: EventId): Boolean = this.eventId == eventId
+
+    fun isPaidBy(method: PaymentMethod): Boolean = paymentMethod == method
 
     /**
      * Judges [payment], made under the id of this sale already recorded: it is this sale paid again, which answers itself
@@ -74,7 +74,7 @@ data class PaidSale private constructor(
 ) : Sale {
     override val availableActions: Set<SaleAction> get() = setOf(SaleAction.CANCEL_A_SALE)
 
-    override fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
+    internal fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
 
     override fun replayedBy(payment: PaidSale): PaidSale = if (isSamePaymentAs(payment)) this else throw SaleAlreadyRecorded()
 
@@ -112,7 +112,7 @@ data class CancelledSale private constructor(
 ) : Sale {
     override val availableActions: Set<SaleAction> get() = emptySet()
 
-    override fun cancel(now: Instant): CancelledSale = this
+    internal fun cancel(now: Instant): CancelledSale = this
 
     // Even the very same order: the id of a cancelled sale is never used again, its order is paid under a new one.
     override fun replayedBy(payment: PaidSale): Nothing = throw SaleCancelled()
@@ -134,4 +134,6 @@ data class SaleLine(
     val quantity: Quantity,
 ) {
     val amount: Money get() = price * quantity
+
+    fun isOf(item: MenuItemName): Boolean = name == item
 }

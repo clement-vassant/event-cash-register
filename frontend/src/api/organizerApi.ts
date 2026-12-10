@@ -12,6 +12,7 @@ export type PrepareAnEventBody = schema.PrepareAnEventBody
 export type PreparedEvent = schema.PreparedEventResponse
 export type EventSummaryView = schema.EventSummaryResponse
 export type MyEvents = schema.MyEventsResponse
+export type EventReportView = schema.EventReportResponse
 
 export const organizerApi = {
   listMyEvents: () => request('GET', '/api/events'),

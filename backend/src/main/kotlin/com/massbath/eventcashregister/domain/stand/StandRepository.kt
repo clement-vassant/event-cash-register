@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.stand
 
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.event.EventId
 import org.jmolecules.architecture.hexagonal.SecondaryPort
 import org.jmolecules.ddd.annotation.Repository
@@ -21,5 +22,6 @@ interface StandRepository {
         when (val stand = findBy(id) ?: throw EventNotFound(id)) {
             is StandNotYetOpen -> throw EventNotOpen()
             is OpenStand -> stand
+            is ClosedStand -> throw StandClosed()
         }
 }
