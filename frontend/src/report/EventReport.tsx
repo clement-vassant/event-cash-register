@@ -10,18 +10,16 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useId, type ReactNode } from 'react'
 import type { EventReportView } from '../api/organizerApi'
+import { countOf } from '../format/counts'
 import { formatCents } from '../format/euros'
 import { Banner } from '../ui/Banner'
 
-type Props = { report: EventReportView; cashFloatCents: number }
+// `children` closes the right column: on a phone, it comes at the bottom of the page.
+type Props = { report: EventReportView; cashFloatCents: number; children?: ReactNode }
 
 const plural = new Intl.PluralRules('fr-FR')
 
-function countOf(count: number, one: string, other: string): string {
-  return `${count} ${plural.select(count) === 'one' ? one : other}`
-}
-
-export function EventReport({ report, cashFloatCents }: Props) {
+export function EventReport({ report, cashFloatCents, children }: Props) {
   const detailId = useId()
   const cupsId = useId()
   const sold = report.salesCount > 0
@@ -129,6 +127,7 @@ export function EventReport({ report, cashFloatCents }: Props) {
               </Typography>
             </Box>
           )}
+          {children}
         </Stack>
       </Box>
     </Stack>

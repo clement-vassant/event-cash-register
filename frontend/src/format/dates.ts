@@ -8,6 +8,11 @@ export function formatIsoDate(isoDate: string): string {
   return fullDate.format(new Date(year, month - 1, day))
 }
 
+// An instant → "dimanche 13 juin 2027", the day it falls on in the time zone of the device.
+export function formatDay(instant: Date): string {
+  return fullDate.format(instant)
+}
+
 // An instant → "13/06/2027 à 23:10", in the time zone of the device.
 export function formatDateTime(isoInstant: string): string {
   const instant = new Date(isoInstant)
