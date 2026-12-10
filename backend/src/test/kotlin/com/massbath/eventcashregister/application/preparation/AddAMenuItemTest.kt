@@ -23,6 +23,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
 import com.massbath.eventcashregister.domain.event.addAMenuItem
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.ChangedMeanwhileEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
@@ -322,5 +323,18 @@ class AddAMenuItemTest {
         // Then
         refusal shouldBe EventNotInPreparation::class
         assertThat(events).hasEventUnchanged(openEvent)
+    }
+
+    @Test
+    fun `should refuse to add an item once the stand is closed and leave the event closed`() {
+        // Given
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        // When
+        val refusal = refusalOf { addAMenuItem(ourAssociation, addLemonade(closedEvent.id, "Waffle", Category.FOOD, 300)) }
+
+        // Then
+        refusal shouldBe EventNotInPreparation::class
+        assertThat(events).hasEventUnchanged(closedEvent).hasClosedEvent(closedEvent.id)
     }
 }

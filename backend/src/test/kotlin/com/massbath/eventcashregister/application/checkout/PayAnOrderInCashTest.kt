@@ -8,6 +8,7 @@ import com.massbath.eventcashregister.domain.error.InvalidQuantity
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.error.StandLendsNoCups
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -345,6 +346,20 @@ class PayAnOrderInCashTest {
 
         // Then
         refusal shouldBe EventNotFound::class
+        assertThat(sales).hasNoSale()
+    }
+
+    @Test
+    fun `should refuse an order paid in cash once the stand closed during it, and record no sale`() {
+        // Given the order holds 2 lemonades, then the organizer closes the stand
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.closeTheStand(clock.instant()).also(events::save)
+
+        // When the volunteer has the order paid in cash
+        val refusal = refusalOf { villageFair.payInCash(aSaleId(), lemonadeId to 2) }
+
+        // Then
+        refusal shouldBe StandClosed::class
         assertThat(sales).hasNoSale()
     }
 }

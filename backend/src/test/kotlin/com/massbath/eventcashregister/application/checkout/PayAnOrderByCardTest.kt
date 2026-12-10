@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixt
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
 import com.massbath.eventcashregister.domain.error.NothingToPay
 import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.error.StandTakesNoCardPayments
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
@@ -276,6 +277,20 @@ class PayAnOrderByCardTest {
 
         // Then the payment terminal is checked before the order: not StandLendsNoCups
         refusal shouldBe StandTakesNoCardPayments::class
+        assertThat(sales).hasNoSale()
+    }
+
+    @Test
+    fun `should refuse an order paid by card once the stand closed during it, and record no sale`() {
+        // Given the order holds 2 lemonades, then the organizer closes the stand
+        val villageFair = givenTheVillageFairOpen()
+        villageFair.closeTheStand(clock.instant()).also(events::save)
+
+        // When the volunteer has the order paid by card
+        val refusal = refusalOf { villageFair.payByCard(aSaleId(), lemonadeId to 2) }
+
+        // Then
+        refusal shouldBe StandClosed::class
         assertThat(sales).hasNoSale()
     }
 }

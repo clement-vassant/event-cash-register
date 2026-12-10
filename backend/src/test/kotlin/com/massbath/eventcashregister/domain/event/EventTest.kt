@@ -3,7 +3,9 @@ package com.massbath.eventcashregister.domain.event
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.ourAssociation
 import com.massbath.eventcashregister.domain.money.Money
 import org.assertj.core.api.Assertions.assertThat
+import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 
@@ -24,7 +26,24 @@ class EventTest {
         assertThat(event.status).isEqualTo(EventStatus.OPEN)
     }
 
-    private fun storedVillageFair(status: EventStatus): Event =
+    @Test
+    fun `an event stored with its stand closed is read back closed, with the time its stand was closed at`() {
+        val event = storedVillageFair(EventStatus.CLOSED, closedAt = Instant.parse("2027-06-13T21:10:00Z"))
+
+        assertThat(event).isInstanceOf(ClosedEvent::class.java)
+        assertThat(event.status).isEqualTo(EventStatus.CLOSED)
+        assertThat((event as ClosedEvent).closedAt).isEqualTo(Instant.parse("2027-06-13T21:10:00Z"))
+    }
+
+    @Test
+    fun `an event stored closed without the time its stand was closed at is not read back`() {
+        assertThatThrownBy { storedVillageFair(EventStatus.CLOSED, closedAt = null) }.isInstanceOf(IllegalStateException::class.java)
+    }
+
+    private fun storedVillageFair(
+        status: EventStatus,
+        closedAt: Instant? = null,
+    ): Event =
         Event.hydrate(
             id = EventId(UUID.randomUUID()),
             association = ourAssociation,
@@ -36,6 +55,7 @@ class EventTest {
             cupDeposit = CupDeposit.hydrate(Money.ofCents(0)),
             paymentTerminal = PaymentTerminal.AVAILABLE,
             status = status,
+            closedAt = closedAt,
             version = 0,
         )
 }

@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.domain.error.EventNotFound
 import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.StandClosed
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventId
@@ -9,6 +10,7 @@ import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuItem
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryEventRepository
 import com.massbath.eventcashregister.infrastructure.persistence.InMemoryStandRepository
@@ -114,5 +116,18 @@ class ShowTheCashRegisterTest {
 
         refusal shouldBe EventNotFound::class
         assertThat(events).hasNoEvent()
+    }
+
+    @Test
+    fun `should refuse to show the cash register of a closed stand to a volunteer still in it`() {
+        // Given
+        val event = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade, crepeId to crepe)))
+
+        // When
+        val refusal = refusalOf { showTheCashRegister(event.id) }
+
+        // Then
+        refusal shouldBe StandClosed::class
+        assertThat(events).hasEventUnchanged(event).hasClosedEvent(event.id)
     }
 }

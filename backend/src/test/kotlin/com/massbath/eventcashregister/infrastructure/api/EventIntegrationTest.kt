@@ -477,6 +477,24 @@ class EventIntegrationTest : IntegrationTest() {
         }
 
         @Test
+        fun `should list an event whose stand is closed as closed`() {
+            // Given
+            val organizer = logInAsAnotherAssociation()
+            val self = prepareAnEvent(anEvent("Christmas market", "2026-12-04"), organizer).body().link("self")
+            val lemonade = """{"name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200}"""
+            follow(follow(self, organizer).body().link("addAMenuItem"), organizer, lemonade).andExpect { status { isCreated() } }
+            follow(follow(self, organizer).body().link("openTheStand"), organizer).andExpect { status { isNoContent() } }
+            follow(follow(self, organizer).body().link("closeTheStand"), organizer).andExpect { status { isNoContent() } }
+
+            // When / Then
+            listMyEvents(organizer).andExpect {
+                status { isOk() }
+                jsonPath("$.events[0].name") { value("Christmas market") }
+                jsonPath("$.events[0].status") { value("CLOSED") }
+            }
+        }
+
+        @Test
         fun `should refuse to list events without an organizer session`() {
             listMyEvents().andExpect {
                 status { isUnauthorized() }
