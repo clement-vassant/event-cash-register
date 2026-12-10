@@ -882,7 +882,8 @@ export type CupReturnRefusalCode =
   | "STAND_LENDS_NO_CUPS"
   | "CUP_RETURN_ALREADY_RECORDED"
   | "EVENT_NOT_FOUND"
-  | "EVENT_NOT_OPEN";
+  | "EVENT_NOT_OPEN"
+  | "STAND_CLOSED";
 
 // As DomainExceptionHandler answers each refusal to return cups (CashRegisterIntegrationTest of the back).
 function cupReturnRefusal(
@@ -919,6 +920,7 @@ function cupReturnRefusal(
       "Event not open",
       "The stand of the event is not open.",
     ],
+    STAND_CLOSED: STAND_CLOSED_PROBLEM,
   };
   const [status, title, detail] = problems[code];
   return problem(status, title, detail, path, { errors: [code] });

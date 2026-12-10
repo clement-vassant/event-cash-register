@@ -48,6 +48,7 @@ import {
   findRefundReminder,
   findReturnedCupsAlert,
   findSaleRecorded,
+  findStandClosed,
   keepCountingButton,
   menuLine,
   orderBar,
@@ -909,6 +910,25 @@ describe("Return cups", () => {
       expect(
         screen.getByRole("textbox", { name: "Code d'accès" }),
       ).toBeInTheDocument();
+      expect(keptReturnedCupsOnThePhone(VILLAGE_FAIR_ID)).toBeNull();
+      expect(keptOrderOnThePhone(VILLAGE_FAIR_ID)).toEqual({
+        quantities: {},
+        cups: 0,
+      });
+    });
+  });
+
+  describe("when the stand was closed while refunding", () => {
+    it("reads « La caisse est fermée. » and forgets the returned cups and the order of the phone", async () => {
+      const { user } = await openTheCashRegister({ kept: oneCrepe });
+      await waitForTotal("Total : 2,50 €");
+      await countReturnedCups(user, 2);
+      server.use(cupReturnRefusedOnce("STAND_CLOSED"));
+
+      await refundAndConfirm(user);
+
+      expect(await findStandClosed()).toBeInTheDocument();
+      expect(queryReturnedCupsFrame()).not.toBeInTheDocument();
       expect(keptReturnedCupsOnThePhone(VILLAGE_FAIR_ID)).toBeNull();
       expect(keptOrderOnThePhone(VILLAGE_FAIR_ID)).toEqual({
         quantities: {},
