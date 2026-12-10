@@ -15,8 +15,7 @@ class ListTheSales(
         association: AssociationId,
         eventId: EventId,
     ): SalesView {
-        val event = events.getServed(eventId, association)
-        val sales = sales.allOf(event.id)
-        return SalesView.from(sales.mostRecentFirst())
+        events.getServed(eventId, association)
+        return SalesView.from(sales.allOf(eventId).mostRecentFirst())
     }
 }
