@@ -65,7 +65,7 @@ Feature: Close the stand
     Example: A closed event only offers its report
       Given the organizer closed the stand of « Fête du village »
       When the organizer shows « Fête du village »
-      Then the event offers only `SHOW_THE_EVENT_REPORT`
+      Then the event offers only `SHOW_THE_EVENT_REPORT` and `LIST_THE_SALES`
       And its page shows neither « Ouvrir la buvette » nor « Clôturer la buvette »
 
     Scenario Outline: A change sent anyway is refused

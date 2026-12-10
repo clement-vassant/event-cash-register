@@ -39,7 +39,7 @@ Feature: Open the stand
     Example: An open event offers no change
       Given the stand of « Fête du village » is open
       When the organizer shows « Fête du village »
-      Then the event offers only `CLOSE_THE_STAND` and `SHOW_THE_EVENT_REPORT`
+      Then the event offers only `CLOSE_THE_STAND`, `SHOW_THE_EVENT_REPORT` and `LIST_THE_SALES`
       And its page shows neither « Ajouter un article », « Modifier » nor « Retirer »
 
     Scenario Outline: A change sent anyway is refused
