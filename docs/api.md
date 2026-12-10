@@ -282,26 +282,28 @@ Sans session organisateur, la route répond 401 « Organizer session required »
 
 ### `GET /api/events/{eventId}/report` : afficher le bilan de l'événement
 
-Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. Le bilan se calcule à chaque lecture, d'après les ventes de l'événement, son fond de caisse et sa carte figée ; il n'est jamais enregistré.
+Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. Le bilan se calcule à chaque lecture, d'après les ventes de l'événement, ses retours de gobelets, son fond de caisse et sa carte figée ; il n'est jamais enregistré.
 
 - 200 :
 
 ```json
 {"provisional": true,
- "salesCount": 2, "totalPaidCents": 1100, "paidInCashCents": 850, "paidByCardCents": 250, "expectedCashCents": 15850,
+ "salesCount": 2, "totalPaidCents": 1100, "paidInCashCents": 850, "paidByCardCents": 250, "expectedCashCents": 15750,
  "lines": [{"name": "Limonade 25 cl", "quantitySold": 2, "amountCents": 400},
            {"name": "Crêpe", "quantitySold": 2, "amountCents": 500}],
  "itemsTotalCents": 900,
  "lendsCups": true, "cupsLent": 2, "cupDepositsPaidCents": 200,
+ "cupsReturned": 1, "cupDepositsRefundedCents": 100, "cupsNotReturned": 1,
  "cancelledSalesCount": 1, "cancelledSalesTotalCents": 200,
  "_links": {"self": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
 ```
 
-- `provisional` vaut `true` tant que la buvette est ouverte : le bilan bouge avec chaque vente ; `false` une fois la buvette clôturée.
+- `provisional` vaut `true` tant que la buvette est ouverte : le bilan bouge avec chaque vente et chaque retour de gobelets ; `false` une fois la buvette clôturée.
 - Seules les ventes payées comptent dans `salesCount`, `totalPaidCents` (consignes comprises), `paidInCashCents`, `paidByCardCents`, `lines`, `cupsLent` et `cupDepositsPaidCents` ; les ventes annulées se comptent à part, dans `cancelledSalesCount` et `cancelledSalesTotalCents`.
-- `expectedCashCents`, les espèces attendues dans la caisse, est le fond de caisse plus les ventes payées en espèces.
+- `expectedCashCents`, les espèces attendues dans la caisse, est le fond de caisse plus les ventes payées en espèces, moins les consignes rendues (`cupDepositsRefundedCents`), toujours rendues en espèces, même pour des gobelets dont la consigne a été payée par carte.
+- `cupsReturned` et `cupDepositsRefundedCents` additionnent les retours de gobelets de l'événement (voir [`POST /api/cash-registers/{eventId}/cup-returns`](#post-apicash-registerseventidcup-returns--rendre-des-gobelets)). `cupsNotReturned` est `cupsLent` moins `cupsReturned` : il est négatif quand plus de gobelets sont revenus que les ventes payées n'en comptent (une vente annulée, une vente jamais enregistrée).
 - `lines` liste chaque article de la carte, dans l'ordre de la carte, vendu ou non (`quantitySold` à 0 et `amountCents` à 0) ; `itemsTotalCents` additionne les lignes, sans les consignes.
-- `lendsCups` dit si la buvette prête des gobelets ; le front ne montre les gobelets que d'après lui.
+- `lendsCups` dit si la buvette prête des gobelets ; le front ne montre les gobelets que d'après lui, et, sans vente payée, seulement si des gobelets sont revenus (`cupsReturned` au-dessus de 0).
 - `_links` : `self` seulement.
 
 | Code d'erreur | Statut | `title` | Cas |
@@ -491,9 +493,9 @@ Le front l'atteint par le lien `returnCups` de la caisse, présent seulement si 
 |---|---|---|---|
 | `NO_CUPS_TO_RETURN` | 400 | No cups to return | `cups` à 0 ou négatif |
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu |
-| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement n'est pas ouvert |
-| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
+| `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée : aucun retour n'est enregistré |
 | `STAND_LENDS_NO_CUPS` | 400 | Stand lends no cups | la buvette ne prête pas de gobelets, et n'en reprend pas |
 | `CUP_RETURN_ALREADY_RECORDED` | 409 | Cup return already recorded | un autre nombre de gobelets, ou un autre événement, déjà remboursé sous ce `cupReturnId` |
 
-Une buvette qui ne prête pas de gobelets, ou qui n'est pas ouverte, ne donne pas le lien `returnCups` : `STAND_LENDS_NO_CUPS` et `EVENT_NOT_OPEN` ne s'atteignent qu'en construisant l'adresse. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », et aucun retour n'est enregistré. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
+Une buvette qui ne prête pas de gobelets, ou qui n'est pas ouverte, ne donne pas le lien `returnCups` : `STAND_LENDS_NO_CUPS` et `EVENT_NOT_OPEN` ne s'atteignent qu'en construisant l'adresse, et `STAND_CLOSED` qu'avec un lien lu avant la clôture. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), la route répond 401 « Volunteer session required », et aucun retour n'est enregistré. Un JSON mal formé donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`.
