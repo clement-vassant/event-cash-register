@@ -47,6 +47,17 @@ Ce que couvre la version en cours et les règles métier transverses : [docs/pro
 
 Tests orientés comportement, centrés sur les use cases : surtout des tests de use case avec des adaptateurs en mémoire (**jamais de mock** : de vrais objets et des faux codés à la main testent le comportement et survivent à un refactoring, là où un mock fige les appels), puis des tests d'intégration (`*IntegrationTest` : toute l'application, de la requête HTTP au vrai PostgreSQL, une fois par route), des tests de repository sur un vrai PostgreSQL (Testcontainers, déclaré en `@ServiceConnection` dans `TestcontainersConfiguration`), peu de tests unitaires de domaine. Les *Then* passent par des assertions custom AssertJ (`testing/EventAssertions.kt`) écrites dans le langage du métier. Côté front, des tests d'écran Vitest + Testing Library avec l'API simulée par MSW. Les parcours de bout en bout sont des tests Playwright dans `e2e/`.
 
+## Fini
+
+Une PR est finie, et passe prête pour revue, quand :
+
+- `mise run check` passe et la CI de la PR est verte ;
+- chaque `Example` de la spec du use case (et chaque ligne d'un `Scenario Outline`) a son test, au bon niveau du diamant ; les parcours e2e du use case sont ajoutés et toute la suite e2e rejouée, sur un poste ou dans la CI, quand il est livré de bout en bout ;
+- la doc suit (case « Doc » de la PR remplie) et chaque remarque durable d'un humain est reportée à sa place ;
+- `code-reviewer` a relu le diff fini une fois, et ses points bloquants sont corrigés.
+
+Relire avant, à chaque étape, coûte sans rien trouver de plus : les tests, ArchUnit, ktlint et la CI donnent déjà un retour précis au fil de l'eau.
+
 ## Déroulé d'un use case
 
 1. Spec du use case → **`bdd-writer`** découvre les règles et les exemples (Example Mapping), rend les questions ouvertes à l'humain, puis formule les scénarios en Gherkin → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, l'humain qui porte le sujet tranche.
@@ -69,4 +80,4 @@ Les utiliser plutôt que tout faire dans la conversation principale :
 | `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
 | `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
 | `doc-writer` | dans chaque PR, use case ou non (commande, CI, configuration…), après le code et les tests et avant le feu vert : guide des fonctionnalités par rôle (`docs/features.md`), README, CONTRIBUTING, doc technique et spec vivante dans `docs/`, d'après le diff ; remplit la case « Doc » de la PR |
-| `code-reviewer` | avant d'ouvrir ou de finaliser une PR : relit le diff contre ces règles |
+| `code-reviewer` | une fois, sur le diff fini, avant de passer la PR prête pour revue : relit le diff contre ces règles et la définition de « fini » |
