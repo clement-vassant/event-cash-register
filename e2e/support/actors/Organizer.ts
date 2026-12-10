@@ -11,6 +11,7 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { MyEventsScreen } from '../screens/MyEventsScreen';
 import { MenuSection, type MenuItemField, type MenuItemForm } from '../screens/MenuSection';
 import { PaymentTerminalRow } from '../screens/PaymentTerminalRow';
+import { SalesSection, type ListedSale } from '../screens/SalesSection';
 import { NewEventScreen, type NewEventField, type NewEventForm } from '../screens/NewEventScreen';
 import { ShareCashRegisterPanel } from '../screens/ShareCashRegisterPanel';
 import { StandClosing } from '../screens/StandClosing';
@@ -29,6 +30,7 @@ export class Organizer {
   private readonly standOpening: StandOpening;
   private readonly standClosing: StandClosing;
   private readonly reportScreen: EventReportScreen;
+  private readonly salesSection: SalesSection;
   private readonly sharePanel: ShareCashRegisterPanel;
   private readonly volunteerCashRegister: VolunteerCashRegisterScreen;
   private readonly adminBanner: AdminBanner;
@@ -47,6 +49,7 @@ export class Organizer {
     this.standOpening = new StandOpening(page);
     this.standClosing = new StandClosing(page);
     this.reportScreen = new EventReportScreen(page);
+    this.salesSection = new SalesSection(page);
     this.sharePanel = new ShareCashRegisterPanel(page);
     this.volunteerCashRegister = new VolunteerCashRegisterScreen(page);
     this.adminBanner = new AdminBanner(page);
@@ -278,6 +281,11 @@ export class Organizer {
   /** From the event page, through « Bilan provisoire » while the stand is open, « Bilan » once it is closed. */
   async opensTheReport(title: ReportTitle): Promise<void> {
     await this.reportScreen.openFromTheEventPage(title);
+  }
+
+  /** In « Ventes », under the report: opens the folded sale on its items and its cups. */
+  async opensTheSale(sale: ListedSale): Promise<void> {
+    await this.salesSection.open(sale);
   }
 
   /** The absolute link « Partager la caisse aux bénévoles » shows (what its QR code encodes), to hand to a volunteer. */
@@ -553,6 +561,16 @@ export class Organizer {
   async readsTheCancelledSalesApart(count: string, countsInNoTotal: string): Promise<void> {
     await this.reportScreen.expectLine(count);
     await this.reportScreen.expectLine(countsInNoTotal);
+  }
+
+  /** In « Ventes », under the report: exactly these sales, the most recent first, each folded, under the day they were paid. */
+  async readsTheSalesMostRecentFirst(sales: ListedSale[]): Promise<void> {
+    await this.salesSection.expectSales(sales);
+  }
+
+  /** The opened sale holds exactly these lines: `2 × Lemonade 25 cl`, then `2 gobelets`. */
+  async readsWhatTheSaleHolds(sale: ListedSale, lines: string[]): Promise<void> {
+    await this.salesSection.expectOpenedOn(sale, lines);
   }
 
   async seesTheLightTheme(): Promise<void> {
