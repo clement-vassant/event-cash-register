@@ -405,7 +405,7 @@ Toujours en espèces : la consigne se rend en espèces, même si le client l'ava
 
 À part de la commande : rendre des gobelets ne touche pas à la commande en cours, ni à ses articles, ni à ses gobelets, ni à son total. Un client qui rapporte 2 gobelets et reprend une « Crêpe » se fait rendre 2,00 €, puis paie 2,50 €. L'app ne compare pas les gobelets rendus aux gobelets vendus : vous pouvez en rembourser plus que les ventes n'en comptent, l'écart se lit dans le bilan de l'organisateur.
 
-Le rappel de ce qu'il faut rendre disparaît au premier changement de la commande, quand vous la videz, quand vous changez les gobelets rendus ou quand la page se recharge. Encaisser la commande en cours telle quelle le laisse affiché, à côté de « Vente enregistrée ». Pendant l'étape « Carte » et pendant l'enregistrement d'une vente, « + », « − » et « Rembourser la consigne » ne répondent pas.
+Le rappel de ce qu'il faut rendre disparaît au premier changement de la commande, quand vous la videz, quand vous annulez la vente que vous venez d'encaisser (sa commande revient), quand vous changez les gobelets rendus ou quand la page se recharge. Encaisser la commande en cours telle quelle le laisse affiché, à côté de « Vente enregistrée ». Pendant l'étape « Carte » et pendant l'enregistrement d'une vente, « + », « − » et « Rembourser la consigne » ne répondent pas.
 
 Ce que l'app retient : les gobelets comptés et pas encore remboursés restent sur le téléphone, même si la page se recharge ou si l'onglet se ferme. Chaque bénévole compte les siens sur son téléphone : plusieurs bénévoles peuvent rendre des gobelets en même temps.
 

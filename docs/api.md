@@ -481,11 +481,11 @@ Le front l'atteint par le lien `returnCups` de la caisse, présent seulement si 
 - 201 :
 
 ```json
-{"id": "<uuid>", "cups": 2, "refundCents": 200, "_links": {}}
+{"id": "<uuid>", "cups": 2, "refundCents": 200}
 ```
 
 - `refundCents` est ce que le bénévole rend au client, en espèces : `cups` multiplié par la consigne gobelet de la buvette. C'est l'API qui le calcule.
-- `_links` est vide : un retour de gobelets n'offre aucune action, il ne s'annule pas. Pas de `self`, faute de route de lecture d'un retour.
+- Pas de `_links` : un retour de gobelets n'offre aucune action, il ne s'annule pas, et n'a pas de route de lecture (donc pas de `self`).
 - Rejouer le même `cupReturnId` avec le même nombre de gobelets répond de nouveau 201 avec le même retour, qui garde l'heure à laquelle il a été enregistré la première fois. Le même `cupReturnId` avec un autre nombre de gobelets, ou pour un autre événement, est refusé (`CUP_RETURN_ALREADY_RECORDED`), et le retour enregistré reste tel quel.
 - Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : le nombre de gobelets est vérifié avant que la buvette soit lue, si bien que 0 gobelet reçoit `NO_CUPS_TO_RETURN` même pour une buvette qui ne prête pas de gobelets.
 
