@@ -48,4 +48,15 @@ interface EventRepository {
             is OpenEvent -> event
             is ClosedEvent -> throw StandClosed()
         }
+
+    /** The event whose stand opened, open or closed since. */
+    fun getServed(
+        id: EventId,
+        association: AssociationId,
+    ): ServedEvent =
+        // Exhaustive on purpose: each new state of the event will have to say whether its stand opened.
+        when (val event = getBy(id, association)) {
+            is EventInPreparation -> throw EventNotOpen()
+            is ServedEvent -> event
+        }
 }

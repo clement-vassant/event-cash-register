@@ -30,6 +30,6 @@ interface SaleRepository {
         saleId: SaleId,
     ): Sale = find(saleId)?.takeIf { it.isOf(eventId) } ?: throw SaleNotFound()
 
-    /** Every sale recorded for [eventId], paid and cancelled, in the order they were paid. */
+    /** Every sale recorded for [eventId], paid and cancelled, in no particular order: [Sales] puts them in order. */
     fun allOf(eventId: EventId): Sales
 }

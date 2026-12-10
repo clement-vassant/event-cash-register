@@ -11,4 +11,5 @@ enum class EventAction {
     OPEN_THE_STAND,
     CLOSE_THE_STAND,
     SHOW_THE_EVENT_REPORT,
+    LIST_THE_SALES,
 }

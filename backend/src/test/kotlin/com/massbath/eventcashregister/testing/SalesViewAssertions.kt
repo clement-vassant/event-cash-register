@@ -13,13 +13,17 @@ fun assertThat(view: SalesView): SalesViewAssert = SalesViewAssert(view)
 class SalesViewAssert(
     view: SalesView,
 ) : AbstractAssert<SalesViewAssert, SalesView>(view, SalesViewAssert::class.java) {
-    fun listsNoSale(): SalesViewAssert = listsInOrder()
+    fun listsNoSale(): SalesViewAssert = listsInOrder(emptyList())
 
-    /** The sales listed are exactly these, in this order. */
-    fun listsInOrder(vararg ids: SaleId): SalesViewAssert {
+    /** The sales listed are exactly these, in this order: a list, as Kotlin takes no vararg of a value class. */
+    fun listsInOrder(ids: List<SaleId>): SalesViewAssert {
         val listed = actual.sales.map { it.id }
         val expected = ids.map { it.value }
-        if (listed != expected) failWithActualExpectedAndMessage(listed, expected, "Expected the sales %s to be listed but found %s", expected, listed)
+        if (listed !=
+            expected
+        ) {
+            failWithActualExpectedAndMessage(listed, expected, "Expected the sales %s to be listed but found %s", expected, listed)
+        }
         return this
     }
 

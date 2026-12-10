@@ -78,6 +78,7 @@ data class EventLinks(
     val openTheStand: Link?,
     val closeTheStand: Link?,
     val showTheEventReport: Link?,
+    val listTheSales: Link?,
 )
 
 // No self link: a menu item has no route of its own, it is read with its event.
@@ -179,6 +180,7 @@ class EventController(
                     closeTheStand = actions.ifPresent(EventAction.CLOSE_THE_STAND) { linkTo(StandClosingController::close, id) },
                     showTheEventReport =
                         actions.ifPresent(EventAction.SHOW_THE_EVENT_REPORT) { linkTo(EventReportController::show, id) },
+                    listTheSales = actions.ifPresent(EventAction.LIST_THE_SALES) { linkTo(SalesController::list, id) },
                 ),
         )
 

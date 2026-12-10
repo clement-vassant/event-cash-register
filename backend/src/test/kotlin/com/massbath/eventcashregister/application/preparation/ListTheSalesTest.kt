@@ -92,7 +92,7 @@ class ListTheSalesTest {
         val view = listTheSalesOf(villageFair.id)
 
         // Then
-        assertThat(view).listsInOrder(lastSale, middleSale, firstSale)
+        assertThat(view).listsInOrder(listOf(lastSale, middleSale, firstSale))
     }
 
     @Test
@@ -116,7 +116,7 @@ class ListTheSalesTest {
         val view = listTheSalesOf(villageFair.id)
 
         // Then
-        assertThat(view).listsInOrder(villageFairSale)
+        assertThat(view).listsInOrder(listOf(villageFairSale))
     }
 
     // Rule: Each sale shows what was paid, how and when
@@ -174,7 +174,7 @@ class ListTheSalesTest {
         val view = listTheSalesOf(villageFair.id)
 
         // Then
-        assertThat(view).listsInOrder(saleId)
+        assertThat(view).listsInOrder(listOf(saleId))
     }
 
     @Test

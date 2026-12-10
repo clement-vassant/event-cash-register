@@ -840,6 +840,47 @@
         ]
       }
     },
+    "/api/events/{eventId}/sales": {
+      "get": {
+        "operationId": "salesList",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesResponse"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "sales-controller"
+        ]
+      }
+    },
     "/api/events/{id}": {
       "get": {
         "operationId": "eventShow",
@@ -1051,6 +1092,9 @@
             "$ref": "#/components/schemas/Link"
           },
           "closeTheStand": {
+            "$ref": "#/components/schemas/Link"
+          },
+          "listTheSales": {
             "$ref": "#/components/schemas/Link"
           },
           "openTheStand": {
@@ -1298,6 +1342,68 @@
         "required": [
           "href",
           "method"
+        ]
+      },
+      "ListedSaleLineResponse": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "name",
+          "quantity"
+        ]
+      },
+      "ListedSaleResponse": {
+        "type": "object",
+        "properties": {
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cups": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedSaleLineResponse"
+            }
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "paymentMethod": {
+            "type": "string",
+            "enum": [
+              "CASH",
+              "CARD"
+            ]
+          },
+          "totalCents": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "cups",
+          "id",
+          "lines",
+          "paidAt",
+          "paymentMethod",
+          "totalCents"
         ]
       },
       "LogInBody": {
@@ -1677,6 +1783,24 @@
           "id",
           "paymentMethod",
           "totalCents"
+        ]
+      },
+      "SalesResponse": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/SelfLink"
+          },
+          "sales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedSaleResponse"
+            }
+          }
+        },
+        "required": [
+          "_links",
+          "sales"
         ]
       },
       "SelfLink": {
