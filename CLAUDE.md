@@ -13,8 +13,8 @@ Ce que couvre la version en cours et les règles métier transverses : [docs/pro
 - **Un worktree git par thread, PR ouverte tôt** : chaque thread travaille dans son propre worktree (jamais dans la copie de travail d'un humain ni d'un autre thread) et ouvre sa pull request, en brouillon, dès son premier commit poussé ; elle passe prête pour revue quand le use case est fini.
 - **Amélioration continue** : toute remarque d'un humain qui vaut règle durable (revue de PR, échange sur un sujet) est reportée, dans la PR du sujet en cours, pour qu'il n'ait pas à la redire. Elle va là où elle servira, sans mélanger produit et méthode :
   - une décision produit (use case, règle métier, périmètre d'une version) va dans `docs/` : `docs/use-cases/`, `docs/product-scope.md`, `docs/glossary.md` ;
-  - une règle de méthode ou de code va dans ce fichier si elle est commune, dans l'agent concerné (`.claude/agents/`) ou un skill si elle est propre à son métier. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
-- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier illustrées par des exemples, en Gherkin `Feature` → `Rule` → `Example`, dans `docs/use-cases/`, sans nom de test) est validée. Les scénarios sont déclaratifs, en langage métier, et chaque exemple n'illustre qu'une règle : les règles de formulation vivent dans l'agent `bdd-writer`.
+  - une règle de méthode ou de code va dans ce fichier si elle est commune, dans le skill (`.claude/skills/`) ou l'agent (`.claude/agents/`) concerné si elle est propre à son métier. Le report de la règle reste dans la PR en cours, même quand l'appliquer ailleurs devient une demande à part.
+- **Démarche spec-driven, use case par use case** : exigences, puis design, puis tâches. On ne code un use case que lorsque sa spec (règles métier illustrées par des exemples, en Gherkin `Feature` → `Rule` → `Example`, dans `docs/use-cases/`, sans nom de test) est validée. Les scénarios sont déclaratifs, en langage métier, et chaque exemple n'illustre qu'une règle : les règles de formulation vivent dans le skill `writing-bdd-scenarios`.
 - **Une proposition à valider (spec, plan, revue, changement de méthode) se présente selon le skill `presenting-a-proposal`** : les décisions de l'humain d'abord, un exemple réel dessiné, ce qui casse, le détail replié ; une révision ne montre que ce qui change. Ses schémas (parcours, états, échanges) suivent le skill `drawing-a-mermaid-diagram` : du texte Mermaid dans le Markdown, jamais d'image exportée.
 - **Pas de changement sans test**, écrit avant le code (outside-in). **TDD minimal** : pas plus de code de production que ce que demandent les tests du use case en cours ; ni classe, ni champ d'API, ni type front, ni action « pour plus tard ».
 - **Avant de pousser :** `mise run check` (ktlint et tests du back, ESLint, types, tests et build du front, syntaxe des schémas Mermaid de la doc) ; la CI lance les mêmes tâches. `mise run back:format` corrige le style du back. `mise tasks` liste toutes les tâches.
@@ -60,23 +60,30 @@ Relire avant, à chaque étape, coûte sans rien trouver de plus : les tests, Ar
 
 ## Déroulé d'un use case
 
-1. Spec du use case → **`bdd-writer`** découvre les règles et les exemples (Example Mapping), rend les questions ouvertes à l'humain, puis formule les scénarios en Gherkin → **`ddd-modeler`** challenge le modèle ; ses propositions vont en suggestions dans les docs, l'humain qui porte le sujet tranche.
-2. Si le use case touche l'interface → **`designer`** : questions, maquettes, choix de l'humain, plan.
-3. **`backend-test-writer`** écrit les tests rouges du back, puis le code les fait passer.
-4. **`frontend-test-writer`** écrit les tests de l'écran, puis le code de l'écran.
-5. **`qa`** ajoute les parcours e2e du use case et rejoue toute la suite.
-6. **`doc-writer`** met la doc à jour dans la PR : guide des fonctionnalités (`docs/features.md`) et README pour ce que l'utilisateur peut désormais faire, doc technique (`docs/`) et spec vivante (`docs/use-cases/`) ; la session relit le diff, doc comprise, selon le skill `reviewing-the-diff`, avant de demander le feu vert.
+Le but : livrer le use case jusqu'à « fini », sans coder avant que l'humain qui porte le sujet ait validé sa spec, et son écran s'il en a un. L'ordre ci-dessous compte parce que chaque étape décide de la suivante ; dans une étape, la façon de faire est libre.
 
-## Agents spécialisés (`.claude/agents/`)
+1. **Spec** : les règles, les exemples et les questions ouvertes (skill `writing-bdd-scenarios`), puis **`ddd-modeler`** challenge le modèle ; l'humain tranche et valide la spec, présentée selon le skill `presenting-a-proposal`.
+2. **Écran**, si le use case touche l'interface : **`designer`** pose les questions, propose les maquettes, puis le plan, une fois que l'humain a choisi.
+3. **Back** : les tests rouges d'abord (skill `writing-backend-tests`), puis le code qui les fait passer.
+4. **Front** : les tests de l'écran d'abord (skill `writing-frontend-tests`), puis l'écran.
+5. **e2e** : **`qa`** ajoute les parcours du use case et rejoue toute la suite.
+6. **Doc** (skill `updating-the-docs`), puis la relecture du diff fini (skill `reviewing-the-diff`).
 
-Les utiliser plutôt que tout faire dans la conversation principale :
+## Sous-agents et skills
 
-| Agent | Quand |
+Un sous-agent part sans le contexte de la conversation : il relit le dépôt, et on ne voit que son résumé. Il vaut son coût pour un regard qui n'a pas écrit le travail, pour un long run qui remplirait le contexte, ou pour des tâches indépendantes à mener en parallèle. Le reste se fait dans la conversation, avec le skill du métier.
+
+| Sous-agent (`.claude/agents/`) | Quand |
 |---|---|
-| `bdd-writer` | au début de chaque use case, avant `ddd-modeler`, quand une remarque change un comportement attendu, et pour relire des scénarios : Example Mapping, questions ouvertes, scénarios Gherkin déclaratifs (`Feature` → `Rule` → `Example`), sans modifier de fichier |
-| `ddd-modeler` | à chaque use case, dès que sa spec est rédigée et avant de la proposer, ou quand une remarque touche le modèle : revue DDD tactique (skills NTCoding), sans modifier de fichier |
+| `ddd-modeler` | à chaque use case, dès que sa spec est rédigée et avant de la proposer, ou quand une remarque touche le modèle : revue DDD tactique (skills NTCoding), sans modifier de fichier, par un regard qui n'a pas écrit la spec |
 | `designer` | dès qu'un use case touche l'interface, avant tout code : questions UI et UX, maquettes vraiment différentes dans un canevas Design, puis le plan |
-| `backend-test-writer` | au début de chaque use case, avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'intégration, de repository |
-| `frontend-test-writer` | pour chaque écran, avant son code, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
-| `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec |
-| `doc-writer` | dans chaque PR, use case ou non (commande, CI, configuration…), après le code et les tests et avant le feu vert : guide des fonctionnalités par rôle (`docs/features.md`), README, CONTRIBUTING, doc technique et spec vivante dans `docs/`, d'après le diff ; remplit la case « Doc » de la PR |
+| `qa` | dès qu'un use case est implémenté de bout en bout (back et front) : ajoute ses tests e2e Playwright et rejoue toute la suite de non-régression, ou analyse un test e2e en échec ; un long run qui garde ses traces hors de la conversation |
+
+| Skill (`.claude/skills/`) | Quand |
+|---|---|
+| `writing-bdd-scenarios` | au début de chaque use case, quand une remarque change un comportement attendu, et pour relire des scénarios : Example Mapping, questions ouvertes, scénarios Gherkin déclaratifs (`Feature` → `Rule` → `Example`) |
+| `writing-backend-tests` | avant le code du back, puis à chaque changement de comportement ou bug : tests de use case, d'intégration, de repository |
+| `writing-frontend-tests` | avant le code d'un écran, puis à chaque changement ou bug d'affichage : tests Vitest + Testing Library, API simulée par MSW |
+| `updating-the-docs` | dans chaque PR, use case ou non, après le code et les tests : guide des fonctionnalités, README, CONTRIBUTING, doc technique et spec vivante, case « Doc » de la PR |
+| `reviewing-the-diff` | une fois, sur le diff fini, avant de passer la PR prête pour revue : relecture contre ces règles et la définition de « fini », dans la session |
+| `presenting-a-proposal`, `drawing-a-mermaid-diagram`, `object-calisthenics` | présenter une proposition à valider, dessiner un schéma, concevoir ou relire le domaine |

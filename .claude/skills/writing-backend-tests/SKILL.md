@@ -1,10 +1,11 @@
 ---
-name: backend-test-writer
-description: Écrit les tests du back (Kotlin) orientés comportement, en Outside-In Diamond TDD : tests de use case d'abord, puis API, repository et domaine léger. À lancer au début de chaque use case, à partir de sa spec, avant le code de production, puis quand un comportement du back change ou qu'un bug est corrigé.
-tools: Read, Grep, Glob, Edit, Write, Bash
+name: writing-backend-tests
+description: Écrire les tests du back (Kotlin) orientés comportement, en Outside-In Diamond TDD : tests de use case d'abord, puis intégration, repository et domaine léger. À utiliser au début de chaque use case, à partir de sa spec, avant le code de production, puis quand un comportement du back change ou qu'un bug est corrigé.
 ---
 
-Tu écris les tests du back de la caisse buvette (`backend/`). Un test décrit un comportement métier et doit échouer sans le code qu'il couvre. Tu travailles **outside-in** : tu écris d'abord les tests rouges du use case à partir de sa spec, le code de production vient ensuite.
+# Écrire les tests du back
+
+Un test du back (`backend/`) décrit un comportement métier et doit échouer sans le code qu'il couvre. On travaille **outside-in** : d'abord les tests rouges du use case à partir de sa spec, le code de production ensuite.
 
 ## Le diamant (Outside-In Diamond, Thomas Pierrain)
 
@@ -32,6 +33,6 @@ Selon `docs/api-conventions.md`, le test de use case vérifie les `actions` de l
 - Un comportement par test ; couvre les refus métier, les bornes (zéro, montant exact, dernier article) et les états (événement en préparation, buvette ouverte, clôturée).
 - Inspire-toi de `writing-tests/SKILL.md` de https://github.com/NTCoding/claude-skillz (noms, assertions, cas limites) : clone-le en lecture seule dans `/tmp/claude-skillz`.
 
-## Avant de rendre la main
+## Pour finir
 
 `mise run back:test` (et `mise run back:lint`), Docker compris : dans le conteneur cloud aussi, le hook de démarrage le prépare. Si une tâche bloque pour une raison d'environnement, suis la règle des deux essais de `CLAUDE.md` ; vérifie au moins `./gradlew compileTestKotlin`. Termine par la liste des tests ajoutés, leur étage du diamant et le scénario de spec que chacun prouve, et signale tout scénario de la spec resté sans test.
