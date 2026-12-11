@@ -45,7 +45,7 @@ Les comportements à couvrir sont ceux de la spec vivante, [docs/use-cases/](doc
 
 ## CI
 
-Sur chaque pull request, le workflow `CI` lance `mise run back:check` (description OpenAPI à jour comprise) et `back:build` si le back a changé, `mise run front:check` si le front a changé (un changement de `docs/openapi.json` lance les deux), `mise run docs:check` (job « Docs (Mermaid diagrams) ») si un Markdown de `docs/`, `.claude/` ou de la racine, ou `tools/mermaid-check/`, a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des parcours modifiés.
+Sur chaque pull request, le workflow `CI` lance `mise run back:check` (description OpenAPI à jour comprise) et `back:build` si le back a changé, `mise run front:check` si le front a changé (un changement de `docs/openapi.json` lance les deux), `mise run docs:check` (job « Docs (Mermaid diagrams) ») si un Markdown de `docs/`, `.claude/` ou de la racine, ou `tools/mermaid-check/`, a changé ; le job « CI ok » résume le tout. Le workflow `e2e` lance toute la suite Playwright sur l'app dans Docker et publie en commentaire de la PR le « Cahier de recette e2e » des seuls parcours ajoutés ou modifiés (une ligne changée dans le `test(…)`), avec le bilan de toute la suite.
 
 ## Règles
 

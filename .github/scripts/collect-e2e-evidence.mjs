@@ -1,24 +1,76 @@
 #!/usr/bin/env node
 // Builds the test book of a pull request from the Playwright JSON results: for each
-// journey of the given spec files, its Given / When / Then steps and its video, shown
-// inline. Writes the files to publish and the Markdown comment that shows them.
-// Usage: collect-e2e-evidence.mjs <results.json> <out-dir> <public-base-url> [spec files...]
+// journey the pull request adds or changes, its Given / When / Then steps and its video,
+// shown inline. Writes the files to publish and the Markdown comment that shows them.
+// Usage: collect-e2e-evidence.mjs <results.json> <out-dir> <public-base-url> <pr-files.json>
+//   pr-files.json: the pull request's files, as `gh api repos/{repo}/pulls/{pr}/files` gives them.
 // Env: SHA, REPORT_URL (the downloadable full report).
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { basename, join } from 'node:path';
 
-const [resultsFile, outDir, baseUrl, ...specFiles] = process.argv.slice(2);
+// The TypeScript compiler of the e2e suite finds where each test starts and ends.
+const ts = createRequire(join(process.cwd(), 'e2e', 'package.json'))('typescript');
+
+const [resultsFile, outDir, baseUrl, prFilesFile] = process.argv.slice(2);
 const results = JSON.parse(readFileSync(resultsFile, 'utf8'));
-const wanted = new Set(specFiles.map((file) => basename(file)));
+const prFiles = JSON.parse(readFileSync(prFilesFile, 'utf8'))
+  .filter((file) => file.status !== 'removed' && /^e2e\/tests\/.*\.spec\.ts$/.test(file.filename));
 mkdirSync(outDir, { recursive: true });
 
+// Lines of the new file that the patch adds, or next to which it removes lines.
+// No patch (a diff too large for the API): every line counts as changed.
+const changedLines = (patch) => {
+  if (patch === undefined) return null;
+  const lines = new Set();
+  let line = 0;
+  for (const row of patch.split('\n')) {
+    const hunk = row.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+    if (hunk) line = Number(hunk[1]);
+    else if (row.startsWith('+')) lines.add(line++);
+    else if (row.startsWith('-')) lines.add(line);
+    else if (!row.startsWith('\\')) line++;
+  }
+  return lines;
+};
+
+// First and last line of each test call, by the line it starts on (the line Playwright reports).
+const testRanges = (file) => {
+  const source = ts.createSourceFile(file, readFileSync(file, 'utf8'), ts.ScriptTarget.Latest, true);
+  const lineOf = (position) => source.getLineAndCharacterOfPosition(position).line + 1;
+  const ranges = new Map();
+  const visit = (node) => {
+    if (ts.isCallExpression(node) && /^test(\.(only|skip|fixme|fail|slow))?$/.test(node.expression.getText(source))) {
+      ranges.set(lineOf(node.getStart(source)), lineOf(node.getEnd()));
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return ranges;
+};
+
+const changes = new Map(prFiles.map((file) => {
+  const lines = changedLines(file.patch);
+  const ranges = testRanges(file.filename);
+  const touched = (start) => {
+    if (lines === null) return true;
+    const end = ranges.get(start) ?? start;
+    for (let line = start; line <= end; line++) if (lines.has(line)) return true;
+    return false;
+  };
+  return [basename(file.filename), touched];
+}));
+
+const all = [];
 const journeys = [];
 const walk = (suite, titles) => {
   const path = suite.title && !suite.title.endsWith('.ts') ? [...titles, suite.title] : titles;
   for (const spec of suite.specs ?? []) {
-    if (!wanted.has(basename(spec.file))) continue;
-    for (const test of spec.tests) journeys.push({ file: spec.file, title: [...path, spec.title].join(' › '), test });
+    for (const test of spec.tests) {
+      all.push(test);
+      if (changes.get(basename(spec.file))?.(spec.line)) journeys.push({ file: spec.file, title: [...path, spec.title].join(' › '), test });
+    }
   }
   for (const child of suite.suites ?? []) walk(child, path);
 };
@@ -57,17 +109,18 @@ const sections = journeys.map(({ file, title, test }, index) => {
   return lines.join('\n');
 });
 
-const count = (status) => journeys.filter(({ test }) => test.status === status).length;
-const tally = [['✅', count('expected'), 'réussi'], ['⚠️', count('flaky'), 'instable'], ['❌', count('unexpected'), 'en échec']]
+const tally = (tests) => [['✅', 'expected', 'réussi'], ['⚠️', 'flaky', 'instable'], ['❌', 'unexpected', 'en échec']]
+  .map(([i, status, word]) => [i, tests.filter((test) => test.status === status).length, word])
   .filter(([, n]) => n > 0).map(([i, n, word]) => `${i} ${n} ${word}${n > 1 ? 's' : ''}`).join(', ');
 const report = process.env.REPORT_URL ? `[rapport Playwright complet](${process.env.REPORT_URL}) (traces, à télécharger)` : 'rapport Playwright complet dans les artefacts du run';
+const suite = `La suite complète a tourné (${tally(all)}) ; ${report}.`;
 
 const header = [
   `## Cahier de recette e2e · \`${(process.env.SHA ?? '').slice(0, 7)}\``,
   '',
   journeys.length
-    ? `Parcours des specs e2e modifiées par cette PR : ${tally}. La suite complète a tourné ; ${report}.`
-    : `Aucune spec e2e modifiée par cette PR. La suite complète a tourné ; ${report}.`,
+    ? `Parcours ajoutés ou modifiés par cette PR : ${tally(journeys.map(({ test }) => test))}. ${suite}`
+    : `Aucun parcours e2e ajouté ou modifié par cette PR. ${suite}`,
   '',
 ];
 const summary = journeys.length
