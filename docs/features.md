@@ -243,7 +243,7 @@ Une fois la buvette ouverte, la page de l'événement affiche « Partager la cai
 
 1. Sur la page de l'événement, cliquez sur « Bilan provisoire » tant que la buvette est ouverte, ou sur « Bilan » une fois qu'elle est clôturée. La page du bilan s'ouvre (« Chargement du bilan… » le temps de le lire), avec le nom de l'événement et son état.
 2. Pendant le service, le bilan s'intitule « Bilan provisoire » : il bouge avec chaque vente et chaque retour de gobelets. « Calculé à 22:47 » dit l'heure à laquelle vous l'avez reçu ; cliquez sur « Actualiser » pour le relire (le bouton affiche « Actualisation… » pendant la lecture, et les chiffres précédents restent affichés).
-3. Une fois la buvette clôturée, il s'intitule « Bilan », avec l'heure de la clôture (« Clôturée le 13/06/2027 à 23:10 ») : il ne bouge plus, et n'a plus ni « Actualiser » ni « Calculé à ».
+3. Une fois la buvette clôturée, il s'intitule « Bilan », avec l'heure de la clôture (« Clôturée le 13/06/2027 à 23:10 ») : il ne bouge plus, sauf si vous annulez une vente après coup (voir [Annuler une vente après coup](#annuler-une-vente-après-coup)), et n'a plus ni « Actualiser » ni « Calculé à ».
 4. Pour revenir à la page de l'événement, cliquez sur « Retour à l'événement », en haut à gauche.
 
 Ce que l'app calcule pour vous :
@@ -270,11 +270,31 @@ Une vente annulée reste dans la liste, grisée, avec son total barré et l'heur
 
 Tant qu'aucune vente n'est enregistrée, pas même annulée, la partie « Ventes » ne s'affiche pas : le bilan dit déjà « Aucune vente enregistrée. ». « Actualiser » relit le bilan et les ventes ensemble, et « Calculé à » vaut pour les deux ; s'il ne peut pas relire les ventes, les chiffres et les ventes d'avant restent affichés sous « Impossible de joindre le serveur. Réessayez. ». Si le serveur ne donne pas les ventes à l'ouverture du bilan, le bilan s'affiche quand même, et la partie « Ventes » montre « Impossible de joindre le serveur. Réessayez. » avec le bouton « Réessayer », qui ne relit que les ventes (« Chargement des ventes… » pendant la lecture).
 
-La liste ne fait que montrer les ventes : on ne peut encore ni annuler ni corriger une vente depuis la liste.
+Depuis la liste, une vente payée s'annule (voir [Annuler une vente après coup](#annuler-une-vente-après-coup)) ; elle ne se modifie pas.
+
+### Annuler une vente après coup
+
+À quoi ça sert : retirer du bilan une vente enregistrée par erreur, par exemple retrouvée en comptant la caisse, quels que soient son âge et le téléphone qui l'a enregistrée. Vous le pouvez pendant le service comme une fois la buvette clôturée. La vente n'est pas effacée : elle reste dans la liste, comme annulée, et ne compte plus dans aucun total du bilan.
+
+1. Dans « Ventes », sous le bilan, ouvrez la vente (voir [Retrouver les ventes une par une](#retrouver-les-ventes-une-par-une)) : sous ses articles, cliquez sur « Annuler la vente ». Seule une vente payée le propose : une vente déjà annulée ne l'a pas.
+2. L'app demande, par exemple, « Annuler la vente de 4,00 € en espèces de 15:42 ? » (« Annuler la vente de 2,50 € par carte de 15:50 ? » pour une vente payée par carte). Cliquez sur « Annuler la vente » pour confirmer (le bouton affiche « Annulation… » pendant l'enregistrement), ou sur « Garder la vente » : rien ne change. Fermer la boîte de dialogue sans choisir garde aussi la vente.
+3. Dans la vente, qui reste ouverte à sa place, l'app confirme « Vente annulée : elle ne compte plus dans le bilan. ». Elle relit aussitôt l'événement, le bilan et les ventes : la vente se lit « Annulée à 22:30 », sans « Annuler la vente », et le bilan ne la compte plus, même une fois la buvette clôturée ; pendant le service, « Calculé à » donne l'heure de cette relecture. Cliquez sur « Voir le bilan » pour remonter en haut du bilan.
+
+L'app ne rappelle rien à rendre : le client est en général reparti, et s'il faut lui rendre de l'argent, c'est à vous de le faire. Il n'y a pas de motif à donner, et une vente annulée ne se rétablit pas. Une buvette clôturée le reste : la caisse des bénévoles ne rouvre pas.
+
+Ce que l'app signale, dans la vente concernée (un seul message à la fois dans la page) :
+
+| Situation | Ce qui se passe |
+|---|---|
+| La vente a déjà été annulée entre-temps, par un bénévole ou depuis un autre onglet | « Cette vente est déjà annulée. » ; les ventes sont relues, et la vente se lit annulée, à l'heure de sa première annulation (« Annulée à 15:44 ») |
+| L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » |
+| Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Cliquez de nouveau sur « Annuler la vente » : si le premier essai était passé, l'app répond « Cette vente est déjà annulée. ». « Garder la vente » referme la boîte de dialogue |
+| Le serveur ne répond pas quand l'app relit le bilan et les ventes | « Vente annulée : elle ne compte plus dans le bilan. » reste affiché, et « Impossible de joindre le serveur. Réessayez. » s'affiche au-dessus des chiffres et des ventes d'avant |
+| La session a expiré | L'app vous ramène à la connexion ; la vente n'est pas annulée |
 
 ### Clôturer la buvette
 
-À quoi ça sert : en fin d'événement, arrêter les ventes pour de bon et fermer la caisse des bénévoles, avant de compter la caisse avec le « Bilan ». Clôturez une fois les derniers clients servis et les derniers gobelets rendus : après la clôture, plus rien ne s'encaisse ni ne s'annule, et plus aucune consigne ne se rend.
+À quoi ça sert : en fin d'événement, arrêter les ventes pour de bon et fermer la caisse des bénévoles, avant de compter la caisse avec le « Bilan ». Clôturez une fois les derniers clients servis et les derniers gobelets rendus : après la clôture, plus rien ne s'encaisse ni ne s'annule à la caisse, et plus aucune consigne ne se rend. Vous pourrez encore annuler une vente depuis la liste des ventes (voir [Annuler une vente après coup](#annuler-une-vente-après-coup)).
 
 1. Sur la page de l'événement, sous son état « Ouverte », cliquez sur « Clôturer la buvette ». Le bouton est là dès que la buvette est ouverte, même si elle n'a rien vendu.
 2. L'app demande « Clôturer la buvette ? » et prévient : « Plus aucune vente ne pourra être enregistrée et les bénévoles n'auront plus accès à la caisse. La clôture est définitive. ». Cliquez sur « Clôturer la buvette » pour confirmer (le bouton affiche « Clôture… » pendant l'enregistrement), ou sur « Garder la buvette ouverte » : rien ne change, la buvette reste « Ouverte ».
@@ -391,7 +411,7 @@ Ce que l'app signale :
 3. L'app rappelle ce qu'il faut rendre au client : « Vente annulée. Si le client a payé, rendez-lui 4,00 €. » pour des espèces, « Vente annulée. Si le client a payé, remboursez 4,00 € sur le terminal de paiement. » pour une carte. C'est vous qui rendez l'argent : l'app ne pilote ni la caisse ni le terminal de paiement.
 4. La commande de la vente annulée revient telle qu'elle était, articles et gobelets compris, avec son total. Modifiez-la si besoin, puis encaissez-la de nouveau, au besoin par l'autre moyen de paiement : c'est une nouvelle vente, et la vente annulée le reste. Si le client repart, appuyez sur « Vider la commande ».
 
-Jusqu'à quand : seule la vente que vous venez d'enregistrer sur ce téléphone s'annule, tant que « Vente enregistrée » est affiché, sans limite de temps. Le premier appui de la commande suivante ou un rechargement de la page retire « Annuler la vente » : la vente ne peut alors plus être annulée depuis la caisse. Une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas.
+Jusqu'à quand : seule la vente que vous venez d'enregistrer sur ce téléphone s'annule, tant que « Vente enregistrée » est affiché, sans limite de temps. Le premier appui de la commande suivante ou un rechargement de la page retire « Annuler la vente » : la vente ne peut alors plus être annulée depuis la caisse. Une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas depuis la caisse : l'organisateur peut l'annuler depuis la liste des ventes.
 
 Le rappel de ce qu'il faut rendre disparaît au premier changement de la commande revenue, quand vous la videz ou quand vous l'encaissez ; il ne revient pas après un rechargement de la page, mais la commande, elle, est gardée.
 
@@ -399,7 +419,8 @@ Ce que l'app signale :
 
 | Situation | Ce qui se passe |
 |---|---|
-| Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Appuyez de nouveau sur « Annuler la vente » : même si le premier essai était passé, la vente n'est annulée qu'une fois. « Garder la vente » referme la boîte de dialogue, et « Annuler la vente » reste proposé |
+| Le serveur ne répond pas pendant l'annulation | « Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez. » s'affiche dans la boîte de dialogue, qui reste ouverte. Appuyez de nouveau sur « Annuler la vente ». Si le premier essai était passé, la vente est déjà annulée : « Cette vente est déjà annulée. » remplace « Vente enregistrée », sans rappel de ce qu'il faut rendre, et la commande reste vide. « Garder la vente » referme la boîte de dialogue, et « Annuler la vente » reste proposé |
+| La vente a déjà été annulée, par exemple par l'organisateur | La boîte de dialogue se ferme, et « Cette vente est déjà annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
 | L'app ne retrouve pas la vente | « Vente introuvable : elle n'est pas annulée. » remplace « Vente enregistrée », sans « Annuler la vente » ; la commande reste vide |
 | L'accès a expiré (12 heures) | La page affiche « Votre accès a expiré, saisissez à nouveau le code. » ; la vente n'est pas annulée. Une fois le code retapé, la caisse s'ouvre sur une commande vide, sans « Annuler la vente » : cette vente ne peut plus être annulée depuis la caisse |
 | La buvette a été clôturée | La boîte de dialogue se ferme et la page affiche « La caisse est fermée. » : la vente n'est pas annulée |
@@ -439,7 +460,7 @@ Ce que l'app signale :
 
 En fin d'événement, l'organisateur clôture la buvette : la caisse ferme pour de bon. L'app ne vous prévient pas sur le moment : au prochain appui (sur « + » ou « − », « Espèces », « Paiement accepté », « Annuler la vente », « Rembourser »), en revenant dans la caisse ou en tapant le code, la page affiche « Caisse bénévoles » et « La caisse est fermée. », à la place de la carte et de la commande, sans champ de code ni autre bouton que celui du thème. Il n'y a plus rien à faire dans la caisse.
 
-Ce qui était en cours n'est pas enregistré : la commande que vous composiez est perdue, une commande que vous encaissiez à ce moment-là n'est pas enregistrée comme vente, une vente que vous annuliez reste payée, et les gobelets rendus que vous comptiez sont oubliés, sans retour enregistré. Rouvrir le lien de la caisse affiche le même message.
+Ce qui était en cours n'est pas enregistré : la commande que vous composiez est perdue, une commande que vous encaissiez à ce moment-là n'est pas enregistrée comme vente, une vente que vous annuliez reste payée (seul l'organisateur peut encore l'annuler), et les gobelets rendus que vous comptiez sont oubliés, sans retour enregistré. Rouvrir le lien de la caisse affiche le même message.
 
 ## Pas encore possible
 
@@ -451,8 +472,9 @@ Ce qui était en cours n'est pas enregistré : la commande que vous composiez es
 - Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
 - Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
 - Retirer ou rétablir le paiement par carte bancaire une fois la buvette ouverte, par exemple si le terminal de paiement tombe en panne : le réglage se fait avant l'ouverture, et les bénévoles encaissent alors en espèces sans appuyer sur « Carte ».
-- Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup, même depuis la liste des ventes.
-- Rembourser le client depuis l'app : après une annulation, l'app rappelle seulement ce qu'il faut rendre.
+- Annuler, depuis la caisse, une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone : seul l'organisateur l'annule, depuis la liste des ventes.
+- Rembourser le client depuis l'app : après une annulation à la caisse, l'app rappelle seulement ce qu'il faut rendre ; après une annulation par l'organisateur, elle ne rappelle rien.
+- Rétablir une vente annulée, ou donner le motif d'une annulation.
 - Annuler un retour de gobelets enregistré par erreur.
 - Rendre la consigne d'un gobelet par carte : elle se rend toujours en espèces.
 - Retrouver les retours de gobelets enregistrés un par un : le bilan n'en donne que les totaux.
