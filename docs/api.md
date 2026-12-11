@@ -325,10 +325,11 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 
 ```json
 {"sales": [{"id": "<saleId>", "paidAt": "2027-06-13T13:50:00Z", "paymentMethod": "CARD", "totalCents": 250,
-            "lines": [{"name": "Crêpe", "quantity": 1}], "cups": 0},
+            "lines": [{"name": "Crêpe", "quantity": 1}], "cups": 0,
+            "_links": {"cancelASaleAfterwards": {"href": "/api/events/<uuid>/sales/<saleId>/cancellation", "method": "PUT"}}},
            {"id": "<saleId>", "paidAt": "2027-06-13T13:42:00Z", "paymentMethod": "CASH", "totalCents": 850,
             "lines": [{"name": "Limonade 25 cl", "quantity": 2}, {"name": "Crêpe", "quantity": 1}], "cups": 2,
-            "cancelledAt": "2027-06-13T13:44:00Z"}],
+            "cancelledAt": "2027-06-13T13:44:00Z", "_links": {}}],
  "_links": {"self": {"href": "/api/events/<uuid>/sales", "method": "GET"}}}
 ```
 
@@ -336,7 +337,7 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 - `paidAt` est l'heure du paiement et `cancelledAt` celle de l'annulation, celles du serveur, en UTC ; le front les affiche à l'heure de l'appareil. `cancelledAt` n'est présent que pour une vente annulée : le champ est absent, et non `null`, pour une vente payée.
 - `paymentMethod` vaut `CASH` ou `CARD`. `totalCents` est le total de la vente, consigne comprise, tel qu'il a été payé, même pour une vente annulée.
 - `lines` liste les articles de la vente, aux noms recopiés au paiement, dans l'ordre de la carte, chacun avec sa `quantity` ; `cups` est le nombre de gobelets de la vente, 0 sans gobelet.
-- `_links` : `self` seulement ; une vente listée n'a encore aucun lien.
+- `_links` : `self` pour la liste. Chaque vente porte ses propres `_links` : `cancelASaleAfterwards` pour une vente payée ([`PUT /api/events/{eventId}/sales/{saleId}/cancellation`](#put-apieventseventidsalessaleidcancellation--annuler-une-vente-après-coup)), rien (`{}`) pour une vente annulée. Une vente listée ne porte que les actions de l'organisateur : jamais `cancelASale`, réservé à la caisse.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
@@ -344,6 +345,21 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation : il n'a pas de ventes |
 
 Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole reçoit 403 « Organizer access required ».
+
+### `PUT /api/events/{eventId}/sales/{saleId}/cancellation` : annuler une vente après coup
+
+Le front l'atteint par le lien `cancelASaleAfterwards` d'une vente payée de la liste, avec le jeton organisateur et sans corps, buvette ouverte comme clôturée. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur, et ne compte plus dans le bilan. Ni l'événement ni la buvette ne changent : une buvette clôturée le reste.
+
+- 204, sans corps : le front relit l'événement, le bilan et les ventes, où la vente porte alors son `cancelledAt` et des `_links` vides.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation : il n'a pas de vente à annuler |
+| `SALE_NOT_FOUND` | 404 | Sale not found | aucune vente sous ce `saleId`, ou la vente d'un autre événement, qui n'est alors pas annulée |
+| `SALE_ALREADY_CANCELLED` | 409 | Sale already cancelled | la vente est déjà annulée, par un bénévole ou par l'organisateur : elle garde l'heure de sa première annulation |
+
+La route relit l'événement avant la vente : les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé. Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole, même de cet événement, reçoit 403 « Organizer access required », et la vente n'est pas annulée.
 
 ## Caisse bénévoles
 
@@ -461,7 +477,7 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
  "_links": {"cancelASale": {"href": "/api/cash-registers/<eventId>/sales/<uuid>/cancellation", "method": "PUT"}}}
 ```
 
-- `_links` : `cancelASale`, que porte toute vente payée (`PaidSale.availableActions`). Pas de `self`, faute de route de lecture d'une vente.
+- `_links` : `cancelASale`, que porte toute vente payée (`PaidSale.availableActions`, dont la caisse ne garde que `CANCEL_A_SALE`). Pas de `self`, faute de route de lecture d'une vente.
 
 - Rejouer le même `saleId` sur la même route avec la même commande répond de nouveau 201 avec la même vente, qui garde l'heure du premier paiement. Le même `saleId` avec une autre commande, ou sur l'autre route, est refusé (`SALE_ALREADY_RECORDED`). Une fois la vente annulée, tout paiement sous son `saleId` est refusé, même pour la même commande (`SALE_CANCELLED`) : la commande s'encaisse de nouveau sous un nouveau `saleId`.
 - Une fois la buvette clôturée, aucun paiement n'est plus enregistré (`STAND_CLOSED`, parmi les refus de `order-total`). Rien ne verrouille pourtant la buvette pendant l'enregistrement : un paiement arrivé à l'instant même de la clôture peut encore s'enregistrer, et apparaît alors au bilan dès sa lecture suivante.
@@ -479,7 +495,7 @@ Sans session bénévole de cet événement, chaque route répond 401 « Voluntee
 
 ### `PUT /api/cash-registers/{eventId}/sales/{saleId}/cancellation` : annuler une vente
 
-Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistrer, avec le jeton de session bénévole de cet événement et sans corps. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur. Ni la buvette ni l'événement ne changent. C'est un `PUT` parce que le rejouer donne le même résultat ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
+Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistrer, avec le jeton de session bénévole de cet événement et sans corps. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur. Ni la buvette ni l'événement ne changent. C'est un `PUT` : le rejouer laisse la vente telle quelle, même si la réponse est alors un refus ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
 
 - 200 :
 
@@ -489,7 +505,7 @@ Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistr
 
 - `totalCents` et `paymentMethod` sont ceux de la vente annulée : le front en tire le rappel de ce qu'il faut rendre au client.
 - `_links` est vide : une vente annulée n'offre plus rien (`CancelledSale.availableActions`).
-- Rejouer la même requête (la réponse s'est perdue) répond de nouveau 200 avec la même vente annulée, qui garde l'heure de sa première annulation.
+- Rejouer la même requête (la réponse s'est perdue) est refusé en 409 `SALE_ALREADY_CANCELLED`, comme toute annulation d'une vente déjà annulée, par exemple par l'organisateur : la vente garde l'heure de sa première annulation.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
@@ -497,6 +513,7 @@ Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistr
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation |
 | `STAND_CLOSED` | 409 | Stand closed | la buvette est clôturée : la vente n'est pas annulée |
 | `SALE_NOT_FOUND` | 404 | Sale not found | aucune vente sous ce `saleId`, ou la vente d'un autre événement, qui n'est alors pas annulée |
+| `SALE_ALREADY_CANCELLED` | 409 | Sale already cancelled | la vente est déjà annulée, par ce téléphone (la réponse s'est perdue) ou par l'organisateur : elle garde l'heure de sa première annulation |
 
 La route relit la buvette avant la vente : les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé. Seule une buvette ouverte annule une vente. Sans session bénévole de cet événement (jeton absent, expiré, d'une autre caisse ou d'organisateur), elle répond 401 « Volunteer session required », et la vente n'est pas annulée.
 

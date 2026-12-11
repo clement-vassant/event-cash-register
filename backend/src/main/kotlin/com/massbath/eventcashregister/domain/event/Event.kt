@@ -5,6 +5,9 @@ import com.massbath.eventcashregister.domain.error.EmptyMenu
 import com.massbath.eventcashregister.domain.error.EventLendsNoCups
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
+import com.massbath.eventcashregister.domain.sale.CancelledSale
+import com.massbath.eventcashregister.domain.sale.PaidSale
+import com.massbath.eventcashregister.domain.sale.Sale
 import org.jmolecules.ddd.annotation.AggregateRoot
 import org.jmolecules.ddd.annotation.Identity
 import java.time.Instant
@@ -172,7 +175,20 @@ data class EventInPreparation private constructor(
 }
 
 /** An event whose stand opened, open or closed since: it has sales and a report. */
-sealed interface ServedEvent : Event
+sealed interface ServedEvent : Event {
+    /**
+     * Cancels [sale], a sale of this event, at [now], whatever its age: closing the stand stops the volunteers, not the
+     * organizer, who counts the cash box once the stand is closed. The event itself does not change.
+     */
+    fun cancelASaleAfterwards(
+        sale: Sale,
+        now: Instant,
+    ): CancelledSale =
+        when (sale) {
+            is PaidSale -> sale.cancel(now)
+            is CancelledSale -> sale.cancel(now)
+        }
+}
 
 /** The event once its stand is open: its menu and its cup deposit are frozen, and the service goes on at its stand. */
 @AggregateRoot

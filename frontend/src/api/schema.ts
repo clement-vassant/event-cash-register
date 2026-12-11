@@ -276,6 +276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/sales/{saleId}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["salesCancelAfterwards"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{id}": {
         parameters: {
             query?: never;
@@ -436,7 +452,11 @@ export interface components {
             /** Format: int32 */
             quantity: number;
         };
+        ListedSaleLinks: {
+            cancelASaleAfterwards?: components["schemas"]["Link"];
+        };
         ListedSaleResponse: {
+            _links: components["schemas"]["ListedSaleLinks"];
             /** Format: date-time */
             cancelledAt?: string;
             /** Format: int32 */
@@ -609,6 +629,7 @@ export type EventResponse = components['schemas']['EventResponse'];
 export type EventSummaryResponse = components['schemas']['EventSummaryResponse'];
 export type Link = components['schemas']['Link'];
 export type ListedSaleLineResponse = components['schemas']['ListedSaleLineResponse'];
+export type ListedSaleLinks = components['schemas']['ListedSaleLinks'];
 export type ListedSaleResponse = components['schemas']['ListedSaleResponse'];
 export type LogInBody = components['schemas']['LogInBody'];
 export type MenuItemBody = components['schemas']['MenuItemBody'];
@@ -1265,6 +1286,36 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["SalesResponse"];
                 };
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    salesCancelAfterwards: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
             "4XX": {

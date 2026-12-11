@@ -873,6 +873,49 @@
         ]
       }
     },
+    "/api/events/{eventId}/sales/{saleId}/cancellation": {
+      "put": {
+        "operationId": "salesCancelAfterwards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "saleId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "sales-controller"
+        ]
+      }
+    },
     "/api/events/{id}": {
       "get": {
         "operationId": "eventShow",
@@ -1352,9 +1395,20 @@
           "quantity"
         ]
       },
+      "ListedSaleLinks": {
+        "type": "object",
+        "properties": {
+          "cancelASaleAfterwards": {
+            "$ref": "#/components/schemas/Link"
+          }
+        }
+      },
       "ListedSaleResponse": {
         "type": "object",
         "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/ListedSaleLinks"
+          },
           "cancelledAt": {
             "type": "string",
             "format": "date-time"
@@ -1390,6 +1444,7 @@
           }
         },
         "required": [
+          "_links",
           "cups",
           "id",
           "lines",

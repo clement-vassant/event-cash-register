@@ -850,10 +850,14 @@ export function eventReportPending() {
 
 export type ListedSale = schema.ListedSaleResponse
 
+// Not an entry point: the front follows the cancelASaleAfterwards link of each listed sale.
+export const cancelASaleAfterwardsHref = (eventId: string, saleId: string) =>
+  `${listTheSalesHref(eventId)}/${saleId}/voiding`
+
 let listedSales = 0
 
-// A sale as ListTheSales answers it; give its times from local time, as STAND_CLOSED_AT, so that every time zone
-// reads the same hours.
+// A sale of « Fête du village » as ListTheSales answers it; give its times from local time, as STAND_CLOSED_AT, so
+// that every time zone reads the same hours. A paid sale offers to cancel it, a cancelled one offers nothing.
 export function listedSale({
   paidAt,
   paymentMethod = 'CASH',
@@ -861,22 +865,105 @@ export function listedSale({
   lines = [{ name: 'Lemonade 25 cl', quantity: 2 }],
   cups = 0,
   cancelledAt,
-}: Partial<Omit<ListedSale, 'id'>> & Pick<ListedSale, 'paidAt'>): ListedSale {
+}: Partial<Omit<ListedSale, 'id' | '_links'>> & Pick<ListedSale, 'paidAt'>): ListedSale {
   const id = `5a1e0000-0000-4000-8000-${String(++listedSales).padStart(12, '0')}`
-  return { id, paidAt, paymentMethod, totalCents, lines, cups, ...(cancelledAt === undefined ? {} : { cancelledAt }) }
+  const _links: ListedSale['_links'] =
+    cancelledAt === undefined
+      ? { cancelASaleAfterwards: { href: cancelASaleAfterwardsHref(villageFair.id, id), method: 'PUT' } }
+      : {}
+  return { id, paidAt, paymentMethod, totalCents, lines, cups, ...(cancelledAt === undefined ? {} : { cancelledAt }), _links }
 }
 
 const ANY_LIST_THE_SALES = listTheSalesHref(':eventId')
 
 // As SalesIntegrationTest expects the sales, the most recent first: the order is the back's, the fake keeps the given one.
 export function salesListed(sales: ListedSale[]) {
+  return salesListedFrom(() => sales)
+}
+
+function salesListedFrom(sales: () => ListedSale[]) {
   return http.get(
     ANY_LIST_THE_SALES,
     withSessionToken(({ request }) => {
-      const body: schema.SalesResponse = { sales, _links: { self: { href: new URL(request.url).pathname, method: 'GET' } } }
+      const body: schema.SalesResponse = {
+        sales: sales(),
+        _links: { self: { href: new URL(request.url).pathname, method: 'GET' } },
+      }
       return HttpResponse.json(body)
     }),
   )
+}
+
+export type SaleCancellationErrorCode = 'SALE_ALREADY_CANCELLED' | 'SALE_NOT_FOUND'
+
+// As SalesIntegrationTest expects the refusals of a cancellation afterwards: one code, in `errors`.
+function saleCancellationRefusal(code: SaleCancellationErrorCode, instance: string) {
+  return code === 'SALE_ALREADY_CANCELLED'
+    ? problem(409, 'Sale already cancelled', 'This sale is already cancelled.', instance, { errors: [code] })
+    : problem(404, 'Sale not found', 'This sale does not exist.', instance, { errors: [code] })
+}
+
+const ANY_CANCEL_A_SALE_AFTERWARDS = cancelASaleAfterwardsHref(':eventId', ':saleId')
+
+// Lists the sales and cancels them as the back does: a cancelled sale stays listed, in its place, cancelled at the
+// time the back's clock reads (`cancelsAt`), without its link; cancelling it again is refused.
+export function salesCancelledAfterwards(sales: ListedSale[], { cancelsAt }: { cancelsAt: string }) {
+  let listed = [...sales]
+  const cancelledIds: string[] = []
+  return {
+    handlers: [
+      salesListedFrom(() => listed),
+      http.put(
+        ANY_CANCEL_A_SALE_AFTERWARDS,
+        withSessionToken<{ eventId: string; saleId: string }>(({ params, request }) => {
+          const instance = new URL(request.url).pathname
+          const sale = listed.find((candidate) => candidate.id === params.saleId)
+          if (sale === undefined) return saleCancellationRefusal('SALE_NOT_FOUND', instance)
+          if (sale.cancelledAt !== undefined) return saleCancellationRefusal('SALE_ALREADY_CANCELLED', instance)
+          cancelledIds.push(sale.id)
+          listed = listed.map((candidate) =>
+            candidate.id === sale.id ? { ...candidate, cancelledAt: cancelsAt, _links: {} } : candidate,
+          )
+          return new HttpResponse(null, { status: 204 })
+        }),
+      ),
+    ],
+    // The ids of the sales cancelled through the fake, in the order they were.
+    cancelled: () => [...cancelledIds],
+    // Another hand cancels the sale meanwhile (a volunteer, or the organizer from another list): the list on screen
+    // still offers to cancel it.
+    cancelledMeanwhile: (saleId: string, at: string) => {
+      listed = listed.map((candidate) =>
+        candidate.id === saleId ? { ...candidate, cancelledAt: at, _links: {} } : candidate,
+      )
+    },
+  }
+}
+
+export function saleCancellationRefused(code: SaleCancellationErrorCode) {
+  return http.put(
+    ANY_CANCEL_A_SALE_AFTERWARDS,
+    withSessionToken(({ request }) => saleCancellationRefusal(code, new URL(request.url).pathname)),
+    { once: true },
+  )
+}
+
+export function saleCancellationFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.put(
+    ANY_CANCEL_A_SALE_AFTERWARDS,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function saleCancellationUnauthorizedOnce() {
+  return http.put(ANY_CANCEL_A_SALE_AFTERWARDS, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+    once: true,
+  })
+}
+
+export function saleCancellationPending() {
+  return http.put(ANY_CANCEL_A_SALE_AFTERWARDS, () => delay('infinite'))
 }
 
 export function salesListRefused(code: 'EVENT_NOT_OPEN' | 'EVENT_NOT_FOUND') {

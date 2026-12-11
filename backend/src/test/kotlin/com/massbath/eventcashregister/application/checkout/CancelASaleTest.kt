@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.application.checkout
 
 import com.massbath.eventcashregister.application.checkout.PayAnOrderRequestFixtures.anOrderOf
 import com.massbath.eventcashregister.domain.error.EventNotOpen
+import com.massbath.eventcashregister.domain.error.SaleAlreadyCancelled
 import com.massbath.eventcashregister.domain.error.SaleCancelled
 import com.massbath.eventcashregister.domain.error.SaleNotFound
 import com.massbath.eventcashregister.domain.error.StandClosed
@@ -139,24 +140,24 @@ class CancelASaleTest {
         assertThat(sales).hasOnlySale(saleId).isCancelled().paidBy(CARD)
     }
 
-    // Rule: Cancelling the same sale twice cancels it once
+    // Rule: A sale already cancelled is not cancelled again
 
     @Test
-    fun `should keep the time the sale was first cancelled at, and answer the same, when it is cancelled again`() {
+    fun `should refuse to cancel a sale already cancelled, and keep the time it was first cancelled at`() {
         // Given
         val villageFair = givenTheVillageFairOpen()
         val saleId = aSaleId()
         villageFair.payInCash(saleId, lemonadeId to 2)
         clock.advanceBy(Duration.ofMinutes(2))
         val firstCancelledAt = clock.instant()
-        val firstAnswer = cancelASale(villageFair.id, saleId)
+        cancelASale(villageFair.id, saleId)
         clock.advanceBy(Duration.ofSeconds(30))
 
         // When
-        val answer = cancelASale(villageFair.id, saleId)
+        val refusal = refusalOf { cancelASale(villageFair.id, saleId) }
 
         // Then
-        assertThat(answer).isEqualTo(firstAnswer)
+        refusal shouldBe SaleAlreadyCancelled::class
         assertThat(sales).hasOnlySale(saleId).cancelledAt(firstCancelledAt)
     }
 

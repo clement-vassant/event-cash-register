@@ -30,8 +30,8 @@ class RelationsTest {
     }
 
     @Test
-    fun `every action of a sale has its relation on the sale`() {
-        assertThat(relationsOf(SaleLinks::class)).containsAll(SaleAction.entries.map { it.relation() })
+    fun `every action of a sale has its relation on the sale, just recorded or listed`() {
+        assertThat(relationsOf(SaleLinks::class, ListedSaleLinks::class)).containsAll(SaleAction.entries.map { it.relation() })
     }
 
     private fun relationsOf(vararg links: KClass<*>): List<String> = links.flatMap { it.memberProperties.map { property -> property.name } }

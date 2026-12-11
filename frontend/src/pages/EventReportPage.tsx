@@ -12,7 +12,9 @@ import { MY_EVENTS_PATH } from '../auth/session'
 import { formatDateTime, formatTime } from '../format/dates'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { codesOf } from '../menu/menuRefusals'
+import type { CancellationAnswer } from '../report/CancelASaleAfterwards'
 import { EventReport } from '../report/EventReport'
+import type { CancellationNotice } from '../report/ListedSale'
 import { SalesSection } from '../report/SalesSection'
 import { Banner } from '../ui/Banner'
 import { EventStatusChip } from '../ui/EventStatusChip'
@@ -95,6 +97,7 @@ export function EventReportPage() {
   const self = (useLocation().state as EventPageState | null)?.self
   const [loaded, setLoaded] = useState<Loaded>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
+  const [cancellationNotice, setCancellationNotice] = useState<CancellationNotice | undefined>(undefined)
   const titleRef = useRef<HTMLHeadingElement>(null)
 
   useDocumentTitle(
@@ -168,6 +171,12 @@ export function EventReportPage() {
     }
   }
 
+  // Like « Actualiser »: the sale read again shows it cancelled, and the report above no longer counts it.
+  function cancellationAnswered(shown: Shown, saleId: string, answer: CancellationAnswer) {
+    setCancellationNotice({ saleId, answer })
+    if (answer !== 'notFound') void refresh(shown)
+  }
+
   switch (loaded.kind) {
     case 'loading':
       return <Typography role="status">Chargement du bilan…</Typography>
@@ -232,7 +241,16 @@ export function EventReportPage() {
           {loaded.refreshFailed && <Banner tone="error">{SERVER_UNREACHABLE}</Banner>}
           <EventReport report={report} cashFloatCents={event.cashFloatCents}>
             {sales !== 'absent' && salesLink !== undefined && (
-              <SalesSection sales={sales} reading={loaded.readingSales} onRetry={() => void retrySales(salesLink)} />
+              <SalesSection
+                sales={sales}
+                reading={loaded.readingSales}
+                onRetry={() => void retrySales(salesLink)}
+                cancelling={{
+                  notice: cancellationNotice,
+                  onAnswered: (saleId, answer) => cancellationAnswered(loaded, saleId, answer),
+                  onShowTheReport: () => titleRef.current?.focus(),
+                }}
+              />
             )}
           </EventReport>
         </Stack>

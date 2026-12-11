@@ -1,5 +1,6 @@
 package com.massbath.eventcashregister.domain.sale
 
+import com.massbath.eventcashregister.domain.error.SaleAlreadyCancelled
 import com.massbath.eventcashregister.domain.error.SaleAlreadyRecorded
 import com.massbath.eventcashregister.domain.error.SaleCancelled
 import com.massbath.eventcashregister.domain.event.CupCount
@@ -72,7 +73,7 @@ data class PaidSale private constructor(
     override val paymentMethod: PaymentMethod,
     override val paidAt: Instant,
 ) : Sale {
-    override val availableActions: Set<SaleAction> get() = setOf(SaleAction.CANCEL_A_SALE)
+    override val availableActions: Set<SaleAction> get() = setOf(SaleAction.CANCEL_A_SALE, SaleAction.CANCEL_A_SALE_AFTERWARDS)
 
     internal fun cancel(now: Instant): CancelledSale = CancelledSale.of(this, now)
 
@@ -112,7 +113,7 @@ data class CancelledSale private constructor(
 ) : Sale {
     override val availableActions: Set<SaleAction> get() = emptySet()
 
-    internal fun cancel(now: Instant): CancelledSale = this
+    internal fun cancel(now: Instant): Nothing = throw SaleAlreadyCancelled()
 
     // Even the very same order: the id of a cancelled sale is never used again, its order is paid under a new one.
     override fun replayedBy(payment: PaidSale): Nothing = throw SaleCancelled()
