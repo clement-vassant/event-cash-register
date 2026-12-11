@@ -398,7 +398,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "*/*": {
                 "schema": {
@@ -406,7 +406,7 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Created"
           },
           "4XX": {
             "content": {
@@ -439,9 +439,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -484,9 +483,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -519,9 +517,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -552,9 +549,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -597,7 +593,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "*/*": {
                 "schema": {
@@ -605,7 +601,7 @@
                 }
               }
             },
-            "description": "OK"
+            "description": "Created"
           },
           "4XX": {
             "content": {
@@ -647,9 +643,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -699,9 +694,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -734,9 +728,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {
@@ -779,9 +772,8 @@
           "required": true
         },
         "responses": {
-          "200": {
-            "content": {},
-            "description": "OK"
+          "204": {
+            "description": "No Content"
           },
           "4XX": {
             "content": {

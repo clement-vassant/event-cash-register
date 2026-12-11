@@ -5,13 +5,14 @@ import com.massbath.eventcashregister.application.preparation.SetTheCupDepositRe
 import com.massbath.eventcashregister.domain.event.EventId
 import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.infrastructure.security.association
-import org.springframework.http.ResponseEntity
+import org.springframework.http.HttpStatus
 import org.springframework.security.core.annotation.AuthenticationPrincipal
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import java.util.UUID
 
@@ -25,12 +26,12 @@ class CupDepositController(
     private val setTheCupDeposit: SetTheCupDeposit,
 ) {
     @PutMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun set(
         @AuthenticationPrincipal session: Jwt,
         @PathVariable eventId: UUID,
         @RequestBody body: CupDepositBody,
-    ): ResponseEntity<Unit> {
+    ) {
         setTheCupDeposit(session.association, SetTheCupDepositRequest(EventId(eventId), Money.ofCents(body.cupDepositCents)))
-        return ResponseEntity.noContent().build()
     }
 }
