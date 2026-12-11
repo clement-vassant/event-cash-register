@@ -41,7 +41,8 @@ test.describe('CopyAStandSetup', () => {
     await organizer.seesTheMenuItem({ name: crepe, category: 'Nourriture', price: crepePrice });
   }
 
-  test('organizer copies the menu, the cup deposit and the payment terminal of another event into a new one', async ({ page }) => {
+  // Split from the copy itself: with every event the suite prepared listed in the dialog, one journey ran past 30 s.
+  test('organizer sees what copying the stand setup of another event changes, before copying it', async ({ page }) => {
     const organizer = new Organizer(page);
     const schoolFair2026 = uniqueName('School fair 2026');
     const schoolFair2027 = uniqueName('School fair 2027');
@@ -80,11 +81,8 @@ test.describe('CopyAStandSetup', () => {
       await organizer.choosesAStandSetupToCopy();
     });
 
-    await then(page, 'they are offered « School fair 2026 », « 2 articles · consigne gobelet : 2,00 € »', async () => {
+    await then(page, 'they are offered « School fair 2026 », « 2 articles · consigne gobelet : 2,00 € », but not « Bingo », whose menu is empty', async () => {
       await organizer.isOfferedTheStandSetupOf(schoolFair2026, '2 articles · consigne gobelet : 2,00 €');
-    });
-
-    await and(page, 'they are not offered « Bingo », whose menu is empty', async () => {
       await organizer.isNotOfferedTheStandSetupOf(bingo);
     });
 
@@ -99,20 +97,31 @@ test.describe('CopyAStandSetup', () => {
         cardPayment: 'non accepté au lieu de : accepté',
       });
     });
+  });
 
-    await when('they confirm with « Reprendre »', async () => {
-      await organizer.confirmsCopyingTheStandSetupOf(schoolFair2026);
+  test('organizer copies the menu, the cup deposit and the payment terminal of another event into a new one', async ({ page }) => {
+    const organizer = new Organizer(page);
+    const schoolFair2026 = uniqueName('School fair 2026');
+    const schoolFair2027 = uniqueName('School fair 2027');
+
+    await given(`« School fair 2026 » has « ${lemonade} », then « ${crepe} », lends cups at 2,00 € and takes no card payments; « School fair 2027 » was just prepared, open on its page`, async () => {
+      await organizer.isLoggedIn();
+      await aStandSetupToCopy(organizer, schoolFair2026);
+      const schoolFair2027Id = await aNewEvent(organizer, schoolFair2027);
+      await organizer.opensTheEventPage(schoolFair2027Id);
+      await organizer.seesAnEmptyMenu();
+    });
+
+    await when('the organizer copies the stand setup of « School fair 2026 »', async () => {
+      await organizer.copiesTheStandSetupOf(schoolFair2026);
     });
 
     await then(page, 'they read « Carte et réglages de « School fair 2026 » repris. »', async () => {
       await organizer.seesTheStandSetupCopiedFrom(schoolFair2026);
     });
 
-    await and(page, `the menu of « School fair 2027 » shows « ${lemonade} », Boissons, 2,00 €, then « ${crepe} », Nourriture, 2,50 €`, async () => {
+    await and(page, `the menu of « School fair 2027 » shows « ${lemonade} », Boissons, 2,00 €, then « ${crepe} », Nourriture, 2,50 €, with « Consigne gobelet : 2,00 € » and « Paiement par carte bancaire : non accepté »`, async () => {
       await seesTheMenuOfLastYear(organizer);
-    });
-
-    await and(page, 'the page shows « Consigne gobelet : 2,00 € » and « Paiement par carte bancaire : non accepté »', async () => {
       await organizer.seesThatTheStandLendsCupsAt('2,00 €');
       await organizer.seesCardPayment('non accepté');
     });
