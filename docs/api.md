@@ -80,6 +80,7 @@ L'événement appartient à l'association du jeton, pour toujours.
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200,
            "_links": {"reviseAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "PUT"},
                       "removeAMenuItem": {"href": "/api/events/<uuid>/menu/items/<itemId>", "method": "DELETE"}}}],
+ "standSetupsToCopy": [],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
             "addAMenuItem": {"href": "/api/events/<uuid>/menu/items", "method": "POST"},
             "stopLendingCups": {"href": "/api/events/<uuid>/cup-lending", "method": "DELETE"},
@@ -116,6 +117,14 @@ Une fois la buvette clôturée :
 - `menu` liste les articles dans l'ordre où ils ont été ajoutés ; il est vide pour un événement qui vient d'être préparé. `category` vaut `DRINK` ou `FOOD`.
 - `lendsCups` dit si la buvette prête des gobelets : `false` pour un événement qui vient d'être préparé. `cupDepositCents` est la consigne gobelet, au-dessus de 0 quand la buvette en prête, 0 sinon. Le front affiche « aucune » et règle l'interrupteur d'après `lendsCups`, sans comparer le montant à 0.
 - `paymentTerminal` dit si la buvette a un terminal de paiement : `AVAILABLE`, valeur d'un événement qui vient d'être préparé, ou `NONE`. Le front affiche « Paiement par carte bancaire : accepté » ou « non accepté ».
+- `standSetupsToCopy` liste les autres événements de l'association dont la buvette peut reprendre les réglages, dans l'ordre de `GET /api/events` : seulement pour un événement en préparation dont la carte est vide, et seulement ceux dont la carte a au moins un article, quel que soit leur état ; la liste est vide sinon, jamais absente. Chaque entrée porte `eventId`, `name`, `date`, `menuItemCount`, `cupDepositCents`, `lendsCups`, `paymentTerminal` et son lien `copyAStandSetup` (voir [Reprise des réglages de la buvette](#reprise-des-réglages-de-la-buvette)) :
+
+```json
+"standSetupsToCopy": [{"eventId": "<otherUuid>", "name": "Fête de l'école 2026", "date": "2026-06-13", "menuItemCount": 2,
+                       "cupDepositCents": 200, "lendsCups": true, "paymentTerminal": "NONE",
+                       "_links": {"copyAStandSetup": {"href": "/api/events/<uuid>/stand-setup/copied-from/<otherUuid>", "method": "POST"}}}]
+```
+
 - `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation et une fois la buvette clôturée. Ce n'est pas une route d'API, donc pas un lien.
 - `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte a `self`, `closeTheStand` et `showTheEventReport`, quoi qu'elle ait vendu ; une buvette clôturée, `self` et `showTheEventReport`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
@@ -237,6 +246,25 @@ Le front l'atteint par le lien `setThePaymentTerminal` de `GET /api/events/{id}`
 | `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | un autre organisateur a modifié l'événement entre la lecture et l'enregistrement de ce changement ; relire puis recommencer |
 
 Une valeur autre que `AVAILABLE` ou `NONE`, ou un JSON mal formé, donne le problem detail 400 « Bad Request » de Spring, sans liste `errors`. Sans session organisateur, la route répond 401 « Organizer session required ».
+
+## Reprise des réglages de la buvette
+
+### `POST /api/events/{eventId}/stand-setup/copied-from/{copiedFromId}` : reprendre les réglages d'un autre événement
+
+Le front l'atteint par le lien `copyAStandSetup` d'une entrée de `standSetupsToCopy` de `GET /api/events/{id}`. Sans corps. L'événement `eventId` prend la carte (mêmes articles, même ordre, mêmes noms, catégories et prix, chaque article sous un nouvel identifiant), la consigne gobelet et le terminal de paiement de l'événement `copiedFromId` ; ni son nom, ni sa date, ni son fond de caisse, ni son code d'accès ne changent, et l'événement repris ne change pas.
+
+- 204.
+- Chaque refus est un problem detail qui porte la liste `errors` de son code. Les refus se vérifient dans l'ordre du tableau, et seul le premier qui s'applique est renvoyé : l'événement à changer est vérifié avant l'événement repris.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | l'un des deux événements est inconnu ou d'une autre association |
+| `EVENT_NOT_IN_PREPARATION` | 409 | Event not in preparation | la buvette de l'événement à changer est ouverte ou clôturée |
+| `MENU_NOT_EMPTY` | 409 | Menu not empty | la carte de l'événement à changer a au moins un article |
+| `NOTHING_TO_COPY` | 409 | Nothing to copy | la carte de l'événement repris est vide |
+| `EVENT_CHANGED_MEANWHILE` | 409 | Event changed meanwhile | l'événement a été modifié entre la lecture et l'enregistrement de la reprise ; relire puis recommencer |
+
+Sans session organisateur, la route répond 401 « Organizer session required ».
 
 ## Ouverture de la buvette
 

@@ -92,10 +92,33 @@ La page de l'événement s'ouvre juste après sa préparation, puis à chaque cl
 - « Date », écrite en toutes lettres (« lundi 14 juin 2027 ») ;
 - « Fond de caisse », en euros (« 150,00 € ») ;
 - « Code d'accès bénévoles », en clair, à transmettre aux bénévoles ;
+- en préparation, tant que la carte est vide et qu'un autre événement de l'association a au moins un article, l'encart « Reprendre la carte et les réglages d'un événement » (voir [Reprendre la carte et les réglages d'un autre événement](#reprendre-la-carte-et-les-réglages-dun-autre-événement)) ;
 - dans un cadre à part, « Paiement par carte bancaire : accepté » ou « non accepté » (voir [Dire si la buvette accepte la carte bancaire](#dire-si-la-buvette-accepte-la-carte-bancaire)) ;
 - « Carte », avec en tête la consigne gobelet (voir [Fixer la consigne gobelet](#fixer-la-consigne-gobelet)), puis ses articles, ou « Aucun article sur la carte pour l'instant. » tant qu'elle est vide (voir [Composer la carte](#composer-la-carte)).
 
 Si l'adresse ne correspond à aucun événement de votre association, la page affiche « Événement introuvable » et propose « Retour à mes événements ». Une adresse inconnue de l'app affiche « Page introuvable ».
+
+### Reprendre la carte et les réglages d'un autre événement
+
+À quoi ça sert : d'un événement à l'autre, la buvette sert souvent la même carte, avec la même consigne gobelet et le même terminal de paiement. Plutôt que de tout ressaisir, reprenez-les d'un autre événement de votre association, puis retouchez ce qui change.
+
+La reprise se propose sur la page d'un événement « En préparation » dont la carte est encore vide, dans l'encart « Reprendre la carte et les réglages d'un événement », au-dessus de la ligne « Paiement par carte bancaire ». L'encart n'apparaît que si un autre événement de l'association a au moins un article sur sa carte, qu'il soit en préparation, ouvert ou clôturé.
+
+1. Appuyez sur « Choisir un événement ». La liste « Reprendre la carte et les réglages » montre les autres événements de l'association dans l'ordre de « Mes événements », chacun avec sa date, son nombre d'articles, sa consigne gobelet et s'il accepte la carte bancaire, par exemple « samedi 13 juin 2026 », « 2 articles · consigne gobelet : 2,00 € », « carte bancaire non acceptée ».
+2. Appuyez sur l'événement à reprendre. L'app montre ce que votre événement va prendre, par exemple « Reprendre « Fête de l'école 2026 » ? » : « Carte : 2 articles », « Consigne gobelet : 2,00 € au lieu de : aucune », « Paiement par carte bancaire : non accepté au lieu de : accepté ». Un réglage qui ne change pas se lit « aucune, comme maintenant » ou « accepté, comme maintenant ». « Choisir un autre événement » revient à la liste, « Annuler » ferme sans rien changer.
+3. Appuyez sur « Reprendre » (le bouton affiche « Reprise… »). L'app confirme « Carte et réglages de « Fête de l'école 2026 » repris. » : la carte affiche les mêmes articles, dans le même ordre, aux mêmes prix, avec la consigne gobelet et le paiement par carte bancaire de l'autre événement. L'encart disparaît, et « Ouvrir la buvette » apparaît.
+
+Le nom, la date, le fond de caisse et le code d'accès bénévoles ne changent pas. Ce qui a été repris appartient ensuite à votre événement seul : ajoutez, modifiez ou retirez des articles, changez la consigne ou le paiement par carte bancaire comme d'habitude jusqu'à l'ouverture, sans que l'autre événement change.
+
+D'autres messages peuvent s'afficher :
+
+- « « Fête de l'école 2026 » n'a plus d'article à reprendre. Choisissez un autre événement. » : sa carte a été vidée entre-temps ; la liste se met à jour. S'il ne reste aucun autre événement à reprendre, la fenêtre se ferme et la page affiche « « Fête de l'école 2026 » n'a plus d'article à reprendre. » ;
+- « La carte n'est plus vide : un article y a été ajouté entre-temps. » : quelqu'un a ajouté un article à votre carte au même moment, par exemple depuis un autre onglet ; rien n'est repris, et la page montre la carte telle qu'elle est enregistrée ;
+- « La buvette est ouverte : la carte, la consigne et le paiement par carte bancaire ne se modifient plus. » : la buvette a été ouverte entre-temps ; rien n'est repris ;
+- « L'événement a été modifié entre-temps. Vérifiez-le puis recommencez. » : quelqu'un d'autre a modifié l'événement au même moment ; rien n'est repris, et la reprise reste proposée ;
+- « Impossible de recharger l'événement. Rechargez la page. » : la reprise est faite, mais l'événement n'a pas pu être relu.
+
+Si le serveur ne répond pas : « Impossible de joindre le serveur. Réessayez. », et la fenêtre reste ouverte pour réessayer « Reprendre ». Si la session a expiré, l'app vous ramène à la connexion, puis à la page de l'événement ; rien n'est repris.
 
 ### Composer la carte
 
@@ -433,6 +456,8 @@ Ce qui était en cours n'est pas enregistré : la commande que vous composiez es
 - Ranger à part les événements passés dans « Mes événements ».
 - Servir plusieurs associations, chacune avec son compte et sa connexion : l'app n'en sert qu'une, fixée à l'installation.
 - Changer l'ordre des articles de la carte : ils restent dans l'ordre où ils ont été ajoutés.
+- Reprendre la carte d'un autre événement dans une carte qui a déjà des articles, ou n'en reprendre qu'une partie : retirez d'abord les articles, reprenez tout, puis retouchez.
+- Annuler une reprise : retouchez ou retirez ensuite ce qui a été repris.
 - Marquer un article en rupture pendant le service.
 - Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
 - Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
