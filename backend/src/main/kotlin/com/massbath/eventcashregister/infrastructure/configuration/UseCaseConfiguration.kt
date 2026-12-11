@@ -10,6 +10,7 @@ import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.CloseTheStand
+import com.massbath.eventcashregister.application.preparation.CopyAStandSetup
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
 import com.massbath.eventcashregister.application.preparation.OpenTheStand
@@ -42,7 +43,14 @@ class UseCaseConfiguration {
     ) = ListMyEvents(queries, clock)
 
     @Bean
-    fun showAnEvent(events: EventRepository) = ShowAnEvent(events)
+    fun showAnEvent(
+        events: EventRepository,
+        queries: EventQueryService,
+        clock: Clock,
+    ) = ShowAnEvent(events, queries, clock)
+
+    @Bean
+    fun copyAStandSetup(events: EventRepository) = CopyAStandSetup(events)
 
     @Bean
     fun addAMenuItem(events: EventRepository) = AddAMenuItem(events)

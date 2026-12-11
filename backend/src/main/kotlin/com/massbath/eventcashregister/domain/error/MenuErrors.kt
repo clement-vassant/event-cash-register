@@ -17,3 +17,7 @@ class MenuItemNotFound(
 ) : NotFoundException("The menu has no item with the id ${id.value}.")
 
 class EmptyMenu : ConflictException("The stand cannot open with an empty menu.")
+
+class MenuNotEmpty : ConflictException("A stand setup is copied only into an empty menu.")
+
+class NothingToCopy : ConflictException("The event copied from has no item on its menu.")

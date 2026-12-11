@@ -130,6 +130,7 @@ class StandClosingIntegrationTest : IntegrationTest() {
                       "menu": [
                         { "id": "$lemonadeId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {} }
                       ],
+                      "standSetupsToCopy": [],
                       "_links": {
                         "self": { "href": "/api/events/$id", "method": "GET" },
                         "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" }
