@@ -9,6 +9,7 @@ import com.massbath.eventcashregister.application.checkout.ShowTheCashRegister
 import com.massbath.eventcashregister.application.checkout.TakeAnOrder
 import com.massbath.eventcashregister.application.checkout.VolunteerSessions
 import com.massbath.eventcashregister.application.preparation.AddAMenuItem
+import com.massbath.eventcashregister.application.preparation.CancelASaleAfterwards
 import com.massbath.eventcashregister.application.preparation.CloseTheStand
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
@@ -120,6 +121,13 @@ class UseCaseConfiguration {
         events: EventRepository,
         sales: SaleRepository,
     ) = ListTheSales(events, sales)
+
+    @Bean
+    fun cancelASaleAfterwards(
+        events: EventRepository,
+        sales: SaleRepository,
+        clock: Clock,
+    ) = CancelASaleAfterwards(events, sales, clock)
 
     @Bean
     fun returnCups(

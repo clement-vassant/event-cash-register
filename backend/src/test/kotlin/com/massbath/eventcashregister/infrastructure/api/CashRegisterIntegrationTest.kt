@@ -1301,7 +1301,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
     }
 
     @Test
-    fun `should answer the cancelled sale again when it is cancelled a second time after the answer was lost`() {
+    fun `should refuse to cancel a sale already cancelled, with its error code`() {
         // Given
         val stand = givenAStand()
         val token = givenAVolunteerIn(stand.id)
@@ -1310,10 +1310,10 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         follow(cancelASale, token).andExpect { status { isOk() } }
 
         // When
-        val replay = follow(cancelASale, token)
+        val again = follow(cancelASale, token)
 
         // Then
-        replay.isTheCancelledSale(saleId, totalCents = 400, paymentMethod = "CASH")
+        again.andExpectProblem(409, "Sale already cancelled", "This sale is already cancelled.", "SALE_ALREADY_CANCELLED")
     }
 
     @Test

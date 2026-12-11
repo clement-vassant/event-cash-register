@@ -6,6 +6,7 @@ import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import java.time.Instant
 import java.util.UUID
 
@@ -139,7 +140,10 @@ class SalesIntegrationTest : IntegrationTest() {
                           "paymentMethod": "CARD",
                           "totalCents": 250,
                           "lines": [ { "name": "Crêpe", "quantity": 1 } ],
-                          "cups": 0
+                          "cups": 0,
+                          "_links": {
+                            "cancelASaleAfterwards": { "href": "/api/events/${stand.id}/sales/$paidSaleId/cancellation", "method": "PUT" }
+                          }
                         },
                         {
                           "id": "$cancelledSaleId",
@@ -148,7 +152,8 @@ class SalesIntegrationTest : IntegrationTest() {
                           "totalCents": 850,
                           "lines": [ { "name": "Lemonade 25 cl", "quantity": 2 }, { "name": "Crêpe", "quantity": 1 } ],
                           "cups": 2,
-                          "cancelledAt": "2027-06-13T13:44:00Z"
+                          "cancelledAt": "2027-06-13T13:44:00Z",
+                          "_links": {}
                         }
                       ],
                       "_links": {
@@ -220,5 +225,93 @@ class SalesIntegrationTest : IntegrationTest() {
         // When / Then
         follow(sales, logInAsOrganizer())
             .andExpectProblem(404, "Event not found", "No event has the id ${theirStand.id}.", "EVENT_NOT_FOUND")
+    }
+
+    // PUT /api/events/{eventId}/sales/{saleId}/cancellation, followed from the link cancelASaleAfterwards of a listed sale
+
+    /** Sells 2 lemonades in cash under a new sale id, then returns the link to cancel it, read in the list of the sales. */
+    private fun cancelASaleAfterwardsLinkOf(
+        stand: Stand,
+        organizer: String,
+        saleId: UUID = UUID.randomUUID(),
+    ): Link {
+        sell(stand, aVolunteerIn(stand), "payAnOrderInCash", saleId, stand.lemonadeId to 2)
+        return follow(listTheSalesLinkOf(stand, organizer), organizer)
+            .body()
+            .get("sales")
+            .get(0)
+            .link("cancelASaleAfterwards")
+    }
+
+    @Test
+    fun `should cancel a sale afterwards by following its link, and list it cancelled at the time of the server`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val stand = givenTheVillageFairOpen(organizer)
+        val saleId = UUID.randomUUID()
+        val cancel = cancelASaleAfterwardsLinkOf(stand, organizer, saleId)
+        clock.setTo(Instant.parse("2027-06-13T20:30:00Z"))
+
+        // When
+        follow(cancel, organizer).andExpect { status { isNoContent() } }
+
+        // Then
+        follow(listTheSalesLinkOf(stand, organizer), organizer).andExpect {
+            jsonPath("$.sales[0].id") { value(saleId.toString()) }
+            jsonPath("$.sales[0].cancelledAt") { value("2027-06-13T20:30:00Z") }
+            jsonPath("$.sales[0]._links.cancelASaleAfterwards") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `should cancel a sale afterwards once the stand is closed`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val stand = givenTheVillageFairOpen(organizer)
+        val cancel = cancelASaleAfterwardsLinkOf(stand, organizer)
+        follow(follow(stand.page, organizer).body().link("closeTheStand"), organizer).andExpect { status { isNoContent() } }
+
+        // When / Then
+        follow(cancel, organizer).andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `should refuse to cancel afterwards a sale already cancelled, with its error code`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val stand = givenTheVillageFairOpen(organizer)
+        val cancel = cancelASaleAfterwardsLinkOf(stand, organizer)
+        follow(cancel, organizer).andExpect { status { isNoContent() } }
+
+        // When / Then
+        follow(cancel, organizer)
+            .andExpectProblem(409, "Sale already cancelled", "This sale is already cancelled.", "SALE_ALREADY_CANCELLED")
+    }
+
+    // A sale that does not exist gives no link to follow: this refusal is reached by building the URL.
+    @Test
+    fun `should refuse to cancel afterwards a sale that was never recorded, with its error code`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val stand = givenTheVillageFairOpen(organizer)
+
+        // When / Then
+        mockMvc
+            .put("/api/events/${stand.id}/sales/$UNKNOWN_ID/cancellation") { with(bearer(organizer)) }
+            .andExpectProblem(404, "Sale not found", "This sale does not exist.", "SALE_NOT_FOUND")
+    }
+
+    @Test
+    fun `should refuse to cancel a sale afterwards to a volunteer session of the event, and leave it not cancelled`() {
+        // Given
+        val organizer = logInAsOrganizer()
+        val stand = givenTheVillageFairOpen(organizer)
+        val cancel = cancelASaleAfterwardsLinkOf(stand, organizer)
+
+        // When / Then
+        follow(cancel, aVolunteerIn(stand)).andExpect { status { isForbidden() } }
+        follow(listTheSalesLinkOf(stand, organizer), organizer).andExpect {
+            jsonPath("$.sales[0].cancelledAt") { doesNotExist() }
+        }
     }
 }

@@ -12,6 +12,15 @@ data class SaleView(
     val actions: Set<SaleAction>,
 ) {
     companion object {
-        fun from(sale: Sale): SaleView = SaleView(sale.id.value, sale.total.cents, sale.paymentMethod, sale.availableActions)
+        fun from(sale: Sale): SaleView =
+            SaleView(
+                sale.id.value,
+                sale.total.cents,
+                sale.paymentMethod,
+                sale.availableActions intersect volunteerActions,
+            )
+
+        // From the list of the sales, the organizer cancels a sale afterwards; the cash register cancels the sale it just recorded.
+        private val volunteerActions = setOf(SaleAction.CANCEL_A_SALE)
     }
 }

@@ -192,7 +192,6 @@ class CashRegisterController(
         @RequestBody body: PayAnOrderBody,
     ): SaleResponse = payAnOrderByCard(body.toRequest(eventId)).toPaidResponse(eventId)
 
-    // Cancelling a sale again answers the same cancelled sale: the phone retries when the first answer was lost.
     @PutMapping("/{eventId}/sales/{saleId}/cancellation")
     fun cancelASale(
         @PathVariable eventId: UUID,
