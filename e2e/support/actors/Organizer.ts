@@ -288,6 +288,21 @@ export class Organizer {
     await this.salesSection.open(sale);
   }
 
+  /** « Annuler la vente » under the items of the opened sale: the organizer is asked, nothing is cancelled yet. */
+  async startsCancellingTheSale(sale: ListedSale): Promise<void> {
+    await this.salesSection.askToCancel(sale);
+  }
+
+  /** « Annuler la vente », in the dialog. */
+  async confirmsTheCancellationOfTheSale(): Promise<void> {
+    await this.salesSection.confirmCancellation();
+  }
+
+  /** « Voir le bilan », in the message of the sale just cancelled. */
+  async goesBackUpToTheReport(sale: ListedSale): Promise<void> {
+    await this.salesSection.showTheReport(sale);
+  }
+
   /** The absolute link « Partager la caisse aux bénévoles » shows (what its QR code encodes), to hand to a volunteer. */
   async readsTheSharedCashRegisterLink(): Promise<string> {
     return this.sharePanel.linkAddress();
@@ -571,6 +586,21 @@ export class Organizer {
   /** The opened sale holds exactly these lines: `2 × Lemonade 25 cl`, then `2 gobelets`. */
   async readsWhatTheSaleHolds(sale: ListedSale, lines: string[]): Promise<void> {
     await this.salesSection.expectOpenedOn(sale, lines);
+  }
+
+  /** « Annuler la vente de 4,00 € en espèces de 15:42 ? », with the focus on « Garder la vente ». */
+  async isAskedWhetherToCancelTheSale(sale: ListedSale): Promise<void> {
+    await this.salesSection.expectAskedToCancel(sale);
+  }
+
+  /** « Vente annulée : elle ne compte plus dans le bilan. » in the sale, which stays open and reads « Annulée à … ». */
+  async readsTheSaleIsCancelled(sale: ListedSale): Promise<void> {
+    await this.salesSection.expectCancelled(sale);
+  }
+
+  /** The title of the report, « Bilan provisoire » or « Bilan », holds the focus. */
+  async isBackAtTheTopOfTheReport(title: ReportTitle): Promise<void> {
+    await this.reportScreen.expectTitleFocused(title);
   }
 
   async seesTheLightTheme(): Promise<void> {

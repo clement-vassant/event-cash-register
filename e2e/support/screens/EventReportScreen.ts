@@ -26,6 +26,11 @@ export class EventReportScreen {
     await expect(this.page.getByText(eventName, { exact: true })).toBeVisible();
   }
 
+  /** The title of the report holds the focus, as when « Voir le bilan » leads back up to it. */
+  async expectTitleFocused(title: ReportTitle): Promise<void> {
+    await expect(this.page.getByRole('heading', { level: 1, name: title, exact: true })).toBeFocused();
+  }
+
   /** A provisional report can be computed again, a final one cannot. */
   async expectRefreshable(): Promise<void> {
     await expect(this.refreshButton()).toBeVisible();

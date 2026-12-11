@@ -11,6 +11,8 @@ const PAID: Record<CancelledPaymentMethod, string> = { CASH: 'en espèces', CARD
 
 const SALE_MAYBE_NOT_CANCELLED = "Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez.";
 
+const SALE_ALREADY_CANCELLED = 'Cette vente est déjà annulée.';
+
 /**
  * The cancellation of the sale just recorded, on the volunteer cash register: « Annuler la vente » next to « Vente
  * enregistrée » in the « Commande » bar, the dialog that asks « Annuler la vente de … en espèces ? » (or « … par
@@ -106,6 +108,13 @@ export class CashRegisterCancellation {
     await expect(this.orderBar().getByRole('status').filter({ hasText: 'Vente annulée' })).toHaveText(reminder);
   }
 
+  /** The dialog is gone; « Cette vente est déjà annulée. » is an alert of the « Commande » bar, which no longer offers to cancel. */
+  async expectAlreadyCancelled(): Promise<void> {
+    await expect(this.dialog()).toHaveCount(0);
+    await expect(this.orderBar().getByRole('alert')).toHaveText(SALE_ALREADY_CANCELLED);
+    await expect(this.offer()).toHaveCount(0);
+  }
+
   /** Nothing on the cash register reads « Vente annulée ». */
   async expectNoReminder(): Promise<void> {
     await expect(this.page.getByText(/Vente annulée/)).toHaveCount(0);
@@ -125,13 +134,13 @@ export class CashRegisterCancellation {
 
   /**
    * The cancellation whose answer was lost and the one sent again are the same sale `saleId`: the server cancelled it
-   * the first time (200), and accepted the second (200) with that same sale.
+   * the first time (200), and refused the second (409) as the sale was already cancelled.
    */
-  async expectSaleCancelledOnceAcrossTheRetry(saleId: string): Promise<void> {
+  async expectRetryRefusedAsAlreadyCancelled(saleId: string): Promise<void> {
     await expect.poll(() => this.answers.length, { message: 'an answer to the cancellation sent again' }).toBeGreaterThan(0);
     expect(this.lostAnswers).toEqual([{ saleId, status: 200, id: saleId }]);
     expect(this.sent).toEqual([saleId, saleId]);
-    expect(this.answers).toEqual([{ saleId, status: 200, id: saleId }]);
+    expect(this.answers).toEqual([{ saleId, status: 409, id: '' }]);
   }
 
   /** « Annuler la vente » of the « Commande » bar, not the one of the dialog. */
