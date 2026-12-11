@@ -441,9 +441,21 @@ export function querySalesRegion() {
   return screen.queryByRole('region', { name: 'Ventes' })
 }
 
-// The sales listed under the heading of a day: the items of its list, not those of a sale opened in it.
+// The sales listed under the heading of a day, hour after hour: the items of its lists, not those of a sale opened in it.
 export function salesOfDay(day: string) {
-  const list = within(salesRegion()).getByRole('list', { name: day })
+  const group = within(salesRegion()).getByRole('group', { name: day })
+  return within(group)
+    .getAllByRole('list')
+    .filter((list) => list.hasAttribute('aria-labelledby'))
+    .flatMap(itemsOf)
+}
+
+// The sales listed under the heading of an hour, such as « 15 h ».
+export function salesOfHour(hour: string) {
+  return itemsOf(within(salesRegion()).getByRole('list', { name: hour }))
+}
+
+function itemsOf(list: HTMLElement) {
   return Array.from(list.children).filter((child) => child.tagName === 'LI')
 }
 

@@ -31,6 +31,7 @@ import {
   saleSummary,
   saleTimes,
   salesOfDay,
+  salesOfHour,
   salesRegion,
 } from '../test/organizerScreens'
 import { currentPath, renderAppAt } from '../test/renderApp'
@@ -302,6 +303,23 @@ describe('List the sales', () => {
       expect(salesOfDay('dimanche 13 juin 2027').map((sale) => sale.textContent)).toEqual([
         expect.stringMatching(/^23:50 /),
       ])
+    })
+
+    it('heads the sales of each hour of a day with the hour, « 15 h » above 15:42 and « 9 h » above 09:05', async () => {
+      const at1550 = listedSale({ paidAt: onJune13At(15, 50) })
+      const at1542 = listedSale({ paidAt: onJune13At(15, 42) })
+      const at0905 = listedSale({ paidAt: onJune13At(9, 5) })
+      await showTheListedSales([at1550, at1542, at0905])
+
+      const hours = within(salesRegion())
+        .getAllByRole('heading', { level: 4 })
+        .map((heading) => heading.textContent)
+      expect(hours).toEqual(['15 h', '9 h'])
+      expect(salesOfHour('15 h').map((sale) => sale.textContent)).toEqual([
+        expect.stringMatching(/^15:50 /),
+        expect.stringMatching(/^15:42 /),
+      ])
+      expect(salesOfHour('9 h').map((sale) => sale.textContent)).toEqual([expect.stringMatching(/^09:05 /)])
     })
 
     it('keeps every sale folded at first', async () => {

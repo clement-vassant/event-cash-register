@@ -23,3 +23,8 @@ export function formatDateTime(isoInstant: string): string {
 export function formatTime(instant: Date): string {
   return hoursAndMinutes.format(instant)
 }
+
+// → "9 h", "15 h": the hour an instant falls in, in the time zone of the device, written as in French.
+export function formatHour(instant: Date): string {
+  return `${instant.getHours()} h`
+}

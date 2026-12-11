@@ -32,7 +32,7 @@ export function ListedSale({ sale }: { sale: ListedSaleView }) {
     <Accordion
       variant="outlined"
       disableGutters
-      slotProps={{ heading: { component: 'h4' }, transition: { unmountOnExit: true } }}
+      slotProps={{ heading: { component: 'h5' }, transition: { unmountOnExit: true } }}
     >
       <AccordionSummary
         id={summaryId}

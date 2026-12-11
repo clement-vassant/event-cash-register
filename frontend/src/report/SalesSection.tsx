@@ -6,7 +6,7 @@ import { useId } from 'react'
 import type { ListedSaleView } from '../api/organizerApi'
 import { Banner } from '../ui/Banner'
 import { ListedSale } from './ListedSale'
-import { salesByDay, type SalesOfADay } from './salesByDay'
+import { salesByDay, type SalesOfADay, type SalesOfAnHour } from './salesByDay'
 
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
@@ -24,8 +24,7 @@ export function SalesSection({ sales, reading, onRetry }: Props) {
           Ventes
         </Typography>
         {sales !== 'unread' ? (
-          // Keyed by its oldest sale, which a new sale never displaces: the sales open in it stay open after « Actualiser ».
-          salesByDay(sales).map((day) => <SalesOfDay key={day.sales[day.sales.length - 1].id} day={day} />)
+          salesByDay(sales).map((day) => <SalesOfDay key={oldestOf(day.hours.at(-1)!)} day={day} />)
         ) : reading ? (
           <Typography role="status">Chargement des ventes…</Typography>
         ) : (
@@ -48,12 +47,26 @@ export function SalesSection({ sales, reading, onRetry }: Props) {
 function SalesOfDay({ day }: { day: SalesOfADay }) {
   const dayId = useId()
   return (
-    <Stack spacing={1}>
+    <Stack role="group" aria-labelledby={dayId} spacing={1.5}>
       <Typography variant="h3" id={dayId}>
         {day.day}
       </Typography>
-      <Stack component="ul" aria-labelledby={dayId} spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
-        {day.sales.map((sale) => (
+      {day.hours.map((hour) => (
+        <SalesOfHour key={oldestOf(hour)} hour={hour} />
+      ))}
+    </Stack>
+  )
+}
+
+function SalesOfHour({ hour }: { hour: SalesOfAnHour }) {
+  const hourId = useId()
+  return (
+    <Stack spacing={1}>
+      <Typography variant="subtitle2" component="h4" id={hourId} sx={{ color: 'text.secondary' }}>
+        {hour.hour}
+      </Typography>
+      <Stack component="ul" aria-labelledby={hourId} spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
+        {hour.sales.map((sale) => (
           <li key={sale.id}>
             <ListedSale sale={sale} />
           </li>
@@ -61,4 +74,9 @@ function SalesOfDay({ day }: { day: SalesOfADay }) {
       </Stack>
     </Stack>
   )
+}
+
+// A group is keyed by its oldest sale, which a new sale never displaces: the sales open in it stay open after « Actualiser ».
+function oldestOf(hour: SalesOfAnHour): string {
+  return hour.sales[hour.sales.length - 1].id
 }

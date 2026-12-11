@@ -263,7 +263,7 @@ Si le serveur ne répond pas à l'ouverture du bilan : « Impossible de joindre 
 À quoi ça sert : vérifier ce qui a été encaissé, vente par vente, par exemple pour retrouver une vente enregistrée par erreur au moment de compter la caisse. Comme le bilan, les ventes se lisent pendant le service et une fois la buvette clôturée, par l'organisateur seulement.
 
 1. Ouvrez le bilan (voir [Suivre les ventes avec le bilan](#suivre-les-ventes-avec-le-bilan)) : la partie « Ventes » vient sous les chiffres, tout en bas de la page sur un téléphone.
-2. Les ventes y sont rangées par jour (« dimanche 13 juin 2027 »), la plus récente en haut. Une vente encaissée après minuit arrive sous le jour suivant (« lundi 14 juin 2027 »).
+2. Les ventes y sont rangées par jour (« dimanche 13 juin 2027 »), puis par heure (« 15 h », « 14 h »…), la plus récente en haut : une vente se retrouve à son heure, même parmi plusieurs centaines. Une vente encaissée après minuit arrive sous le jour suivant (« lundi 14 juin 2027 »).
 3. Chaque vente tient sur une ligne repliée : son heure (« 15:42 »), son moyen de paiement (« Espèces » ou « Carte ») et son total (« 8,50 € »). Cliquez sur la ligne pour ouvrir la vente : elle détaille ses articles (« 2 × Limonade 25 cl », « 1 × Crêpe ») et ses gobelets (« 2 gobelets », rien si la vente n'en compte pas). Cliquez de nouveau pour la replier. Plusieurs ventes peuvent rester ouvertes en même temps.
 
 Une vente annulée reste dans la liste, grisée, avec son total barré et l'heure de l'annulation, lisible sans l'ouvrir : « Annulée à 15:44 », ou « Annulée le 14/06/2027 à 10:05 » si elle a été annulée un autre jour. Elle ne compte dans aucun total du bilan.
