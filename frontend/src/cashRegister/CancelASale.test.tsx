@@ -75,6 +75,7 @@ const REFUND_4_EUROS =
 const SALE_MAYBE_NOT_CANCELLED =
   "Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez.";
 const SALE_NOT_FOUND_NOTICE = "Vente introuvable : elle n'est pas annulée.";
+const SALE_ALREADY_CANCELLED = "Cette vente est déjà annulée.";
 const SALE_ALREADY_RECORDED_NOTICE =
   "Cette commande était déjà encaissée : la vente est enregistrée.";
 
@@ -609,7 +610,7 @@ describe("Cancel a sale", () => {
     });
   });
 
-  describe("cancelling the same sale twice cancels it once", () => {
+  describe("when the server cannot be reached while cancelling", () => {
     it.each([
       ["the server fails", () => cancellationFailsOnce("serverError")],
       [
@@ -645,47 +646,6 @@ describe("Cancel a sale", () => {
       await waitFor(() => expect(keepSaleButton()).toHaveFocus());
     });
 
-    it("reads what to give back and gets the order back when the first answer was lost and « Annuler la vente » is tapped again", async () => {
-      const { user, sales } = await aSaleOfTwoLemonadesInCash();
-      server.use(sales.cancellationAnswerLostOnce());
-      await cancelAndConfirm(user);
-      expect(await findDialogAlert()).toHaveTextContent(
-        SALE_MAYBE_NOT_CANCELLED,
-      );
-
-      await user.click(confirmCancellationButton());
-
-      expect(
-        await findSaleCancelled(GIVE_BACK_4_EUROS),
-      ).toBeInTheDocument();
-      expect(queryCancelDialog()).not.toBeInTheDocument();
-      await waitForTotal("Total : 4,00 €");
-      expect(textsOf(menuLine("Lemonade 25 cl"))).toEqual([
-        "Lemonade 25 cl",
-        "2,00 €",
-        "2",
-        "4,00 €",
-      ]);
-    });
-
-    it("sends the cancellation again to the same link, and the sale is cancelled once, when the first answer was lost", async () => {
-      const { user, sales } = await aSaleOfTwoLemonadesInCash();
-      server.use(sales.cancellationAnswerLostOnce());
-      await cancelAndConfirm(user);
-      await findDialogAlert();
-
-      await user.click(confirmCancellationButton());
-
-      await findSaleCancelled(GIVE_BACK_4_EUROS);
-      const [sale] = await salesSentTo(cashPath);
-      expect(
-        requestsTo("PUT", cancelASalePath(VILLAGE_FAIR_ID, sale.saleId)),
-      ).toHaveLength(2);
-      expect(sales.cancelled().map((cancelled) => cancelled.id)).toEqual([
-        sale.saleId,
-      ]);
-    });
-
     it("keeps the sale, with « Annuler la vente » still offered, when the volunteer taps « Garder la vente » after the alert", async () => {
       const { user, sales } = await aSaleOfTwoLemonadesInCash();
       server.use(cancellationFailsOnce("networkError"));
@@ -699,6 +659,56 @@ describe("Cancel a sale", () => {
       expect(cancelSaleButton()).toBeEnabled();
       expect(cancellationsSent()).toHaveLength(1);
       expect(sales.cancelled()).toEqual([]);
+    });
+  });
+
+  describe("a sale already cancelled is not cancelled again", () => {
+    it("closes the dialog and reads « Cette vente est déjà annulée. » instead of « Vente enregistrée », without « Annuler la vente », when the sale was cancelled meanwhile", async () => {
+      const { user } = await aSaleOfTwoLemonadesInCash();
+      server.use(cancellationRefusedOnce("SALE_ALREADY_CANCELLED"));
+
+      await cancelAndConfirm(user);
+
+      expect(await findOrderAlert()).toHaveTextContent(SALE_ALREADY_CANCELLED);
+      expect(queryCancelDialog()).not.toBeInTheDocument();
+      expect(querySaleRecorded()).not.toBeInTheDocument();
+      expect(queryCancelSaleButton()).not.toBeInTheDocument();
+      expect(querySaleCancelled()).not.toBeInTheDocument();
+    });
+
+    it("puts the focus on the heading « Carte » once the sale is found already cancelled", async () => {
+      const { user } = await aSaleOfTwoLemonadesInCash();
+      server.use(cancellationRefusedOnce("SALE_ALREADY_CANCELLED"));
+
+      await cancelAndConfirm(user);
+
+      await findOrderAlert();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("heading", { level: 2, name: "Carte" }),
+        ).toHaveFocus(),
+      );
+    });
+
+    it("reads « Cette vente est déjà annulée. » when the first answer was lost and « Annuler la vente » is tapped again, and the sale is cancelled once", async () => {
+      const { user, sales } = await aSaleOfTwoLemonadesInCash();
+      server.use(sales.cancellationAnswerLostOnce());
+      await cancelAndConfirm(user);
+      expect(await findDialogAlert()).toHaveTextContent(
+        SALE_MAYBE_NOT_CANCELLED,
+      );
+
+      await user.click(confirmCancellationButton());
+
+      expect(await findOrderAlert()).toHaveTextContent(SALE_ALREADY_CANCELLED);
+      await waitForCancelDialogToClose();
+      const [sale] = await salesSentTo(cashPath);
+      expect(
+        requestsTo("PUT", cancelASalePath(VILLAGE_FAIR_ID, sale.saleId)),
+      ).toHaveLength(2);
+      expect(sales.cancelled().map((cancelled) => cancelled.id)).toEqual([
+        sale.saleId,
+      ]);
     });
   });
 

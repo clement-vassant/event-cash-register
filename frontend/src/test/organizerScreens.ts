@@ -486,3 +486,60 @@ export async function openSale(user: UserEvent, time: string) {
     .getAllByRole('listitem')
     .map((line) => normalized(line.textContent))
 }
+
+// The region of the sale paid at `time`, once it is open.
+export function openedSale(time: string) {
+  return within(salesRegion()).getByRole('region', { name: (name) => normalized(name).startsWith(`${time} `) })
+}
+
+// « Annuler la vente » of the sale paid at `time`, once it is open. While the dialog is open, the page behind is hidden
+// from roles: look for the buttons of the dialog with its own helpers.
+export function cancelTheSaleButton(time: string) {
+  return within(openedSale(time)).getByRole('button', { name: 'Annuler la vente' })
+}
+
+export function queryCancelTheSaleButton(time: string) {
+  return within(openedSale(time)).queryByRole('button', { name: 'Annuler la vente' })
+}
+
+export function saleCancellationDialog() {
+  return screen.getByRole('dialog')
+}
+
+export function findSaleCancellationDialog(question: string) {
+  return screen.findByRole('dialog', { name: readingAs(question) })
+}
+
+export function querySaleCancellationDialog() {
+  return screen.queryByRole('dialog')
+}
+
+// The dialog fades out before it leaves the page.
+export async function waitForSaleCancellationDialogToClose() {
+  await waitFor(() => expect(querySaleCancellationDialog()).not.toBeInTheDocument())
+}
+
+export function confirmSaleCancellationButton() {
+  return within(saleCancellationDialog()).getByRole('button', { name: 'Annuler la vente' })
+}
+
+export function keepTheSaleButton() {
+  return within(saleCancellationDialog()).getByRole('button', { name: 'Garder la vente' })
+}
+
+// Opens the sale paid at `time`, then asks to cancel it: the dialog named by its question.
+export async function startCancellingTheSale(user: UserEvent, time: string, question: string) {
+  await openSale(user, time)
+  await user.click(cancelTheSaleButton(time))
+  return findSaleCancellationDialog(question)
+}
+
+export async function cancelTheSale(user: UserEvent, time: string, question: string) {
+  await startCancellingTheSale(user, time, question)
+  await user.click(confirmSaleCancellationButton())
+}
+
+// The message in the sale paid at `time`, once the dialog has closed and given the page back to assistive technologies.
+export function findSaleMessage(time: string, role: 'status' | 'alert') {
+  return waitFor(() => within(openedSale(time)).getByRole(role))
+}

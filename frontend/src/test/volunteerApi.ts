@@ -590,7 +590,10 @@ function sameOrder(one: KeptOrder, other: KeptOrder) {
   );
 }
 
-export type CancellationRefusalCode = "SALE_NOT_FOUND" | "STAND_CLOSED";
+export type CancellationRefusalCode =
+  | "SALE_NOT_FOUND"
+  | "SALE_ALREADY_CANCELLED"
+  | "STAND_CLOSED";
 
 // As DomainExceptionHandler answers each refusal to cancel a sale (CashRegisterIntegrationTest of the back).
 function cancellationRefusal(code: CancellationRefusalCode, path: string) {
@@ -599,6 +602,11 @@ function cancellationRefusal(code: CancellationRefusalCode, path: string) {
     [status: number, title: string, detail: string]
   > = {
     SALE_NOT_FOUND: [404, "Sale not found", "This sale does not exist."],
+    SALE_ALREADY_CANCELLED: [
+      409,
+      "Sale already cancelled",
+      "This sale is already cancelled.",
+    ],
     STAND_CLOSED: STAND_CLOSED_PROBLEM,
   };
   const [status, title, detail] = problems[code];
@@ -625,7 +633,7 @@ export const cancelASaleLinkOfTheBack =
 // drawn by the phone; the same order paid again the same way is answered the same sale, without a second one;
 // another order, or the other payment method, under a recorded id is refused.
 // Each sale carries the link to cancel it, and cancels as the back does: a cancelled sale stays recorded, carries
-// no link, is answered again when cancelled again, and refuses any payment under its id.
+// no link, refuses to be cancelled again, and refuses any payment under its id.
 export function salesRecorded(
   view: CashRegisterView = villageFairCashRegister,
   eventId: string = VILLAGE_FAIR_ID,
@@ -690,6 +698,8 @@ export function salesRecorded(
     }
     const sale = sales.find((recorded) => recorded.id === saleId);
     if (sale === undefined) return cancellationRefusal("SALE_NOT_FOUND", path);
+    if (cancelledIds.has(sale.id))
+      return cancellationRefusal("SALE_ALREADY_CANCELLED", path);
     cancelledIds.add(sale.id);
     const body: SaleView = {
       id: sale.id,
