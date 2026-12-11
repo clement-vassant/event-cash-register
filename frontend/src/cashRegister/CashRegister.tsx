@@ -12,7 +12,7 @@ import {
   type SaleView,
 } from '../api/volunteerApi'
 import { formatCents } from '../format/euros'
-import { CancelASaleDialog, type Cancellation } from './CancelASaleDialog'
+import { CancelASaleDialog, type Cancellation } from '../ui/CancelASaleDialog'
 import { CupsRow } from './CupsRow'
 import { EMPTY_ORDER, forgetOrder, keepOrder, keepSale, keptOrder, keptSaleId } from './orderInProgress'
 import { orderRefusalOf } from './orderRefusals'
@@ -179,8 +179,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
       const refusal = cancellationRefusalOf(response)
       if (refusal.kind === 'sessionExpired' || refusal.kind === 'standClosed') {
         onExit(refusal.kind)
-      } else if (refusal.kind === 'saleNotFound') {
-        setNotice({ kind: 'saleNotFound' })
+      } else if (refusal.kind === 'saleNotFound' || refusal.kind === 'saleAlreadyCancelled') {
+        setNotice({ kind: refusal.kind })
         setCancellation('closed')
       } else {
         setCancellation('unreachable')
@@ -197,7 +197,8 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
     focusMenuTitle.current = onCleared
   })
   useEffect(() => {
-    if (noticeKind === 'saleCancelled' || noticeKind === 'saleNotFound') focusMenuTitle.current()
+    if (noticeKind === 'saleCancelled' || noticeKind === 'saleNotFound' || noticeKind === 'saleAlreadyCancelled')
+      focusMenuTitle.current()
   }, [noticeKind])
 
   // The kept order is priced once, when the cash register opens: later changes price themselves.
@@ -305,6 +306,7 @@ function TakeAnOrder({ view, link, eventId, token, onExit, onCleared }: TakeAnOr
       {notice?.kind === 'saleRecorded' && (
         <CancelASaleDialog
           sale={notice.sale}
+          link={notice.sale._links.cancelASale}
           cancellation={cancellation}
           onConfirm={(link) => void cancel(link)}
           onKeep={() => setCancellation('closed')}

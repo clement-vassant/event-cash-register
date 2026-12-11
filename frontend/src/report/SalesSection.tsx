@@ -5,15 +5,15 @@ import Typography from '@mui/material/Typography'
 import { useId } from 'react'
 import type { ListedSaleView } from '../api/organizerApi'
 import { Banner } from '../ui/Banner'
-import { ListedSale } from './ListedSale'
+import { ListedSale, type SaleCancelling } from './ListedSale'
 import { salesByDay, type SalesOfADay, type SalesOfAnHour } from './salesByDay'
 
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
-type Props = { sales: ListedSaleView[] | 'unread'; reading: boolean; onRetry: () => void }
+type Props = { sales: ListedSaleView[] | 'unread'; reading: boolean; onRetry: () => void; cancelling: SaleCancelling }
 
 // Without any sale, the report already says « Aucune vente enregistrée. »: the section adds nothing to it.
-export function SalesSection({ sales, reading, onRetry }: Props) {
+export function SalesSection({ sales, reading, onRetry, cancelling }: Props) {
   const titleId = useId()
   if (sales !== 'unread' && sales.length === 0) return null
 
@@ -24,7 +24,7 @@ export function SalesSection({ sales, reading, onRetry }: Props) {
           Ventes
         </Typography>
         {sales !== 'unread' ? (
-          salesByDay(sales).map((day) => <SalesOfDay key={oldestOf(day.hours.at(-1)!)} day={day} />)
+          salesByDay(sales).map((day) => <SalesOfDay key={oldestOf(day.hours.at(-1)!)} day={day} cancelling={cancelling} />)
         ) : reading ? (
           <Typography role="status">Chargement des ventes…</Typography>
         ) : (
@@ -44,7 +44,7 @@ export function SalesSection({ sales, reading, onRetry }: Props) {
   )
 }
 
-function SalesOfDay({ day }: { day: SalesOfADay }) {
+function SalesOfDay({ day, cancelling }: { day: SalesOfADay; cancelling: SaleCancelling }) {
   const dayId = useId()
   return (
     <Stack role="group" aria-labelledby={dayId} spacing={1.5}>
@@ -52,13 +52,13 @@ function SalesOfDay({ day }: { day: SalesOfADay }) {
         {day.day}
       </Typography>
       {day.hours.map((hour) => (
-        <SalesOfHour key={oldestOf(hour)} hour={hour} />
+        <SalesOfHour key={oldestOf(hour)} hour={hour} cancelling={cancelling} />
       ))}
     </Stack>
   )
 }
 
-function SalesOfHour({ hour }: { hour: SalesOfAnHour }) {
+function SalesOfHour({ hour, cancelling }: { hour: SalesOfAnHour; cancelling: SaleCancelling }) {
   const hourId = useId()
   return (
     <Stack spacing={1}>
@@ -68,7 +68,7 @@ function SalesOfHour({ hour }: { hour: SalesOfAnHour }) {
       <Stack component="ul" aria-labelledby={hourId} spacing={1} sx={{ m: 0, p: 0, listStyle: 'none' }}>
         {hour.sales.map((sale) => (
           <li key={sale.id}>
-            <ListedSale sale={sale} />
+            <ListedSale sale={sale} cancelling={cancelling} />
           </li>
         ))}
       </Stack>
