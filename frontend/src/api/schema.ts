@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["salesList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{id}": {
         parameters: {
             query?: never;
@@ -337,6 +353,7 @@ export interface components {
         EventLinks: {
             addAMenuItem?: components["schemas"]["Link"];
             closeTheStand?: components["schemas"]["Link"];
+            listTheSales?: components["schemas"]["Link"];
             openTheStand?: components["schemas"]["Link"];
             self: components["schemas"]["Link"];
             setTheCupDeposit?: components["schemas"]["Link"];
@@ -413,6 +430,26 @@ export interface components {
             href: string;
             /** @enum {string} */
             method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+        };
+        ListedSaleLineResponse: {
+            name: string;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ListedSaleResponse: {
+            /** Format: date-time */
+            cancelledAt?: string;
+            /** Format: int32 */
+            cups: number;
+            /** Format: uuid */
+            id: string;
+            lines: components["schemas"]["ListedSaleLineResponse"][];
+            /** Format: date-time */
+            paidAt: string;
+            /** @enum {string} */
+            paymentMethod: "CASH" | "CARD";
+            /** Format: int64 */
+            totalCents: number;
         };
         LogInBody: {
             password: string;
@@ -533,6 +570,10 @@ export interface components {
             /** Format: int64 */
             totalCents: number;
         };
+        SalesResponse: {
+            _links: components["schemas"]["SelfLink"];
+            sales: components["schemas"]["ListedSaleResponse"][];
+        };
         SelfLink: {
             self: components["schemas"]["Link"];
         };
@@ -567,6 +608,8 @@ export type EventReportResponse = components['schemas']['EventReportResponse'];
 export type EventResponse = components['schemas']['EventResponse'];
 export type EventSummaryResponse = components['schemas']['EventSummaryResponse'];
 export type Link = components['schemas']['Link'];
+export type ListedSaleLineResponse = components['schemas']['ListedSaleLineResponse'];
+export type ListedSaleResponse = components['schemas']['ListedSaleResponse'];
 export type LogInBody = components['schemas']['LogInBody'];
 export type MenuItemBody = components['schemas']['MenuItemBody'];
 export type MenuItemLinks = components['schemas']['MenuItemLinks'];
@@ -585,6 +628,7 @@ export type ReportLineResponse = components['schemas']['ReportLineResponse'];
 export type ReturnCupsBody = components['schemas']['ReturnCupsBody'];
 export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
+export type SalesResponse = components['schemas']['SalesResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
 export type TakeAnOrderBody = components['schemas']['TakeAnOrderBody'];
 export type VolunteerSessionResponse = components['schemas']['VolunteerSessionResponse'];
@@ -1189,6 +1233,37 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["EventReportResponse"];
+                };
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    salesList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SalesResponse"];
                 };
             };
             /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */

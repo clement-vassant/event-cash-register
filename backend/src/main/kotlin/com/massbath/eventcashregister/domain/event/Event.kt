@@ -171,6 +171,9 @@ data class EventInPreparation private constructor(
     }
 }
 
+/** An event whose stand opened, open or closed since: it has sales and a report. */
+sealed interface ServedEvent : Event
+
 /** The event once its stand is open: its menu and its cup deposit are frozen, and the service goes on at its stand. */
 @AggregateRoot
 @ConsistentCopyVisibility
@@ -185,11 +188,11 @@ data class OpenEvent private constructor(
     override val cupDeposit: CupDeposit,
     override val paymentTerminal: PaymentTerminal,
     override val version: Long,
-) : Event {
+) : ServedEvent {
     override val status: EventStatus get() = EventStatus.OPEN
 
     override val availableActions: Set<EventAction>
-        get() = setOf(EventAction.CLOSE_THE_STAND, EventAction.SHOW_THE_EVENT_REPORT)
+        get() = setOf(EventAction.CLOSE_THE_STAND, EventAction.SHOW_THE_EVENT_REPORT, EventAction.LIST_THE_SALES)
 
     /** Closes the stand at [now], the time of the server: from then on nothing is sold or cancelled, for good. */
     fun closeTheStand(now: Instant): ClosedEvent = ClosedEvent.closedFrom(this, now)
@@ -233,10 +236,10 @@ data class ClosedEvent private constructor(
     override val paymentTerminal: PaymentTerminal,
     override val version: Long,
     val closedAt: Instant,
-) : Event {
+) : ServedEvent {
     override val status: EventStatus get() = EventStatus.CLOSED
 
-    override val availableActions: Set<EventAction> get() = setOf(EventAction.SHOW_THE_EVENT_REPORT)
+    override val availableActions: Set<EventAction> get() = setOf(EventAction.SHOW_THE_EVENT_REPORT, EventAction.LIST_THE_SALES)
 
     companion object {
         // The only way into this state: closing the stand counts as a change of the event.

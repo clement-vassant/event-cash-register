@@ -423,3 +423,66 @@ export function itemsSoldRows() {
     .slice(1)
     .map((row) => Array.from(row.children).map((cell) => normalized(cell.textContent)).filter((text) => text !== ''))
 }
+
+// Matches an accessible name or a text that reads `expected`, Intl's non-breaking spaces read as plain spaces.
+export function readingAs(expected: string) {
+  return (text: string) => normalized(text) === expected
+}
+
+export function salesRegion() {
+  return screen.getByRole('region', { name: 'Ventes' })
+}
+
+export function findSalesRegion() {
+  return screen.findByRole('region', { name: 'Ventes' })
+}
+
+export function querySalesRegion() {
+  return screen.queryByRole('region', { name: 'Ventes' })
+}
+
+// The sales listed under the heading of a day, hour after hour: the items of its lists, not those of a sale opened in it.
+export function salesOfDay(day: string) {
+  const group = within(salesRegion()).getByRole('group', { name: day })
+  return within(group)
+    .getAllByRole('list')
+    .filter((list) => list.hasAttribute('aria-labelledby'))
+    .flatMap(itemsOf)
+}
+
+// The sales listed under the heading of an hour, such as « 15 h ».
+export function salesOfHour(hour: string) {
+  return itemsOf(within(salesRegion()).getByRole('list', { name: hour }))
+}
+
+function itemsOf(list: HTMLElement) {
+  return Array.from(list.children).filter((child) => child.tagName === 'LI')
+}
+
+// The button of each sale, folded or open.
+export function saleSummaries() {
+  return within(salesRegion())
+    .getAllByRole('button')
+    .filter((button) => button.hasAttribute('aria-expanded'))
+}
+
+// The time of each sale, in the order the page lists them.
+export function saleTimes() {
+  return saleSummaries().map((summary) => normalized(summary.textContent).split(' ')[0])
+}
+
+// The folded sale paid at `time`, as the organizer presses it to open it.
+export function saleSummary(time: string) {
+  return within(salesRegion()).getByRole('button', { name: (name) => normalized(name).startsWith(`${time} `) })
+}
+
+// Opens the sale paid at `time` and reads what it holds, one text per line.
+export async function openSale(user: UserEvent, time: string) {
+  await user.click(saleSummary(time))
+  const opened = await within(salesRegion()).findByRole('region', {
+    name: (name) => normalized(name).startsWith(`${time} `),
+  })
+  return within(opened)
+    .getAllByRole('listitem')
+    .map((line) => normalized(line.textContent))
+}

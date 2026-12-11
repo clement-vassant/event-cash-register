@@ -254,9 +254,23 @@ Ce que l'app calcule pour vous :
 - « Gobelets », seulement si la buvette prête des gobelets : « Gobelets prêtés » et « Consignes encaissées » avec les ventes, « Gobelets rendus » et « Consignes rendues » avec les retours de gobelets, et « Gobelets non rendus », les gobelets prêtés moins les gobelets rendus. Ce dernier chiffre peut être négatif, par exemple « -2 », quand plus de gobelets sont revenus que les ventes n'en comptent (une vente annulée, une vente jamais enregistrée) ;
 - à part, les ventes annulées, par exemple « 1 vente annulée : 6,00 € », avec « Elle ne compte dans aucun total. ».
 
-Tant qu'aucune vente n'est enregistrée, le bilan affiche « Aucune vente enregistrée. », un total de 0,00 € et le fond de caisse comme espèces attendues, sans détail par article ni gobelets. Si des gobelets ont déjà été rendus, la partie « Gobelets » s'affiche quand même, et les consignes rendues sont retirées des espèces attendues. Le bilan ne liste pas les ventes une par une : il ne donne que des totaux.
+Tant qu'aucune vente n'est enregistrée, le bilan affiche « Aucune vente enregistrée. », un total de 0,00 € et le fond de caisse comme espèces attendues, sans détail par article ni gobelets. Si des gobelets ont déjà été rendus, la partie « Gobelets » s'affiche quand même, et les consignes rendues sont retirées des espèces attendues. Le bilan ne donne que des totaux : les ventes, une par une, viennent sous lui (voir [Retrouver les ventes une par une](#retrouver-les-ventes-une-par-une)).
 
 Si le serveur ne répond pas à l'ouverture du bilan : « Impossible de joindre le serveur. Réessayez. », avec le bouton « Réessayer ». S'il ne répond pas à « Actualiser », le même message s'affiche au-dessus des derniers chiffres, toujours « Calculé à » la même heure, et « Actualiser » reste proposé. Ouvert depuis son adresse pour un événement encore en préparation, le bilan affiche « Le bilan sera disponible une fois la buvette ouverte. ». Si la session a expiré, l'app vous ramène à la connexion, puis au bilan.
+
+### Retrouver les ventes une par une
+
+À quoi ça sert : vérifier ce qui a été encaissé, vente par vente, par exemple pour retrouver une vente enregistrée par erreur au moment de compter la caisse. Comme le bilan, les ventes se lisent pendant le service et une fois la buvette clôturée, par l'organisateur seulement.
+
+1. Ouvrez le bilan (voir [Suivre les ventes avec le bilan](#suivre-les-ventes-avec-le-bilan)) : la partie « Ventes » vient sous les chiffres, tout en bas de la page sur un téléphone.
+2. Les ventes y sont rangées par jour (« dimanche 13 juin 2027 »), puis par heure (« 15 h », « 14 h »…), la plus récente en haut : une vente se retrouve à son heure, même parmi plusieurs centaines. Une vente encaissée après minuit arrive sous le jour suivant (« lundi 14 juin 2027 »).
+3. Chaque vente tient sur une ligne repliée : son heure (« 15:42 »), son moyen de paiement (« Espèces » ou « Carte ») et son total (« 8,50 € »). Cliquez sur la ligne pour ouvrir la vente : elle détaille ses articles (« 2 × Limonade 25 cl », « 1 × Crêpe ») et ses gobelets (« 2 gobelets », rien si la vente n'en compte pas). Cliquez de nouveau pour la replier. Plusieurs ventes peuvent rester ouvertes en même temps.
+
+Une vente annulée reste dans la liste, grisée, avec son total barré et l'heure de l'annulation, lisible sans l'ouvrir : « Annulée à 15:44 », ou « Annulée le 14/06/2027 à 10:05 » si elle a été annulée un autre jour. Elle ne compte dans aucun total du bilan.
+
+Tant qu'aucune vente n'est enregistrée, pas même annulée, la partie « Ventes » ne s'affiche pas : le bilan dit déjà « Aucune vente enregistrée. ». « Actualiser » relit le bilan et les ventes ensemble, et « Calculé à » vaut pour les deux ; s'il ne peut pas relire les ventes, les chiffres et les ventes d'avant restent affichés sous « Impossible de joindre le serveur. Réessayez. ». Si le serveur ne donne pas les ventes à l'ouverture du bilan, le bilan s'affiche quand même, et la partie « Ventes » montre « Impossible de joindre le serveur. Réessayez. » avec le bouton « Réessayer », qui ne relit que les ventes (« Chargement des ventes… » pendant la lecture).
+
+La liste ne fait que montrer les ventes : on ne peut encore ni annuler ni corriger une vente depuis la liste.
 
 ### Clôturer la buvette
 
@@ -437,11 +451,12 @@ Ce qui était en cours n'est pas enregistré : la commande que vous composiez es
 - Saisir les espèces reçues et lire la monnaie à rendre : le bénévole la calcule lui-même.
 - Faire payer par carte depuis l'app : le montant se tape à la main sur le terminal de paiement, que l'app ne pilote pas et dont elle ne vérifie pas le paiement.
 - Retirer ou rétablir le paiement par carte bancaire une fois la buvette ouverte, par exemple si le terminal de paiement tombe en panne : le réglage se fait avant l'ouverture, et les bénévoles encaissent alors en espèces sans appuyer sur « Carte ».
-- Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup.
+- Annuler une vente plus ancienne que celle que le bénévole vient d'enregistrer, ou encaissée sur un autre téléphone ; l'organisateur ne peut pas encore annuler une vente après coup, même depuis la liste des ventes.
 - Rembourser le client depuis l'app : après une annulation, l'app rappelle seulement ce qu'il faut rendre.
 - Annuler un retour de gobelets enregistré par erreur.
 - Rendre la consigne d'un gobelet par carte : elle se rend toujours en espèces.
-- Retrouver les ventes ou les retours de gobelets enregistrés un par un, leur heure ou un numéro : le bilan ne donne que des totaux.
+- Retrouver les retours de gobelets enregistrés un par un : le bilan n'en donne que les totaux.
+- Chercher une vente par un numéro, filtrer ou rechercher les ventes : la liste les montre toutes, la plus récente d'abord, et une vente n'a pas de numéro.
 - Quitter la caisse depuis le téléphone du bénévole : l'accès finit seul au bout de 12 heures.
 - Utiliser la caisse sans connexion au serveur.
 - Modifier la carte ou la consigne une fois la buvette ouverte, ou revenir « En préparation ».

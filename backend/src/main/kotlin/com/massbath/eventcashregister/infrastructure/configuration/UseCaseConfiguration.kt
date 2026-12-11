@@ -12,6 +12,7 @@ import com.massbath.eventcashregister.application.preparation.AddAMenuItem
 import com.massbath.eventcashregister.application.preparation.CloseTheStand
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.application.preparation.ListMyEvents
+import com.massbath.eventcashregister.application.preparation.ListTheSales
 import com.massbath.eventcashregister.application.preparation.OpenTheStand
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.RemoveAMenuItem
@@ -113,6 +114,12 @@ class UseCaseConfiguration {
         sales: SaleRepository,
         cupReturns: CupReturnRepository,
     ) = ShowTheEventReport(events, sales, cupReturns)
+
+    @Bean
+    fun listTheSales(
+        events: EventRepository,
+        sales: SaleRepository,
+    ) = ListTheSales(events, sales)
 
     @Bean
     fun returnCups(

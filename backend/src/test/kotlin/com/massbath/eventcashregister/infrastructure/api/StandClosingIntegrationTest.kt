@@ -132,7 +132,8 @@ class StandClosingIntegrationTest : IntegrationTest() {
                       ],
                       "_links": {
                         "self": { "href": "/api/events/$id", "method": "GET" },
-                        "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" }
+                        "showTheEventReport": { "href": "/api/events/$id/report", "method": "GET" },
+                        "listTheSales": { "href": "/api/events/$id/sales", "method": "GET" }
                       }
                     }
                     """,
@@ -170,6 +171,7 @@ class StandClosingIntegrationTest : IntegrationTest() {
         follow(event, organizer).andExpect {
             jsonPath("$._links.closeTheStand") { doesNotExist() }
             jsonPath("$._links.showTheEventReport") { doesNotExist() }
+            jsonPath("$._links.listTheSales") { doesNotExist() }
             jsonPath("$.closedAt") { doesNotExist() }
         }
         closeTheStandOf(id, organizer).andExpectProblem(409, "Event not open", "The stand of the event is not open.", "EVENT_NOT_OPEN")

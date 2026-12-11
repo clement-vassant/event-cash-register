@@ -166,6 +166,7 @@ export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/
 export const setThePaymentTerminalHref = (eventId: string) => `${eventSelfHref(eventId)}/card-acceptance`
 export const closeTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/closing`
 export const showTheEventReportHref = (eventId: string) => `${eventSelfHref(eventId)}/report`
+export const listTheSalesHref = (eventId: string) => `${eventSelfHref(eventId)}/sales`
 
 // The time the back's clock reads when the stand closes, built from local time so that every time zone reads 23:10.
 export const STAND_CLOSED_AT = new Date(2027, 5, 13, 23, 10).toISOString()
@@ -185,8 +186,9 @@ export type EventRelation =
 // `cashRegisterPathAs` replaces the path of the volunteer cash register of an open event, for paths the front cannot guess.
 export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: string }
 
-// An open event offers to close its stand and to show its report, and carries the path of its volunteer cash
-// register; a closed event offers only its report, keeps the time its stand closed at and shares no cash register;
+// An open event offers to close its stand, to show its report and to list its sales, and carries the path of its
+// volunteer cash register; a closed event offers only its report and its sales, keeps the time its stand closed at
+// and shares no cash register;
 // an event in preparation offers to open its stand only once its menu holds an item, to start lending cups while
 // its stand lends none, and to stop lending them or to set their cup deposit while it does.
 export function withLinks(
@@ -194,7 +196,10 @@ export function withLinks(
   { unavailable = [], cashRegisterPathAs }: LinkOptions = {},
 ): schema.EventResponse {
   const offered = (relation: EventRelation, link: Link) => (unavailable.includes(relation) ? {} : { [relation]: link })
-  const report = () => offered('showTheEventReport', { href: showTheEventReportHref(event.id), method: 'GET' })
+  const report = () => ({
+    ...offered('showTheEventReport', { href: showTheEventReportHref(event.id), method: 'GET' }),
+    ...offered('listTheSales', { href: listTheSalesHref(event.id), method: 'GET' }),
+  })
   if (event.status === 'OPEN') {
     return {
       ...event,
@@ -841,4 +846,67 @@ export function eventReportFailsOnce(answer: 'serverError' | 'networkError') {
 
 export function eventReportPending() {
   return http.get(ANY_SHOW_THE_EVENT_REPORT, () => delay('infinite'))
+}
+
+export type ListedSale = schema.ListedSaleResponse
+
+let listedSales = 0
+
+// A sale as ListTheSales answers it; give its times from local time, as STAND_CLOSED_AT, so that every time zone
+// reads the same hours.
+export function listedSale({
+  paidAt,
+  paymentMethod = 'CASH',
+  totalCents = 400,
+  lines = [{ name: 'Lemonade 25 cl', quantity: 2 }],
+  cups = 0,
+  cancelledAt,
+}: Partial<Omit<ListedSale, 'id'>> & Pick<ListedSale, 'paidAt'>): ListedSale {
+  const id = `5a1e0000-0000-4000-8000-${String(++listedSales).padStart(12, '0')}`
+  return { id, paidAt, paymentMethod, totalCents, lines, cups, ...(cancelledAt === undefined ? {} : { cancelledAt }) }
+}
+
+const ANY_LIST_THE_SALES = listTheSalesHref(':eventId')
+
+// As SalesIntegrationTest expects the sales, the most recent first: the order is the back's, the fake keeps the given one.
+export function salesListed(sales: ListedSale[]) {
+  return http.get(
+    ANY_LIST_THE_SALES,
+    withSessionToken(({ request }) => {
+      const body: schema.SalesResponse = { sales, _links: { self: { href: new URL(request.url).pathname, method: 'GET' } } }
+      return HttpResponse.json(body)
+    }),
+  )
+}
+
+export function salesListRefused(code: 'EVENT_NOT_OPEN' | 'EVENT_NOT_FOUND') {
+  return http.get(
+    ANY_LIST_THE_SALES,
+    withSessionToken<{ eventId: string }>(({ params, request }) =>
+      code === 'EVENT_NOT_OPEN'
+        ? problem(409, 'Event not open', 'The stand of the event is not open.', new URL(request.url).pathname, {
+            errors: [code],
+          })
+        : problem(404, 'Event not found', `No event has the id ${params.eventId}.`, new URL(request.url).pathname, {
+            errors: [code],
+          }),
+    ),
+    { once: true },
+  )
+}
+
+export function salesListFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.get(
+    ANY_LIST_THE_SALES,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function salesListUnauthorizedOnce() {
+  return http.get(ANY_LIST_THE_SALES, ({ request }) => sessionRequired(new URL(request.url).pathname), { once: true })
+}
+
+export function salesListPending() {
+  return http.get(ANY_LIST_THE_SALES, () => delay('infinite'))
 }

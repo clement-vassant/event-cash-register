@@ -28,6 +28,9 @@ data class Sales private constructor(
 
     val cancelledTotal: Money get() = cancelled.addUp { it.total }
 
+    /** Every sale, paid or cancelled, the one paid last first. */
+    fun mostRecentFirst(): List<Sale> = sales.sortedByDescending { it.paidAt }
+
     fun paidBy(paymentMethod: PaymentMethod): Money = paid.filter { it.isPaidBy(paymentMethod) }.addUp { it.total }
 
     fun quantitySoldOf(item: MenuItemName): QuantitySold = paidLinesOf(item).fold(QuantitySold.NONE) { sold, line -> sold + line.quantity }

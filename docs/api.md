@@ -97,7 +97,8 @@ Une fois la buvette ouverte :
  "cashRegisterPath": "/caisse/<uuid>",
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
             "closeTheStand": {"href": "/api/events/<uuid>/closing", "method": "POST"},
-            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
+            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"},
+            "listTheSales": {"href": "/api/events/<uuid>/sales", "method": "GET"}}}
 ```
 
 Une fois la buvette clôturée :
@@ -108,7 +109,8 @@ Une fois la buvette clôturée :
  "cupDepositCents": 100, "lendsCups": true, "paymentTerminal": "AVAILABLE",
  "menu": [{"id": "<itemId>", "name": "Limonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {}}],
  "_links": {"self": {"href": "/api/events/<uuid>", "method": "GET"},
-            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"}}}
+            "showTheEventReport": {"href": "/api/events/<uuid>/report", "method": "GET"},
+            "listTheSales": {"href": "/api/events/<uuid>/sales", "method": "GET"}}}
 ```
 
 - `status` vaut `IN_PREPARATION` (en préparation), `OPEN` (buvette ouverte) ou `CLOSED` (buvette clôturée).
@@ -117,7 +119,7 @@ Une fois la buvette clôturée :
 - `lendsCups` dit si la buvette prête des gobelets : `false` pour un événement qui vient d'être préparé. `cupDepositCents` est la consigne gobelet, au-dessus de 0 quand la buvette en prête, 0 sinon. Le front affiche « aucune » et règle l'interrupteur d'après `lendsCups`, sans comparer le montant à 0.
 - `paymentTerminal` dit si la buvette a un terminal de paiement : `AVAILABLE`, valeur d'un événement qui vient d'être préparé, ou `NONE`. Le front affiche « Paiement par carte bancaire : accepté » ou « non accepté ».
 - `cashRegisterPath` est le chemin, dans le front, de la caisse bénévoles de l'événement (`/caisse/<uuid>`), dont le front fait le QR code à partager aux bénévoles. Il n'est présent que pour une buvette ouverte : le champ est absent, et non `null`, en préparation et une fois la buvette clôturée. Ce n'est pas une route d'API, donc pas un lien.
-- `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte a `self`, `closeTheStand` et `showTheEventReport`, quoi qu'elle ait vendu ; une buvette clôturée, `self` et `showTheEventReport`.
+- `_links` de l'événement : `self`, et `addAMenuItem` et `setThePaymentTerminal` tant que l'événement est en préparation ; en préparation encore, `startLendingCups` quand la buvette ne prête pas de gobelets, `stopLendingCups` et `setTheCupDeposit` quand elle en prête, jamais les trois ensemble ; `openTheStand` en plus, en préparation, quand la carte a au moins un article. Une buvette ouverte a `self`, `closeTheStand`, `showTheEventReport` et `listTheSales`, quoi qu'elle ait vendu ; une buvette clôturée, `self`, `showTheEventReport` et `listTheSales`.
 - `_links` de chaque article : `reviseAMenuItem` et `removeAMenuItem` tant que l'événement est en préparation. Un article n'a pas de lien `self` : il n'a pas de route de lecture à lui, il se lit avec son événement.
 - 404 « Event not found » (`EVENT_NOT_FOUND`) pour un identifiant inconnu ou l'événement d'une autre association.
 
@@ -310,6 +312,36 @@ Le front l'atteint par le lien `showTheEventReport` de `GET /api/events/{id}`, p
 |---|---|---|---|
 | `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
 | `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation : il n'a pas de bilan |
+
+Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole reçoit 403 « Organizer access required ».
+
+## Ventes de l'événement
+
+### `GET /api/events/{eventId}/sales` : lister les ventes
+
+Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présent pour une buvette ouverte ou clôturée. La route rend toutes les ventes de l'événement, payées et annulées, la plus récente d'abord (`paidAt` décroissant), sans filtre ni pagination.
+
+- 200 :
+
+```json
+{"sales": [{"id": "<saleId>", "paidAt": "2027-06-13T13:50:00Z", "paymentMethod": "CARD", "totalCents": 250,
+            "lines": [{"name": "Crêpe", "quantity": 1}], "cups": 0},
+           {"id": "<saleId>", "paidAt": "2027-06-13T13:42:00Z", "paymentMethod": "CASH", "totalCents": 850,
+            "lines": [{"name": "Limonade 25 cl", "quantity": 2}, {"name": "Crêpe", "quantity": 1}], "cups": 2,
+            "cancelledAt": "2027-06-13T13:44:00Z"}],
+ "_links": {"self": {"href": "/api/events/<uuid>/sales", "method": "GET"}}}
+```
+
+- `sales` est vide tant qu'aucune vente n'est enregistrée. L'ordre est celui du domaine : le front l'affiche tel quel, sans retrier.
+- `paidAt` est l'heure du paiement et `cancelledAt` celle de l'annulation, celles du serveur, en UTC ; le front les affiche à l'heure de l'appareil. `cancelledAt` n'est présent que pour une vente annulée : le champ est absent, et non `null`, pour une vente payée.
+- `paymentMethod` vaut `CASH` ou `CARD`. `totalCents` est le total de la vente, consigne comprise, tel qu'il a été payé, même pour une vente annulée.
+- `lines` liste les articles de la vente, aux noms recopiés au paiement, dans l'ordre de la carte, chacun avec sa `quantity` ; `cups` est le nombre de gobelets de la vente, 0 sans gobelet.
+- `_links` : `self` seulement ; une vente listée n'a encore aucun lien.
+
+| Code d'erreur | Statut | `title` | Cas |
+|---|---|---|---|
+| `EVENT_NOT_FOUND` | 404 | Event not found | événement inconnu ou d'une autre association |
+| `EVENT_NOT_OPEN` | 409 | Event not open | l'événement est encore en préparation : il n'a pas de ventes |
 
 Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole reçoit 403 « Organizer access required ».
 

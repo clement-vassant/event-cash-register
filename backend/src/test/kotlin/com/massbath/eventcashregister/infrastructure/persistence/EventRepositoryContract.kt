@@ -297,6 +297,28 @@ interface EventRepositoryContract {
     }
 
     @Test
+    fun `should get an open event as served`() {
+        val openEvent = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        assertThat(events.getServed(openEvent.id, ourAssociation)).isEqualTo(openEvent)
+    }
+
+    @Test
+    fun `should get a closed event as served`() {
+        val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
+
+        assertThat(events.getServed(closedEvent.id, ourAssociation)).isEqualTo(closedEvent)
+    }
+
+    @Test
+    fun `should refuse to get an event in preparation as served as its stand is not open`() {
+        val event = villageFairInPreparation()
+        events.save(event)
+
+        refusalOf { events.getServed(event.id, ourAssociation) } shouldBe EventNotOpen::class
+    }
+
+    @Test
     fun `should refuse to get a closed event to prepare it`() {
         val closedEvent = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(MenuItemId.generate() to lemonade)))
 
