@@ -79,7 +79,7 @@ export class MenuSection {
   }
 
   private region(): Locator {
-    return this.page.getByRole('region', { name: 'Carte' });
+    return this.page.getByRole('region', { name: 'Carte', exact: true });
   }
 
   private addForm(): Locator {

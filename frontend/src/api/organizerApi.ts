@@ -13,6 +13,7 @@ export type PreparedEvent = schema.PreparedEventResponse
 export type EventSummaryView = schema.EventSummaryResponse
 export type MyEvents = schema.MyEventsResponse
 export type EventReportView = schema.EventReportResponse
+export type StandSetupToCopyView = NonNullable<EventView['standSetupsToCopy']>[number]
 
 export const organizerApi = {
   listMyEvents: () => request('GET', '/api/events'),

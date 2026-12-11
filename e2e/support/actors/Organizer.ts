@@ -15,6 +15,7 @@ import { NewEventScreen, type NewEventField, type NewEventForm } from '../screen
 import { ShareCashRegisterPanel } from '../screens/ShareCashRegisterPanel';
 import { StandClosing } from '../screens/StandClosing';
 import { StandOpening } from '../screens/StandOpening';
+import { StandSetupCopy, type StandSetupRecap } from '../screens/StandSetupCopy';
 import { VolunteerCashRegisterScreen } from '../screens/VolunteerCashRegisterScreen';
 
 /** The organizer: prepares events and composes their menu from the admin, on a laptop. */
@@ -28,6 +29,7 @@ export class Organizer {
   private readonly paymentTerminalRow: PaymentTerminalRow;
   private readonly standOpening: StandOpening;
   private readonly standClosing: StandClosing;
+  private readonly standSetupCopy: StandSetupCopy;
   private readonly reportScreen: EventReportScreen;
   private readonly sharePanel: ShareCashRegisterPanel;
   private readonly volunteerCashRegister: VolunteerCashRegisterScreen;
@@ -46,6 +48,7 @@ export class Organizer {
     this.paymentTerminalRow = new PaymentTerminalRow(page);
     this.standOpening = new StandOpening(page);
     this.standClosing = new StandClosing(page);
+    this.standSetupCopy = new StandSetupCopy(page);
     this.reportScreen = new EventReportScreen(page);
     this.sharePanel = new ShareCashRegisterPanel(page);
     this.volunteerCashRegister = new VolunteerCashRegisterScreen(page);
@@ -98,6 +101,16 @@ export class Organizer {
   async hasSetTheCupDeposit(eventId: string, cupDepositCents: number): Promise<void> {
     await this.api.startLendingCups(eventId);
     await this.api.setTheCupDeposit(eventId, cupDepositCents);
+  }
+
+  /** Arrangement only: the stand takes cash only, through the API, once logged in. A new event takes card payments. */
+  async hasDeclaredThatTheStandHasNoPaymentTerminal(eventId: string): Promise<void> {
+    await this.api.setThePaymentTerminal(eventId, 'NONE');
+  }
+
+  /** Arrangement only: the menu, cup deposit and payment terminal of the other event are copied through the API. */
+  async hasCopiedTheStandSetup(eventId: string, copiedFromId: string): Promise<void> {
+    await this.api.copyAStandSetup(eventId, copiedFromId);
   }
 
   /** Arrangement only: the stand is opened through the API, once logged in. */
@@ -235,6 +248,29 @@ export class Organizer {
   async declaresThatTheStandHasAPaymentTerminal(): Promise<void> {
     await this.paymentTerminalRow.accept();
     await this.paymentTerminalRow.expectSaved();
+  }
+
+  /** « Choisir un événement »: the dialog lists the events of the association whose menu can be copied. */
+  async choosesAStandSetupToCopy(): Promise<void> {
+    await this.standSetupCopy.choose();
+  }
+
+  /** The event, in the list: its recap « Reprendre « … » ? » shows, nothing is copied yet. */
+  async picksTheStandSetupOf(eventName: string): Promise<void> {
+    await this.standSetupCopy.review(eventName);
+  }
+
+  /** « Reprendre », in the recap. Waits until the page says it was copied. */
+  async confirmsCopyingTheStandSetupOf(eventName: string): Promise<void> {
+    await this.standSetupCopy.confirm(eventName);
+    await this.standSetupCopy.expectCopiedAnnouncement(eventName);
+  }
+
+  /** Through « Choisir un événement », the event, then « Reprendre ». Waits until the page says it was copied. */
+  async copiesTheStandSetupOf(eventName: string): Promise<void> {
+    await this.choosesAStandSetupToCopy();
+    await this.picksTheStandSetupOf(eventName);
+    await this.confirmsCopyingTheStandSetupOf(eventName);
   }
 
   /** « Ouvrir la buvette »: the confirmation shows, nothing is opened yet. */
@@ -407,6 +443,34 @@ export class Organizer {
 
   async seesCardPaymentConfirmed(): Promise<void> {
     await this.paymentTerminalRow.expectSaved();
+  }
+
+  /** « Reprendre la carte et les réglages d'un événement », with « Choisir un événement ». */
+  async isOfferedToCopyAStandSetup(): Promise<void> {
+    await this.standSetupCopy.expectOffered();
+  }
+
+  async isNotOfferedToCopyAStandSetup(): Promise<void> {
+    await this.standSetupCopy.expectNotOffered();
+  }
+
+  /** In « Événements à reprendre »; `contents` as the entry reads it: `2 articles · consigne gobelet : 2,00 €`. */
+  async isOfferedTheStandSetupOf(eventName: string, contents: string): Promise<void> {
+    await this.standSetupCopy.expectEventOffered(eventName, contents);
+  }
+
+  async isNotOfferedTheStandSetupOf(eventName: string): Promise<void> {
+    await this.standSetupCopy.expectEventNotOffered(eventName);
+  }
+
+  /** What « Reprendre « … » ? » says the event will take, before « Reprendre ». */
+  async seesWhatTheEventWillTake(eventName: string, recap: StandSetupRecap): Promise<void> {
+    await this.standSetupCopy.expectRecap(eventName, recap);
+  }
+
+  /** « Carte et réglages de « … » repris. » */
+  async seesTheStandSetupCopiedFrom(eventName: string): Promise<void> {
+    await this.standSetupCopy.expectCopiedAnnouncement(eventName);
   }
 
   /** What « Ouvrir la buvette ? » warns about, before « Ouvrir ». */

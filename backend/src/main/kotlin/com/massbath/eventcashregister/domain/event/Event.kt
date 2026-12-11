@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.domain.event
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.error.EmptyMenu
 import com.massbath.eventcashregister.domain.error.EventLendsNoCups
+import com.massbath.eventcashregister.domain.error.MenuNotEmpty
 import com.massbath.eventcashregister.domain.error.checkAll
 import com.massbath.eventcashregister.domain.money.Money
 import org.jmolecules.ddd.annotation.AggregateRoot
@@ -30,6 +31,9 @@ sealed interface Event {
     val status: EventStatus
 
     val availableActions: Set<EventAction>
+
+    /** What opening the stand freezes: its menu, its cup deposit and its payment terminal. */
+    val standSetup: StandSetup get() = StandSetup(menu, cupDeposit, paymentTerminal)
 
     companion object {
         /** The event as it was stored, in the state it was stored in. */
@@ -89,10 +93,24 @@ data class EventInPreparation private constructor(
                     add(EventAction.START_LENDING_CUPS)
                 }
                 add(EventAction.SET_THE_PAYMENT_TERMINAL)
+                if (canCopyAStandSetup()) add(EventAction.COPY_A_STAND_SETUP)
                 if (canOpenTheStand()) add(EventAction.OPEN_THE_STAND)
             }
 
     internal fun canOpenTheStand(): Boolean = !menu.isEmpty()
+
+    private fun canCopyAStandSetup(): Boolean = menu.isEmpty()
+
+    // The menu of this event is checked before the menu copied from, which may have been emptied meanwhile.
+    fun copyAStandSetup(setup: StandSetup): EventInPreparation {
+        if (!canCopyAStandSetup()) throw MenuNotEmpty()
+        return copy(
+            menu = setup.menu.copied(),
+            cupDeposit = setup.cupDeposit,
+            paymentTerminal = setup.paymentTerminal,
+            version = version + 1,
+        )
+    }
 
     fun openTheStand(): OpenEvent = OpenEvent.openedFrom(this)
 

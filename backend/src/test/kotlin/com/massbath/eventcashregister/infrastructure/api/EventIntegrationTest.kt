@@ -208,8 +208,8 @@ class EventIntegrationTest : IntegrationTest() {
     inner class ShowAnEventEndpoint {
         @Test
         fun `should show a prepared event in preparation with an empty menu, no cup lending, a payment terminal and its links`() {
-            // Given
-            val organizer = logInAsOrganizer()
+            // Given an association with no other event, so that no stand setup is offered to copy
+            val organizer = logInAsAnotherAssociation()
             val prepared = prepareAnEvent(villageFair, organizer).body()
             val id = prepared.get("id").asString()
 
@@ -230,6 +230,7 @@ class EventIntegrationTest : IntegrationTest() {
                           "lendsCups": false,
                           "paymentTerminal": "AVAILABLE",
                           "menu": [],
+                          "standSetupsToCopy": [],
                           "_links": {
                             "self": { "href": "/api/events/$id", "method": "GET" },
                             "addAMenuItem": { "href": "/api/events/$id/menu/items", "method": "POST" },

@@ -832,6 +832,49 @@
         ]
       }
     },
+    "/api/events/{eventId}/stand-setup/copied-from/{copiedFromId}": {
+      "post": {
+        "operationId": "standSetupCopy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "eventId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "copiedFromId",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "4XX": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetail"
+                }
+              }
+            },
+            "description": "Refused: problem details (RFC 9457), with the codes of the refusals in errors"
+          }
+        },
+        "tags": [
+          "stand-setup-controller"
+        ]
+      }
+    },
     "/api/events/{id}": {
       "get": {
         "operationId": "eventShow",
@@ -1210,6 +1253,12 @@
               "NONE"
             ]
           },
+          "standSetupsToCopy": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StandSetupToCopyResponse"
+            }
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -1232,6 +1281,7 @@
           "menu",
           "name",
           "paymentTerminal",
+          "standSetupsToCopy",
           "status",
           "volunteerAccessCode"
         ]
@@ -1680,6 +1730,61 @@
         },
         "required": [
           "self"
+        ]
+      },
+      "StandSetupToCopyLinks": {
+        "type": "object",
+        "properties": {
+          "copyAStandSetup": {
+            "$ref": "#/components/schemas/Link"
+          }
+        }
+      },
+      "StandSetupToCopyResponse": {
+        "type": "object",
+        "properties": {
+          "_links": {
+            "$ref": "#/components/schemas/StandSetupToCopyLinks"
+          },
+          "cupDepositCents": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "eventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "lendsCups": {
+            "type": "boolean"
+          },
+          "menuItemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "paymentTerminal": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "NONE"
+            ]
+          }
+        },
+        "required": [
+          "_links",
+          "cupDepositCents",
+          "date",
+          "eventId",
+          "lendsCups",
+          "menuItemCount",
+          "name",
+          "paymentTerminal"
         ]
       },
       "TakeAnOrderBody": {

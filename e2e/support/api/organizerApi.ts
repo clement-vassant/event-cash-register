@@ -88,6 +88,24 @@ export class OrganizerApi {
     expect(response.status(), 'cup deposit set through the API').toBe(204);
   }
 
+  /** A new event's stand has a payment terminal (`AVAILABLE`); `NONE`: it takes cash only. */
+  async setThePaymentTerminal(eventId: string, paymentTerminal: 'AVAILABLE' | 'NONE'): Promise<void> {
+    const response = await this.request.put(`/api/events/${encodeURIComponent(eventId)}/payment-terminal`, {
+      data: { paymentTerminal },
+      headers: this.authorization(),
+    });
+    expect(response.status(), 'payment terminal set through the API').toBe(204);
+  }
+
+  /** The menu of the event must be empty, and the one of the event copied from hold at least one item. */
+  async copyAStandSetup(eventId: string, copiedFromId: string): Promise<void> {
+    const response = await this.request.post(
+      `/api/events/${encodeURIComponent(eventId)}/stand-setup/copied-from/${encodeURIComponent(copiedFromId)}`,
+      { headers: this.authorization() },
+    );
+    expect(response.status(), 'stand setup copied through the API').toBe(204);
+  }
+
   /** Opens the stand of the event: its menu must hold at least one item. */
   async openTheStand(eventId: string): Promise<void> {
     const response = await this.request.post(`/api/events/${encodeURIComponent(eventId)}/opening`, {

@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.testing
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
 import com.massbath.eventcashregister.application.preparation.MenuItemView
+import com.massbath.eventcashregister.application.preparation.StandSetupToCopyView
 import com.massbath.eventcashregister.domain.association.AssociationId
 import com.massbath.eventcashregister.domain.event.CashFloat
 import com.massbath.eventcashregister.domain.event.Category
@@ -119,9 +120,32 @@ class EventAssert(
         return MenuItemAssert(item as MenuItem)
     }
 
+    fun hasMenuItemsNamedInOrder(vararg names: String): EventAssert = check("menu items", menuItemNames(), names.toList())
+
+    fun hasMenuItemNamed(name: String): MenuItemAssert {
+        val item =
+            actual.menu.items.values
+                .find { it.name.value == name }
+                ?: failWithActualExpectedAndMessage(
+                    menuItemNames(),
+                    name,
+                    "Expected the menu to hold an item named %s but it holds %s",
+                    name,
+                    menuItemNames(),
+                )
+        return MenuItemAssert(item as MenuItem)
+    }
+
+    fun hasNoMenuItemAmong(ids: List<MenuItemId>): EventAssert =
+        check("menu items among $ids", menuItemIds().filter { it in ids }, emptyList())
+
     private fun menuItemIds(): List<MenuItemId> =
         actual.menu.items.keys
             .toList()
+
+    private fun menuItemNames(): List<String> =
+        actual.menu.items.values
+            .map { it.name.value }
 
     private fun <T> check(
         property: String,
@@ -240,6 +264,24 @@ class EventViewAssert(
         return MenuItemViewAssert(item as MenuItemView)
     }
 
+    fun offersToCopyTheStandSetupsOf(vararg names: String): EventViewAssert =
+        check("stand setups to copy", actual.standSetupsToCopy.map { it.name }, names.toList())
+
+    fun offersNoStandSetupToCopy(): EventViewAssert = offersToCopyTheStandSetupsOf()
+
+    fun hasStandSetupToCopyOf(name: String): StandSetupToCopyViewAssert {
+        val setup =
+            actual.standSetupsToCopy.find { it.name == name }
+                ?: failWithActualExpectedAndMessage(
+                    actual.standSetupsToCopy.map { it.name },
+                    name,
+                    "Expected the shown event to offer to copy the stand setup of %s but it offers %s",
+                    name,
+                    actual.standSetupsToCopy.map { it.name },
+                )
+        return StandSetupToCopyViewAssert(setup as StandSetupToCopyView)
+    }
+
     private fun menuItemIds(): List<UUID> = actual.menu.map { it.id }
 
     private fun <T> check(
@@ -252,6 +294,44 @@ class EventViewAssert(
                 actualValue,
                 expectedValue,
                 "Expected the shown event %s to be <%s> but was <%s>",
+                property,
+                expectedValue,
+                actualValue,
+            )
+        }
+        return this
+    }
+}
+
+class StandSetupToCopyViewAssert(
+    actual: StandSetupToCopyView,
+) : AbstractAssert<StandSetupToCopyViewAssert, StandSetupToCopyView>(actual, StandSetupToCopyViewAssert::class.java) {
+    fun isOf(id: EventId): StandSetupToCopyViewAssert = check("event", actual.eventId, id.value)
+
+    fun isOn(date: LocalDate): StandSetupToCopyViewAssert = check("date", actual.date, date)
+
+    fun hasMenuItems(count: Int): StandSetupToCopyViewAssert = check("number of menu items", actual.menuItemCount, count)
+
+    fun hasCupDepositOfCents(cents: Long): StandSetupToCopyViewAssert = check("cup deposit", actual.cupDepositCents, cents)
+
+    fun lendsCups(): StandSetupToCopyViewAssert = check("lending of cups", actual.lendsCups, true)
+
+    fun doesNotLendCups(): StandSetupToCopyViewAssert = check("lending of cups", actual.lendsCups, false)
+
+    fun hasNoPaymentTerminal(): StandSetupToCopyViewAssert = check("payment terminal", actual.paymentTerminal, PaymentTerminal.NONE)
+
+    fun offersOnly(vararg actions: EventAction): StandSetupToCopyViewAssert = check("available actions", actual.actions, actions.toSet())
+
+    private fun <T> check(
+        property: String,
+        actualValue: T,
+        expectedValue: T,
+    ): StandSetupToCopyViewAssert {
+        if (actualValue != expectedValue) {
+            failWithActualExpectedAndMessage(
+                actualValue,
+                expectedValue,
+                "Expected the stand setup to copy %s to be <%s> but was <%s>",
                 property,
                 expectedValue,
                 actualValue,

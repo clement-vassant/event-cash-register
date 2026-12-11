@@ -3,15 +3,23 @@ package com.massbath.eventcashregister.infrastructure.persistence
 import com.massbath.eventcashregister.application.preparation.EventQueryService
 import com.massbath.eventcashregister.domain.association.AssociationFixtures.aNewAssociation
 import com.massbath.eventcashregister.domain.association.AssociationId
+import com.massbath.eventcashregister.domain.event.CupDeposit
 import com.massbath.eventcashregister.domain.event.EventFixtures.villageFairInPreparation
 import com.massbath.eventcashregister.domain.event.EventInPreparation
 import com.massbath.eventcashregister.domain.event.EventRepository
+import com.massbath.eventcashregister.domain.event.EventStatus
+import com.massbath.eventcashregister.domain.event.EventSummary
+import com.massbath.eventcashregister.domain.event.MenuFixtures.crepe
 import com.massbath.eventcashregister.domain.event.MenuFixtures.lemonade
 import com.massbath.eventcashregister.domain.event.MenuFixtures.menuOf
 import com.massbath.eventcashregister.domain.event.MenuItemId
+import com.massbath.eventcashregister.domain.event.PaymentTerminal
+import com.massbath.eventcashregister.domain.event.StandSetupToCopy
 import com.massbath.eventcashregister.domain.event.saveWithItsStandClosed
 import com.massbath.eventcashregister.domain.event.saveWithItsStandOpen
+import com.massbath.eventcashregister.domain.money.Money
 import com.massbath.eventcashregister.testing.assertThatMyEvents
+import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.time.LocalDate
 
@@ -108,5 +116,61 @@ interface EventQueryServiceContract {
         val listed = queries.findEventsOf(aNewAssociation()).upcomingFirst(today)
 
         assertThatMyEvents(listed).listsNoEvent()
+    }
+
+    @Test
+    fun `should read the stand setup of each event, with its number of items, its cup deposit and its payment terminal`() {
+        // Given
+        val association = aNewAssociation()
+        val event =
+            villageFairInPreparation(
+                association = association,
+                name = "School fair 2026",
+                menu = menuOf(MenuItemId.generate() to lemonade, MenuItemId.generate() to crepe),
+                cupDepositCents = 200,
+                paymentTerminal = PaymentTerminal.NONE,
+            ).also(events::save)
+
+        // When
+        val setups = queries.findStandSetupsToCopyOf(association).upcomingFirst(today)
+
+        // Then
+        assertThat(setups).containsExactly(
+            StandSetupToCopy(
+                event = EventSummary(event.id, event.name, event.date, EventStatus.IN_PREPARATION),
+                menuItemCount = 2,
+                cupDeposit = CupDeposit.hydrate(Money.ofCents(200)),
+                paymentTerminal = PaymentTerminal.NONE,
+            ),
+        )
+    }
+
+    @Test
+    fun `should read the stand setup of an event whose stand is closed`() {
+        val association = aNewAssociation()
+        val event =
+            events.saveWithItsStandClosed(
+                villageFairInPreparation(
+                    association = association,
+                    menu =
+                        menuOf(
+                            MenuItemId.generate() to lemonade,
+                        ),
+                ),
+            )
+
+        val setups = queries.findStandSetupsToCopyOf(association).upcomingFirst(today)
+
+        assertThat(setups.map { it.event.id }).containsExactly(event.id)
+    }
+
+    @Test
+    fun `should not read the stand setups of another association`() {
+        val association = aNewAssociation()
+        villageFairInPreparation(association = aNewAssociation(), menu = menuOf(MenuItemId.generate() to lemonade)).also(events::save)
+
+        val setups = queries.findStandSetupsToCopyOf(association).upcomingFirst(today)
+
+        assertThat(setups).isEmpty()
     }
 }

@@ -150,7 +150,13 @@ export type Link = schema.Link
 // What the fake event holds: the API adds the `_links` when it answers (see withLinks).
 export type MenuItemView = Omit<schema.MenuItemResponse, '_links'>
 
-export type EventView = Omit<schema.EventResponse, '_links' | 'menu' | 'cashRegisterPath'> & { menu: MenuItemView[] }
+// The stand setups the event offers to copy, as the back lists them while its menu is empty (see withLinks).
+export type StandSetupToCopy = Omit<schema.StandSetupToCopyResponse, '_links'>
+
+export type EventView = Omit<schema.EventResponse, '_links' | 'menu' | 'cashRegisterPath' | 'standSetupsToCopy'> & {
+  menu: MenuItemView[]
+  standSetupsToCopy?: StandSetupToCopy[]
+}
 
 // Hrefs the front cannot build itself: only following the links received reaches them.
 export const eventSelfHref = (eventId: string) => `/api/v9/fake/events/${eventId}`
@@ -166,6 +172,8 @@ export const openTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/
 export const setThePaymentTerminalHref = (eventId: string) => `${eventSelfHref(eventId)}/card-acceptance`
 export const closeTheStandHref = (eventId: string) => `${eventSelfHref(eventId)}/closing`
 export const showTheEventReportHref = (eventId: string) => `${eventSelfHref(eventId)}/report`
+export const copyAStandSetupHref = (eventId: string, copiedFromId: string) =>
+  `${eventSelfHref(eventId)}/stand-setup/copied-from/${copiedFromId}`
 
 // The time the back's clock reads when the stand closes, built from local time so that every time zone reads 23:10.
 export const STAND_CLOSED_AT = new Date(2027, 5, 13, 23, 10).toISOString()
@@ -180,6 +188,7 @@ const ANY_REMOVE_A_MENU_ITEM = removeAMenuItemHref(':eventId', ':itemId')
 export type EventRelation =
   | Exclude<keyof schema.EventLinks, 'self'>
   | keyof schema.MenuItemLinks
+  | keyof schema.StandSetupToCopyLinks
 
 // `unavailable` lists the actions the API does not offer: their links are left out, as the back does.
 // `cashRegisterPathAs` replaces the path of the volunteer cash register of an open event, for paths the front cannot guess.
@@ -188,7 +197,8 @@ export type LinkOptions = { unavailable?: EventRelation[]; cashRegisterPathAs?: 
 // An open event offers to close its stand and to show its report, and carries the path of its volunteer cash
 // register; a closed event offers only its report, keeps the time its stand closed at and shares no cash register;
 // an event in preparation offers to open its stand only once its menu holds an item, to start lending cups while
-// its stand lends none, and to stop lending them or to set their cup deposit while it does.
+// its stand lends none, and to stop lending them or to set their cup deposit while it does. Only an event in
+// preparation whose menu is empty lists the stand setups it can copy, each with its own link to copy it.
 export function withLinks(
   event: EventView,
   { unavailable = [], cashRegisterPathAs }: LinkOptions = {},
@@ -199,6 +209,7 @@ export function withLinks(
     return {
       ...event,
       menu: event.menu.map((item) => ({ ...item, _links: {} })),
+      standSetupsToCopy: [],
       cashRegisterPath: cashRegisterPathAs ?? cashRegisterPath(event.id),
       _links: {
         self: { href: eventSelfHref(event.id), method: 'GET' },
@@ -211,6 +222,7 @@ export function withLinks(
     return {
       ...event,
       menu: event.menu.map((item) => ({ ...item, _links: {} })),
+      standSetupsToCopy: [],
       _links: { self: { href: eventSelfHref(event.id), method: 'GET' }, ...report() },
     }
   }
@@ -223,6 +235,13 @@ export function withLinks(
         ...offered('removeAMenuItem', { href: removeAMenuItemHref(event.id, item.id), method: 'DELETE' }),
       },
     })),
+    standSetupsToCopy:
+      event.menu.length > 0
+        ? []
+        : (event.standSetupsToCopy ?? []).map((setup) => ({
+            ...setup,
+            _links: offered('copyAStandSetup', { href: copyAStandSetupHref(event.id, setup.eventId), method: 'POST' }),
+          })),
     _links: {
       self: { href: eventSelfHref(event.id), method: 'GET' },
       ...offered('addAMenuItem', { href: addAMenuItemHref(event.id), method: 'POST' }),
@@ -319,15 +338,18 @@ const STARTING_CUP_DEPOSIT_CENTS = 100
 // It validates nothing: each refusal comes from a dedicated handler, registered after it with server.use.
 // `storesNameAs` stands for the back's normalization of the name (trimmed, inner spaces collapsed).
 // `closesAt` is the time the back's clock reads when the stand closes.
+// `copiesFrom` are the other events of the association: the event offers to copy their stand setup, and copies it.
 export function eventWithMenu(
   event: EventView,
   {
     storesNameAs = (typed: string) => typed,
     unavailable = [],
     closesAt = STAND_CLOSED_AT,
-  }: { storesNameAs?: (typed: string) => string; closesAt?: string } & LinkOptions = {},
+    copiesFrom = [],
+  }: { storesNameAs?: (typed: string) => string; closesAt?: string; copiesFrom?: EventView[] } & LinkOptions = {},
 ) {
   let current: EventView = structuredClone(event)
+  if (copiesFrom.length > 0) current = { ...current, standSetupsToCopy: copiesFrom.map(standSetupToCopyOf) }
   let generated = 0
   const nextId = () => `00000000-0000-4000-8000-${String(++generated).padStart(12, '0')}`
   const itemNotFound = (request: Request) => menuRefusal(404, ['MENU_ITEM_NOT_FOUND'], request)
@@ -413,6 +435,21 @@ export function eventWithMenu(
       closeTheStandHref(event.id),
       withSessionToken(() => {
         current = { ...current, status: 'CLOSED', closedAt: closesAt }
+        return new HttpResponse(null, { status: 204 })
+      }),
+    ),
+    http.post(
+      copyAStandSetupHref(event.id, ':copiedFromId'),
+      withSessionToken<{ copiedFromId: string }>(({ params, request }) => {
+        const source = copiesFrom.find((other) => other.id === params.copiedFromId)
+        if (source === undefined) return standSetupCopyRefusal('EVENT_NOT_FOUND', request)
+        current = {
+          ...current,
+          menu: source.menu.map((item) => ({ ...item, id: nextId() })),
+          lendsCups: source.lendsCups,
+          cupDepositCents: source.cupDepositCents,
+          paymentTerminal: source.paymentTerminal,
+        }
         return new HttpResponse(null, { status: 204 })
       }),
     ),
@@ -841,4 +878,121 @@ export function eventReportFailsOnce(answer: 'serverError' | 'networkError') {
 
 export function eventReportPending() {
   return http.get(ANY_SHOW_THE_EVENT_REPORT, () => delay('infinite'))
+}
+
+// The entry the back lists for an event whose stand setup can be copied.
+export function standSetupToCopyOf(source: EventView): StandSetupToCopy {
+  return {
+    eventId: source.id,
+    name: source.name,
+    date: source.date,
+    menuItemCount: source.menu.length,
+    cupDepositCents: source.cupDepositCents,
+    lendsCups: source.lendsCups,
+    paymentTerminal: source.paymentTerminal,
+  }
+}
+
+// Last year's Christmas market: « Hot apple juice », no cups lent, card payments accepted.
+export const christmasMarketStand: EventView = {
+  id: '2b3c4d5e-0001-4b6c-9d0e-1f2a3b4c5d6e',
+  name: 'Christmas market',
+  date: '2026-12-19',
+  cashFloatCents: 10000,
+  volunteerAccessCode: '1225',
+  status: 'CLOSED',
+  closedAt: STAND_CLOSED_AT,
+  cupDepositCents: 0,
+  lendsCups: false,
+  paymentTerminal: 'AVAILABLE',
+  menu: [
+    menuItem({
+      id: COFFEE_ID,
+      name: 'Hot apple juice',
+      category: 'DRINK',
+      priceCents: 150,
+    }),
+  ],
+}
+
+// Last year's school fair: « Lemonade 25 cl » then « Crêpe », a cup deposit of 2,00 €, no card payments.
+export const schoolFair2026: EventView = {
+  id: '2b3c4d5e-0002-4b6c-9d0e-1f2a3b4c5d6e',
+  name: 'School fair 2026',
+  date: '2026-06-13',
+  cashFloatCents: 8000,
+  volunteerAccessCode: '0613',
+  status: 'CLOSED',
+  closedAt: STAND_CLOSED_AT,
+  cupDepositCents: 200,
+  lendsCups: true,
+  paymentTerminal: 'NONE',
+  menu: [
+    menuItem({
+      id: LEMONADE_ID,
+      name: 'Lemonade 25 cl',
+      category: 'DRINK',
+      priceCents: 200,
+    }),
+    menuItem({
+      id: PANCAKE_ID,
+      name: 'Crêpe',
+      category: 'FOOD',
+      priceCents: 250,
+    }),
+  ],
+}
+
+export type StandSetupCopyErrorCode =
+  | 'MENU_NOT_EMPTY'
+  | 'NOTHING_TO_COPY'
+  | 'EVENT_NOT_IN_PREPARATION'
+  | 'EVENT_CHANGED_MEANWHILE'
+  | 'EVENT_NOT_FOUND'
+
+const ANY_COPY_A_STAND_SETUP = copyAStandSetupHref(':eventId', ':copiedFromId')
+
+// As StandSetupIntegrationTest expects the refusals of the copy: one code, in `errors`.
+function standSetupCopyRefusal(code: StandSetupCopyErrorCode, request: Request) {
+  const problems: Record<StandSetupCopyErrorCode, [status: number, title: string, detail: string]> = {
+    MENU_NOT_EMPTY: [409, 'Menu not empty', 'A stand setup is copied only into an empty menu.'],
+    NOTHING_TO_COPY: [409, 'Nothing to copy', 'The event copied from has no item on its menu.'],
+    EVENT_NOT_IN_PREPARATION: [409, 'Event not in preparation', 'The event is no longer in preparation.'],
+    EVENT_CHANGED_MEANWHILE: [
+      409,
+      'Event changed meanwhile',
+      'Another change of the event was saved after it was read: read it again, then retry.',
+    ],
+    EVENT_NOT_FOUND: [404, 'Event not found', 'No event has this id.'],
+  }
+  const [status, title, detail] = problems[code]
+  return problem(status, title, detail, new URL(request.url).pathname, {
+    errors: [code],
+  })
+}
+
+export function standSetupCopyRefused(code: StandSetupCopyErrorCode) {
+  return http.post(
+    ANY_COPY_A_STAND_SETUP,
+    withSessionToken(({ request }) => standSetupCopyRefusal(code, request)),
+    { once: true },
+  )
+}
+
+export function standSetupCopyUnauthorizedOnce() {
+  return http.post(ANY_COPY_A_STAND_SETUP, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+    once: true,
+  })
+}
+
+export function standSetupCopyFailsOnce(answer: 'serverError' | 'networkError') {
+  return http.post(
+    ANY_COPY_A_STAND_SETUP,
+    () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
+    { once: true },
+  )
+}
+
+export function standSetupCopyPending() {
+  return http.post(ANY_COPY_A_STAND_SETUP, () => delay('infinite'))
 }
