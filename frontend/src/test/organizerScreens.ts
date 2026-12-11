@@ -71,10 +71,14 @@ export async function prepareEvent(user: UserEvent, input: Partial<NewEventInput
 }
 
 // Reads the <dl> of a page as [term, definition] pairs, with Intl's non-breaking spaces turned into plain spaces.
-export function descriptionListPairs() {
+export function descriptionListPairs(container: HTMLElement = document.body) {
   const normalize = (text: string | null) => (text ?? '').replace(/\s+/g, ' ').trim()
-  const terms = screen.getAllByRole('term').map((term) => normalize(term.textContent))
-  const definitions = screen.getAllByRole('definition').map((definition) => normalize(definition.textContent))
+  const terms = within(container)
+    .getAllByRole('term')
+    .map((term) => normalize(term.textContent))
+  const definitions = within(container)
+    .getAllByRole('definition')
+    .map((definition) => normalize(definition.textContent))
   return terms.map((term, index) => [term, definitions[index]])
 }
 
@@ -422,4 +426,42 @@ export function itemsSoldRows() {
     .getAllByRole('row')
     .slice(1)
     .map((row) => Array.from(row.children).map((cell) => normalized(cell.textContent)).filter((text) => text !== ''))
+}
+
+export const STAND_SETUP_TITLE = "Reprendre la carte et les réglages d'un événement"
+export const CHOOSE_A_STAND_SETUP = 'Choisir un événement'
+export const STAND_SETUPS_TO_COPY = 'Reprendre la carte et les réglages'
+
+export const standSetupRecapTitle = (name: string) => `Reprendre « ${name} » ?`
+
+export function findStandSetupRegion() {
+  return screen.findByRole('region', { name: STAND_SETUP_TITLE })
+}
+
+export function queryStandSetupRegion() {
+  return screen.queryByRole('region', { name: STAND_SETUP_TITLE })
+}
+
+// Opens the list of the events whose stand setup can be copied.
+export async function chooseAStandSetup(user: UserEvent) {
+  const region = await findStandSetupRegion()
+  await user.click(within(region).getByRole('button', { name: CHOOSE_A_STAND_SETUP }))
+  return screen.findByRole('dialog', { name: STAND_SETUPS_TO_COPY })
+}
+
+// Opens the recap of what copying the stand setup of `name` changes.
+export async function reviewAStandSetup(user: UserEvent, name: string) {
+  const dialog = await chooseAStandSetup(user)
+  await user.click(within(dialog).getByRole('button', { name }))
+  return screen.findByRole('dialog', { name: standSetupRecapTitle(name) })
+}
+
+export async function copyAStandSetup(user: UserEvent, name: string) {
+  const dialog = await reviewAStandSetup(user, name)
+  await user.click(within(dialog).getByRole('button', { name: 'Reprendre' }))
+  return dialog
+}
+
+export async function waitForStandSetupDialogToClose() {
+  await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 }
