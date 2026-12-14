@@ -5,6 +5,9 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/event_cash_register}
     username: ${DATABASE_USERNAME:ecr}
     password: ${DATABASE_PASSWORD:ecr}
+  jackson:
+    # An empty field (a paid sale's cancelledAt, an absent link) is left out of every response, rather than sent as null.
+    default-property-inclusion: non_null
   jooq:
     sql-dialect: postgres
   mvc:

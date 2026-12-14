@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.preparation.EventSummaryView
 import com.massbath.eventcashregister.application.preparation.EventView
@@ -59,14 +58,12 @@ data class EventResponse(
     val cashFloatCents: Long,
     val volunteerAccessCode: String,
     val status: EventStatus,
-    // Left out, rather than null, until the stand is closed.
-    @get:JsonInclude(JsonInclude.Include.NON_NULL) val closedAt: Instant?,
+    val closedAt: Instant?,
     val cupDepositCents: Long,
     val lendsCups: Boolean,
     val paymentTerminal: PaymentTerminal,
     val menu: List<MenuItemResponse>,
-    // Left out, rather than null, unless the stand is open: there is no cash register to reach.
-    @get:JsonInclude(JsonInclude.Include.NON_NULL) val cashRegisterPath: String?,
+    val cashRegisterPath: String?,
     // The other events of the association whose stand setup can be copied into this one, in the order of « Mes événements ».
     val standSetupsToCopy: List<StandSetupToCopyResponse>,
     @get:JsonProperty("_links") val links: EventLinks,
@@ -83,12 +80,10 @@ data class StandSetupToCopyResponse(
     @get:JsonProperty("_links") val links: StandSetupToCopyLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class StandSetupToCopyLinks(
     val copyAStandSetup: Link?,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class EventLinks(
     val self: Link,
     val addAMenuItem: Link?,
@@ -99,6 +94,7 @@ data class EventLinks(
     val openTheStand: Link?,
     val closeTheStand: Link?,
     val showTheEventReport: Link?,
+    val listTheSales: Link?,
 )
 
 // No self link: a menu item has no route of its own, it is read with its event.
@@ -110,7 +106,6 @@ data class MenuItemResponse(
     @get:JsonProperty("_links") val links: MenuItemLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class MenuItemLinks(
     val reviseAMenuItem: Link?,
     val removeAMenuItem: Link?,
@@ -202,6 +197,7 @@ class EventController(
                     closeTheStand = actions.ifPresent(EventAction.CLOSE_THE_STAND) { linkTo(StandClosingController::close, id) },
                     showTheEventReport =
                         actions.ifPresent(EventAction.SHOW_THE_EVENT_REPORT) { linkTo(EventReportController::show, id) },
+                    listTheSales = actions.ifPresent(EventAction.LIST_THE_SALES) { linkTo(SalesController::list, id) },
                 ),
         )
 

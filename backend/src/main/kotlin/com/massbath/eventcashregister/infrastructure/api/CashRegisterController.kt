@@ -1,6 +1,5 @@
 package com.massbath.eventcashregister.infrastructure.api
 
-import com.fasterxml.jackson.annotation.JsonInclude
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.massbath.eventcashregister.application.checkout.CancelASale
 import com.massbath.eventcashregister.application.checkout.CashRegisterItemView
@@ -63,7 +62,6 @@ data class CashRegisterResponse(
     @get:JsonProperty("_links") val links: CashRegisterLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class CashRegisterLinks(
     val takeAnOrder: Link?,
     val returnCups: Link?,
@@ -89,7 +87,6 @@ data class OrderResponse(
     @get:JsonProperty("_links") val links: OrderLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class OrderLinks(
     val payAnOrderInCash: Link?,
     val payAnOrderByCard: Link?,
@@ -115,7 +112,6 @@ data class SaleResponse(
     @get:JsonProperty("_links") val links: SaleLinks,
 )
 
-@JsonInclude(JsonInclude.Include.NON_NULL)
 data class SaleLinks(
     val cancelASale: Link?,
 )

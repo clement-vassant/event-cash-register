@@ -14,6 +14,8 @@ export type EventSummaryView = schema.EventSummaryResponse
 export type MyEvents = schema.MyEventsResponse
 export type EventReportView = schema.EventReportResponse
 export type StandSetupToCopyView = NonNullable<EventView['standSetupsToCopy']>[number]
+export type SalesView = schema.SalesResponse
+export type ListedSaleView = schema.ListedSaleResponse
 
 export const organizerApi = {
   listMyEvents: () => request('GET', '/api/events'),

@@ -26,7 +26,6 @@ class InMemorySaleRepository : SaleRepository {
     @Synchronized
     override fun find(saleId: SaleId): Sale? = sales[saleId]
 
-    // In the order they were recorded, which is the order they were paid.
     @Synchronized
     override fun allOf(eventId: EventId): Sales = Sales.hydrate(sales.values.filter { it.eventId == eventId })
 

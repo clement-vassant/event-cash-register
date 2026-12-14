@@ -6,27 +6,38 @@ import Typography from '@mui/material/Typography'
 import { useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import type { ApiResponse } from '../api/http'
-import { followLink } from '../api/links'
-import { organizerApi, type EventReportView, type EventView } from '../api/organizerApi'
+import { followLink, type Link as ApiLink } from '../api/links'
+import { organizerApi, type EventReportView, type EventView, type SalesView } from '../api/organizerApi'
 import { MY_EVENTS_PATH } from '../auth/session'
 import { formatDateTime, formatTime } from '../format/dates'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { codesOf } from '../menu/menuRefusals'
 import { EventReport } from '../report/EventReport'
+import { SalesSection } from '../report/SalesSection'
 import { Banner } from '../ui/Banner'
 import { EventStatusChip } from '../ui/EventStatusChip'
 import type { EventPageState } from './EventPage'
 
 const SERVER_UNREACHABLE = 'Impossible de joindre le serveur. Réessayez.'
 
-type Figures = { event: EventView; report: EventReportView; computedAt: Date }
+// 'unread' when the server could not give the sales, 'absent' when the event offers no link to them.
+type Sales = SalesView['sales'] | 'unread' | 'absent'
+
+type Figures = { event: EventView; report: EventReportView; sales: Sales; computedAt: Date }
 
 type Unread = { kind: 'noReport' } | { kind: 'notFound' } | { kind: 'failed' }
 
 // On 401, the API layer has already sent the organizer to the login page: the page has nothing more to show.
 type Outcome = { kind: 'read'; figures: Figures } | Unread | { kind: 'sessionExpired' }
 
-type Shown = { kind: 'shown'; figures: Figures; refreshing: boolean; refreshFailed: boolean }
+type SalesOutcome =
+  | { kind: 'read'; sales: SalesView['sales'] }
+  | { kind: 'unread' }
+  | { kind: 'noReport' }
+  | { kind: 'notFound' }
+  | { kind: 'sessionExpired' }
+
+type Shown = { kind: 'shown'; figures: Figures; refreshing: boolean; refreshFailed: boolean; readingSales: boolean }
 
 type Loaded = { kind: 'loading' } | Shown | Unread
 
@@ -36,7 +47,12 @@ function failureOf(response: ApiResponse): Outcome {
   return { kind: 'failed' }
 }
 
-// The event first, for its name, its status and its cash float; then the report, through the event's own link.
+function notOpen(response: ApiResponse): boolean {
+  return response.status === 409 && (codesOf(response.body)?.includes('EVENT_NOT_OPEN') ?? false)
+}
+
+// The event first, for its name, its status and its cash float; then its report and its sales together, through the
+// event's own links. Without its report the page shows nothing; without its sales, it still shows the report.
 async function readTheReport(readTheEvent: () => Promise<ApiResponse>): Promise<Outcome> {
   try {
     const eventResponse = await readTheEvent()
@@ -44,17 +60,32 @@ async function readTheReport(readTheEvent: () => Promise<ApiResponse>): Promise<
     const event = eventResponse.body as EventView
     const link = event._links.showTheEventReport
     if (link === undefined) return { kind: 'noReport' }
-    const reportResponse = await followLink(link)
-    if (reportResponse.status === 200) {
-      const figures = { event, report: reportResponse.body as EventReportView, computedAt: new Date() }
-      return { kind: 'read', figures }
-    }
-    if (reportResponse.status === 409 && codesOf(reportResponse.body)?.includes('EVENT_NOT_OPEN')) {
-      return { kind: 'noReport' }
-    }
-    return failureOf(reportResponse)
+    const salesLink = event._links.listTheSales
+    const [reportResponse, salesOutcome] = await Promise.all([
+      followLink(link),
+      salesLink === undefined ? undefined : readTheSales(salesLink),
+    ])
+    if (salesOutcome?.kind === 'sessionExpired') return salesOutcome
+    if (reportResponse.status !== 200) return notOpen(reportResponse) ? { kind: 'noReport' } : failureOf(reportResponse)
+    if (salesOutcome?.kind === 'noReport' || salesOutcome?.kind === 'notFound') return salesOutcome
+    const report = reportResponse.body as EventReportView
+    const sales = salesOutcome === undefined ? 'absent' : salesOutcome.kind === 'read' ? salesOutcome.sales : 'unread'
+    return { kind: 'read', figures: { event, report, sales, computedAt: new Date() } }
   } catch {
     return { kind: 'failed' }
+  }
+}
+
+async function readTheSales(link: ApiLink): Promise<SalesOutcome> {
+  try {
+    const response = await followLink(link)
+    if (response.status === 200) return { kind: 'read', sales: (response.body as SalesView).sales }
+    if (response.status === 401) return { kind: 'sessionExpired' }
+    if (response.status === 404) return { kind: 'notFound' }
+    if (notOpen(response)) return { kind: 'noReport' }
+    return { kind: 'unread' }
+  } catch {
+    return { kind: 'unread' }
   }
 }
 
@@ -100,13 +131,36 @@ export function EventReportPage() {
   async function refresh(shown: Shown) {
     setLoaded({ ...shown, refreshing: true, refreshFailed: false })
     const outcome = await readTheReport(() => followLink(shown.figures.event._links.self))
+    // All or nothing: the report and the sales on screen always speak of the same moment.
+    const salesUnread = outcome.kind === 'read' && outcome.figures.sales === 'unread'
+    if (outcome.kind === 'failed' || salesUnread) {
+      setLoaded({ ...shown, refreshing: false, refreshFailed: true })
+      return
+    }
     switch (outcome.kind) {
       case 'read':
         setLoaded(shownWith(outcome.figures))
         break
-      case 'failed':
-        setLoaded({ ...shown, refreshing: false, refreshFailed: true })
+      case 'sessionExpired':
         break
+      default:
+        setLoaded(outcome)
+    }
+  }
+
+  // Only the sales are read again: the report on screen stays as it is.
+  async function retrySales(link: ApiLink) {
+    setLoaded((current) => (current.kind === 'shown' ? { ...current, readingSales: true } : current))
+    const outcome = await readTheSales(link)
+    switch (outcome.kind) {
+      case 'read':
+      case 'unread': {
+        const sales = outcome.kind === 'read' ? outcome.sales : 'unread'
+        setLoaded((current) =>
+          current.kind === 'shown' ? { ...current, figures: { ...current.figures, sales }, readingSales: false } : current,
+        )
+        break
+      }
       case 'sessionExpired':
         break
       default:
@@ -144,7 +198,8 @@ export function EventReportPage() {
         </Stack>
       )
     case 'shown': {
-      const { event, report, computedAt } = loaded.figures
+      const { event, report, sales, computedAt } = loaded.figures
+      const salesLink = event._links.listTheSales
       return (
         <Stack spacing={3}>
           <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
@@ -175,7 +230,11 @@ export function EventReportPage() {
             )}
           </Stack>
           {loaded.refreshFailed && <Banner tone="error">{SERVER_UNREACHABLE}</Banner>}
-          <EventReport report={report} cashFloatCents={event.cashFloatCents} />
+          <EventReport report={report} cashFloatCents={event.cashFloatCents}>
+            {sales !== 'absent' && salesLink !== undefined && (
+              <SalesSection sales={sales} reading={loaded.readingSales} onRetry={() => void retrySales(salesLink)} />
+            )}
+          </EventReport>
         </Stack>
       )
     }
@@ -183,7 +242,7 @@ export function EventReportPage() {
 }
 
 function shownWith(figures: Figures): Shown {
-  return { kind: 'shown', figures, refreshing: false, refreshFailed: false }
+  return { kind: 'shown', figures, refreshing: false, refreshFailed: false, readingSales: false }
 }
 
 function titleOf(report: EventReportView): string {

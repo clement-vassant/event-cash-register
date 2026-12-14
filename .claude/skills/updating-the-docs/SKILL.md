@@ -16,11 +16,10 @@ La documentation de la caisse buvette se tient à jour PR par PR : la doc arrive
 ### Fonctionnalités (pour l'utilisateur)
 
 - `docs/features.md` : le guide des fonctionnalités, en français, organisé **par rôle** (organisateur, bénévole), puis par tâche dans l'ordre où on la fait le jour J (préparer l'événement, composer la carte, encaisser, rendre la consigne, clôturer la caisse…). Pour chaque tâche : à quoi elle sert, comment la faire à l'écran (libellés exacts entre guillemets « … », dans l'ordre des écrans), ce que l'app refuse et le message affiché, ce que l'app calcule pour l'utilisateur (totaux, consigne). Une dernière section « Pas encore possible » liste ce qu'un utilisateur pourrait chercher et qui n'est pas livré (hors ligne, plusieurs caisses, terminal de paiement piloté par l'app…), d'après `docs/product-scope.md`. Pas de jargon technique : ni route, ni classe, ni code HTTP.
-- `README.md`, section « Ce que l'app sait faire » : le résumé de ce guide, une puce par tâche livrée, avec le lien vers `docs/features.md`.
 
 ### Doc technique (pour le développeur)
 
-- `README.md` : ce qu'est l'app, comment la lancer (`mise run …`), variables d'environnement obligatoires, liens vers `docs/`.
+- `README.md` : ce qu'est l'app, en une phrase, comment la lancer (`mise run …`), variables d'environnement obligatoires, liens vers `docs/`. Rien de fonctionnel : ce que l'app sait faire vit dans `docs/features.md`, que le README ne résume pas, pour qu'un développeur y trouve vite comment démarrer et qu'une fonctionnalité ne soit décrite qu'à un endroit.
 - `CONTRIBUTING.md` : règles de travail, commandes, CI, tests, agents.
 - `docs/architecture.md` : contextes, agrégats et leurs états, value objects, use cases et leurs ports, adaptateurs, tables.
 - `docs/api.md` : chaque route (méthode, chemin, corps, réponses avec leurs `_links` et l'état dans lequel chaque lien apparaît, erreurs en *problem details*), sécurité. Les règles communes à toutes les routes sont dans `docs/api-conventions.md`.
@@ -50,10 +49,10 @@ Le code, `CLAUDE.md`, `.claude/agents/` et `.claude/skills/` (les règles de mé
    - en français, phrases complètes, dans le ton du document ; `docs/use-cases/` en anglais, avec exactement les noms du code (use case, erreurs, termes du glossaire) ;
    - les noms de code restent en anglais et entre backticks, sauf dans `docs/features.md` qui n'en contient pas ;
    - seulement ce que le code montre : vérifie chaque nom, route, variable et libellé dans le code (grep dans `frontend/src` pour les libellés d'écran), n'invente rien ;
-   - un use case est « livré » quand ses tests passent, pas avant : une fonctionnalité n'entre dans `docs/features.md` et le README que quand l'utilisateur peut s'en servir de bout en bout (back et écran) ; si seul le back est livré, dis-le dans ton rapport sans l'annoncer aux utilisateurs ;
+   - un use case est « livré » quand ses tests passent, pas avant : une fonctionnalité n'entre dans `docs/features.md` que quand l'utilisateur peut s'en servir de bout en bout (back et écran) ; si seul le back est livré, dis-le dans ton rapport sans l'annoncer aux utilisateurs ;
    - une même information vit à un seul endroit ; les autres documents y renvoient par un lien.
 4. Si le diff contredit le design ou les specs tenus dans Claude Docs (glossaire, agrégats, scénarios), ne les modifie pas : signale les écarts à l'humain.
 5. Relis `docs/features.md` comme un bénévole qui découvre l'app : chaque tâche livrée y est, aucune tâche non livrée n'y est annoncée, chaque libellé existe à l'écran.
 6. Termine par un résumé court : fichiers et sections modifiés, écarts avec le design, et la case « Doc » de la description de PR :
-   - `- [x] Doc : docs/features.md (Composer la carte), README (Ce que l'app sait faire), docs/use-cases/compose-the-menu.md, docs/api.md (/api/events/{id}/menu), docs/glossary.md (MenuItem)`
+   - `- [x] Doc : docs/features.md (Composer la carte), docs/use-cases/compose-the-menu.md, docs/api.md (/api/events/{id}/menu), docs/glossary.md (MenuItem)`
    - ou `- [x] Doc : rien à changer, parce que <raison>`.

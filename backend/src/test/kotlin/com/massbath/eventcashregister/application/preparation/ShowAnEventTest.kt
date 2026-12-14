@@ -8,6 +8,7 @@ import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction.ADD_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.CLOSE_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.COPY_A_STAND_SETUP
+import com.massbath.eventcashregister.domain.event.EventAction.LIST_THE_SALES
 import com.massbath.eventcashregister.domain.event.EventAction.OPEN_THE_STAND
 import com.massbath.eventcashregister.domain.event.EventAction.REMOVE_A_MENU_ITEM
 import com.massbath.eventcashregister.domain.event.EventAction.REVISE_A_MENU_ITEM
@@ -259,12 +260,12 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer only to close the stand and to show the report of an open event`() {
+    fun `should offer only to close the stand, to show the report and to list the sales of an open event`() {
         val event = events.saveWithItsStandOpen(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
+        assertThat(view).offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT, LIST_THE_SALES)
     }
 
     @Test
@@ -277,17 +278,17 @@ class ShowAnEventTest {
             .isOpen()
             .lendsCups()
             .hasCupDepositOfCents(100)
-            .offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
+            .offersOnly(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT, LIST_THE_SALES)
     }
 
     @Test
-    fun `should offer neither to close the stand nor to show the report of an event in preparation`() {
+    fun `should offer neither to close the stand, nor to show the report, nor to list the sales of an event in preparation`() {
         val event = villageFairInPreparation(menu = menuOf(lemonadeId to lemonade))
         events.save(event)
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).doesNotOffer(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT)
+        assertThat(view).doesNotOffer(CLOSE_THE_STAND, SHOW_THE_EVENT_REPORT, LIST_THE_SALES)
     }
 
     @Test
@@ -318,12 +319,12 @@ class ShowAnEventTest {
     }
 
     @Test
-    fun `should offer only to show the report of a closed event`() {
+    fun `should offer only to show the report and to list the sales of a closed event`() {
         val event = events.saveWithItsStandClosed(villageFairInPreparation(menu = menuOf(lemonadeId to lemonade)))
 
         val view = showAnEvent(ourAssociation, event.id)
 
-        assertThat(view).offersOnly(SHOW_THE_EVENT_REPORT)
+        assertThat(view).offersOnly(SHOW_THE_EVENT_REPORT, LIST_THE_SALES)
         assertThat(view).hasMenuItem(lemonadeId).offersNoAction()
     }
 

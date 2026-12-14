@@ -8,7 +8,9 @@ import {
   eventReportRefused,
   eventReportUnauthorizedOnce,
   eventWithMenu,
+  listTheSalesHref,
   organizerSession,
+  salesListed,
   showTheEventReportHref,
   villageFair,
   villageFairClosed,
@@ -130,7 +132,7 @@ function findComputedAt(time: string) {
 }
 
 describe('Event report', () => {
-  beforeEach(() => server.use(...organizerSession({ signedIn: true })))
+  beforeEach(() => server.use(...organizerSession({ signedIn: true }), salesListed([])))
 
   describe('the event page leads to its report', () => {
     it('offers the link « Bilan provisoire » to the report page of an open event', async () => {
@@ -179,15 +181,20 @@ describe('Event report', () => {
       expect(requestsTo('GET', reportHref)).toHaveLength(1)
     })
 
-    it('reads the event, then its report, when the report page is opened from its address', async () => {
+    it('reads the event, then its report and its sales, when the report page is opened from its address', async () => {
       showTheReport()
 
       await findReportTitle('Bilan provisoire')
 
-      expect(requestsSent().filter(({ method }) => method === 'GET')).toEqual([
-        { method: 'GET', path: `/api/events/${villageFair.id}` },
-        { method: 'GET', path: reportHref },
-      ])
+      const [first, ...then] = requestsSent().filter(({ method }) => method === 'GET')
+      expect(first).toEqual({ method: 'GET', path: `/api/events/${villageFair.id}` })
+      expect(then).toHaveLength(2)
+      expect(then).toEqual(
+        expect.arrayContaining([
+          { method: 'GET', path: reportHref },
+          { method: 'GET', path: listTheSalesHref(villageFair.id) },
+        ]),
+      )
     })
   })
 

@@ -1,4 +1,4 @@
-import { formatDateTime, formatIsoDate, formatTime } from './dates'
+import { formatDateTime, formatDay, formatIsoDate, formatTime } from './dates'
 
 describe('formatIsoDate', () => {
   it('reads the day as a calendar day', () => {
@@ -16,5 +16,11 @@ describe('formatDateTime', () => {
 describe('formatTime', () => {
   it('shows hours and minutes on two digits', () => {
     expect(formatTime(new Date(2027, 5, 13, 9, 5))).toBe('09:05')
+  })
+})
+
+describe('formatDay', () => {
+  it('shows the day of an instant on the clock of the device', () => {
+    expect(formatDay(new Date(2027, 5, 13, 23, 50))).toBe('dimanche 13 juin 2027')
   })
 })

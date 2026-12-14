@@ -59,13 +59,13 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 
 ## Annulation d'une vente
 
-- Le bénévole annule la vente qu'il vient d'enregistrer, depuis « Vente enregistrée », tant qu'il n'a pas commencé la commande suivante ni rechargé la page, sans minuterie : « Annuler la vente », puis une confirmation dans une boîte de dialogue (« Annuler la vente de 4,00 € en espèces ? », « Annuler la vente » ou « Garder la vente »). Une vente n'a pas de numéro et aucun écran ne liste les ventes : une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas.
-- Seul le bénévole qui vient de faire la vente l'annule : son téléphone est le seul à la connaître, le serveur ne vérifie que l'événement. Le serveur ne fixe pas de délai, mais une vente ne s'annule plus une fois la buvette clôturée.
+- Le bénévole annule la vente qu'il vient d'enregistrer, depuis « Vente enregistrée », tant qu'il n'a pas commencé la commande suivante ni rechargé la page, sans minuterie : « Annuler la vente », puis une confirmation dans une boîte de dialogue (« Annuler la vente de 4,00 € en espèces ? », « Annuler la vente » ou « Garder la vente »). Une vente n'a pas de numéro et la caisse ne liste pas les ventes : une vente plus ancienne, ou encaissée sur un autre téléphone, ne s'annule pas depuis la caisse ; l'organisateur pourra l'annuler depuis la liste des ventes, avec le use case à venir (voir [Ventes de l'événement](#ventes-de-lévénement)).
+- Dans la caisse, seul le bénévole qui vient de faire la vente l'annule : son téléphone est le seul à la connaître, le serveur ne vérifie que l'événement. Le serveur ne fixe pas de délai, mais la caisse n'annule plus de vente une fois la buvette clôturée ; l'organisateur le pourra encore, avec le use case à venir.
 - La vente annulée n'est pas supprimée : elle reste enregistrée, avec ce qu'elle contenait et l'heure de l'annulation, celle du serveur, qu'aucun écran n'affiche encore, sans motif. Elle ne compte dans aucun total du bilan, qui la montre à part.
 - L'app ne pilote ni la caisse ni le terminal : après l'annulation, elle rappelle ce qu'il faut rendre, « Vente annulée. Si le client a payé, rendez-lui 4,00 €. » pour des espèces, « Vente annulée. Si le client a payé, remboursez 4,00 € sur le terminal de paiement. » pour une carte. C'est le bénévole qui rembourse.
 - Corriger une vente, c'est l'annuler puis encaisser de nouveau : la commande de la vente annulée revient telle qu'elle était dans la commande en cours, le bénévole peut la modifier et changer le moyen de paiement, ce qui enregistre une nouvelle vente ; si le client repart, il vide la commande.
 - Annuler de nouveau la même vente quand la réponse s'est perdue ne l'annule qu'une fois. Une seule action d'annulation pour les espèces et la carte.
-- Use case à venir : une vue de l'ensemble des ventes pour l'organisateur, qui pourra en annuler après coup, pour diverses raisons.
+- Use case à venir : l'organisateur annule aussi une vente après coup, depuis la liste des ventes (voir [Ventes de l'événement](#ventes-de-lévénement)).
 
 ## Retour des gobelets
 
@@ -92,7 +92,13 @@ Ce document rassemble les décisions produit qui valent pour toute l'app : ce qu
 - L'organisateur suit les ventes par le bilan de l'événement, pendant le service (« Bilan provisoire », recalculé à chaque lecture) et une fois la buvette clôturée (« Bilan ») ; un bénévole ne le lit jamais. Un événement en préparation n'a pas de bilan.
 - Le bilan donne le nombre de ventes, le total encaissé (consignes comprises) et sa part en espèces et par carte, les espèces attendues dans la caisse (fond de caisse plus ventes en espèces, moins les consignes rendues, toujours en espèces), chaque article de la carte dans son ordre avec la quantité vendue et son montant (invendus à 0), les gobelets prêtés et les consignes encaissées, les gobelets rendus et les consignes rendues, et les gobelets non rendus, prêtés moins rendus, négatifs quand plus de gobelets sont revenus que les ventes n'en comptent (seulement si la buvette prête des gobelets), et, à part, les ventes annulées, qui ne comptent dans aucun total.
 - En V1, l'organisateur ne saisit pas les espèces comptées : il compare lui-même la caisse aux espèces attendues. La saisie du compté et l'écart de caisse feront l'objet d'un use case à part.
-- Le bilan montre des totaux : la liste vente par vente reste le use case à venir de la vue organisateur des ventes.
+- Le bilan montre des totaux : la liste vente par vente est celle des ventes de l'événement (voir [Ventes de l'événement](#ventes-de-lévénement)).
+
+## Ventes de l'événement
+
+- L'organisateur liste toutes les ventes de l'événement, les plus récentes d'abord, pendant le service et une fois la buvette clôturée ; un bénévole ne les lit jamais. Un événement en préparation n'a pas de ventes.
+- Chaque vente montre l'heure du paiement, son moyen de paiement, son total, ses articles avec leurs quantités et ses gobelets ; une vente annulée y figure aussi, avec l'heure de l'annulation. Ni filtre, ni recherche, ni pagination en V1.
+- L'organisateur annule après coup une vente payée enregistrée par erreur, quels que soient son âge et le téléphone qui l'a enregistrée, buvette ouverte comme clôturée : la clôture arrête les bénévoles, pas l'organisateur, qui compte la caisse une fois la buvette clôturée et y trouve les erreurs. Le bilan, même clôturé, change alors. Pas de motif en V1, et une vente annulée ne se rétablit pas. Annuler une vente déjà annulée est refusé. Ce use case est à venir : il suit celui de la liste.
 
 ## Associations
 
