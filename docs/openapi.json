@@ -255,8 +255,8 @@
         ]
       }
     },
-    "/api/cash-registers/{eventId}/sales/{saleId}/cancellation": {
-      "put": {
+    "/api/cash-registers/{eventId}/sales/{saleId}": {
+      "delete": {
         "operationId": "cashRegisterCancelASale",
         "parameters": [
           {
@@ -873,8 +873,8 @@
         ]
       }
     },
-    "/api/events/{eventId}/sales/{saleId}/cancellation": {
-      "put": {
+    "/api/events/{eventId}/sales/{saleId}": {
+      "delete": {
         "operationId": "salesCancelAfterwards",
         "parameters": [
           {

@@ -5,7 +5,8 @@ export type CancelledPaymentMethod = 'CASH' | 'CARD';
 /** What the API answered to a cancellation: `saleId` is the sale the phone asked to cancel, `id` the one answered. */
 export type CancellationAnswer = { saleId: string; status: number; id: string };
 
-const CANCELLATION = /\/api\/cash-registers\/[^/]+\/sales\/([^/]+)\/cancellation$/;
+// A sale by its id, which the phone draws as a UUID: not the payments `…/sales/cash` and `…/sales/card`.
+const CANCELLATION = /\/api\/cash-registers\/[^/]+\/sales\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 const PAID: Record<CancelledPaymentMethod, string> = { CASH: 'en espèces', CARD: 'par carte' };
 
@@ -164,7 +165,7 @@ function reminderOf(amount: string, paymentMethod: CancelledPaymentMethod): stri
 }
 
 function isACancellation(request: Request): boolean {
-  return request.method() === 'PUT' && CANCELLATION.test(request.url());
+  return request.method() === 'DELETE' && CANCELLATION.test(request.url());
 }
 
 function saleIdOf(request: Request): string {

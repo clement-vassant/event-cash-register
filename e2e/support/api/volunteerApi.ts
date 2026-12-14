@@ -86,8 +86,8 @@ export class VolunteerApi {
   }
 
   private async cancel(eventId: string, token: string, saleId: string): Promise<void> {
-    const response = await this.request.put(
-      `${cashRegisterPath(eventId)}/sales/${encodeURIComponent(saleId)}/cancellation`,
+    const response = await this.request.delete(
+      `${cashRegisterPath(eventId)}/sales/${encodeURIComponent(saleId)}`,
       { headers: bearer(token) },
     );
     expect(response.status(), 'sale cancelled through the API').toBe(200);

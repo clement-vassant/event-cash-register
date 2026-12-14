@@ -212,7 +212,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
                     {
                       "id": "$saleId", "totalCents": $totalCents, "paymentMethod": "$paymentMethod",
                       "_links": {
-                        "cancelASale": { "href": "/api/cash-registers/${stand.id}/sales/$saleId/cancellation", "method": "PUT" }
+                        "cancelASale": { "href": "/api/cash-registers/${stand.id}/sales/$saleId", "method": "DELETE" }
                       }
                     }
                     """,
@@ -1268,7 +1268,7 @@ class CashRegisterIntegrationTest : IntegrationTest() {
         follow(payAnOrderByCard, summerFestivalToken, payment(UUID.randomUUID(), lemonadeId to 1)).isRefusedForWantOfAVolunteerSession()
     }
 
-    // PUT /api/cash-registers/{eventId}/sales/{saleId}/cancellation, followed from the link cancelASale of the sale just recorded
+    // DELETE /api/cash-registers/{eventId}/sales/{saleId}, followed from the link cancelASale of the sale just recorded
 
     @Test
     fun `should cancel a sale paid in cash and answer it with its id, total and payment method, without any link`() {

@@ -869,7 +869,7 @@ export function listedSale({
   const id = `5a1e0000-0000-4000-8000-${String(++listedSales).padStart(12, '0')}`
   const _links: ListedSale['_links'] =
     cancelledAt === undefined
-      ? { cancelASaleAfterwards: { href: cancelASaleAfterwardsHref(villageFair.id, id), method: 'PUT' } }
+      ? { cancelASaleAfterwards: { href: cancelASaleAfterwardsHref(villageFair.id, id), method: 'DELETE' } }
       : {}
   return { id, paidAt, paymentMethod, totalCents, lines, cups, ...(cancelledAt === undefined ? {} : { cancelledAt }), _links }
 }
@@ -913,7 +913,7 @@ export function salesCancelledAfterwards(sales: ListedSale[], { cancelsAt }: { c
   return {
     handlers: [
       salesListedFrom(() => listed),
-      http.put(
+      http.delete(
         ANY_CANCEL_A_SALE_AFTERWARDS,
         withSessionToken<{ eventId: string; saleId: string }>(({ params, request }) => {
           const instance = new URL(request.url).pathname
@@ -941,7 +941,7 @@ export function salesCancelledAfterwards(sales: ListedSale[], { cancelsAt }: { c
 }
 
 export function saleCancellationRefused(code: SaleCancellationErrorCode) {
-  return http.put(
+  return http.delete(
     ANY_CANCEL_A_SALE_AFTERWARDS,
     withSessionToken(({ request }) => saleCancellationRefusal(code, new URL(request.url).pathname)),
     { once: true },
@@ -949,7 +949,7 @@ export function saleCancellationRefused(code: SaleCancellationErrorCode) {
 }
 
 export function saleCancellationFailsOnce(answer: 'serverError' | 'networkError') {
-  return http.put(
+  return http.delete(
     ANY_CANCEL_A_SALE_AFTERWARDS,
     () => (answer === 'serverError' ? new HttpResponse(null, { status: 500 }) : HttpResponse.error()),
     { once: true },
@@ -957,13 +957,13 @@ export function saleCancellationFailsOnce(answer: 'serverError' | 'networkError'
 }
 
 export function saleCancellationUnauthorizedOnce() {
-  return http.put(ANY_CANCEL_A_SALE_AFTERWARDS, ({ request }) => sessionRequired(new URL(request.url).pathname), {
+  return http.delete(ANY_CANCEL_A_SALE_AFTERWARDS, ({ request }) => sessionRequired(new URL(request.url).pathname), {
     once: true,
   })
 }
 
 export function saleCancellationPending() {
-  return http.put(ANY_CANCEL_A_SALE_AFTERWARDS, () => delay('infinite'))
+  return http.delete(ANY_CANCEL_A_SALE_AFTERWARDS, () => delay('infinite'))
 }
 
 export function salesListRefused(code: 'EVENT_NOT_OPEN' | 'EVENT_NOT_FOUND') {

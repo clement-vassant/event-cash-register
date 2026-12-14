@@ -129,7 +129,7 @@ function reportOnceCancelled(report: EventReport = saleOf1542Cancelled) {
 }
 
 function cancellationsSent() {
-  return requestsSent().filter(({ method }) => method === 'PUT')
+  return requestsSent().filter(({ method }) => method === 'DELETE')
 }
 
 function statusesOf(element: HTMLElement) {
@@ -235,7 +235,7 @@ describe('Cancel a sale afterwards', () => {
       await cancelTheSale(user, '15:42', CANCEL_THE_SALE_OF_1542)
 
       await waitFor(() => expect(back.cancelled()).toEqual([cashSaleOf1542.id]))
-      const sent = requestsTo('PUT', cancelASaleAfterwardsHref(villageFair.id, cashSaleOf1542.id))
+      const sent = requestsTo('DELETE', cancelASaleAfterwardsHref(villageFair.id, cashSaleOf1542.id))
       expect(sent).toHaveLength(1)
       expect(await sent[0].clone().text()).toBe('')
     })

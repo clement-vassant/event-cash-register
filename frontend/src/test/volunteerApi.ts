@@ -35,7 +35,7 @@ export const payAnOrderByCardPath = (eventId: string) =>
 
 // Not an entry point either: the front follows the cancelASale link of the sale just recorded.
 export const cancelASalePath = (eventId: string, saleId: string) =>
-  `/api/cash-registers/${eventId}/sales/${saleId}/cancellation`;
+  `/api/cash-registers/${eventId}/sales/${saleId}`;
 
 export type SaleView = schema.SaleResponse;
 
@@ -626,7 +626,7 @@ export const cancelASaleLinkOfTheBack =
   (eventId: string = VILLAGE_FAIR_ID) =>
   (saleId: string): Link => ({
     href: cancelASalePath(eventId, saleId),
-    method: "PUT",
+    method: "DELETE",
   });
 
 // Records the sales as the back does: an order sent to the link of a payment method becomes a sale under the id
@@ -811,14 +811,14 @@ const anyCancellationPath = (eventId: string) =>
   cancelASalePath(eventId, ":saleId");
 
 export function cancellationPending(eventId: string = VILLAGE_FAIR_ID) {
-  return http.put(anyCancellationPath(eventId), () => delay("infinite"));
+  return http.delete(anyCancellationPath(eventId), () => delay("infinite"));
 }
 
 export function cancellationFailsOnce(
   answer: "serverError" | "networkError",
   eventId: string = VILLAGE_FAIR_ID,
 ) {
-  return http.put(
+  return http.delete(
     anyCancellationPath(eventId),
     () =>
       answer === "serverError"
@@ -832,7 +832,7 @@ export function cancellationRefusedOnce(
   code: CancellationRefusalCode,
   eventId: string = VILLAGE_FAIR_ID,
 ) {
-  return http.put(
+  return http.delete(
     anyCancellationPath(eventId),
     ({ request }) =>
       cancellationRefusal(code, new URL(request.url).pathname),
@@ -844,7 +844,7 @@ export function cancellationRefusedOnce(
 export function cancellationSessionRefusedOnce(
   eventId: string = VILLAGE_FAIR_ID,
 ) {
-  return http.put(
+  return http.delete(
     anyCancellationPath(eventId),
     ({ request }) =>
       volunteerSessionRequired(eventId, new URL(request.url).pathname),
@@ -858,7 +858,7 @@ export function cancellationAnsweredOnce(
   cancelled: Pick<SaleView, "totalCents" | "paymentMethod">,
   eventId: string = VILLAGE_FAIR_ID,
 ) {
-  return http.put(
+  return http.delete(
     anyCancellationPath(eventId),
     ({ params }) => {
       const body: SaleView = {
@@ -1072,6 +1072,6 @@ export function standClosed(eventId: string = VILLAGE_FAIR_ID) {
     http.post(takeAnOrderPath(eventId), closed),
     http.post(payAnOrderInCashPath(eventId), closed),
     http.post(payAnOrderByCardPath(eventId), closed),
-    http.put(anyCancellationPath(eventId), closed),
+    http.delete(anyCancellationPath(eventId), closed),
   ];
 }

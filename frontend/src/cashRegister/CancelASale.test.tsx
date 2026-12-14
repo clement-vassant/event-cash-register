@@ -97,9 +97,9 @@ async function salesSentTo(path: string): Promise<SaleSent[]> {
   );
 }
 
-// Every cancellation the screen sent, wherever it went: the screen sends no other PUT.
+// Every cancellation the screen sent, wherever it went: the screen sends no other DELETE.
 function cancellationsSent() {
-  return requestsSent().filter(({ method }) => method === "PUT");
+  return requestsSent().filter(({ method }) => method === "DELETE");
 }
 
 async function lastOrderSent(): Promise<unknown> {
@@ -314,7 +314,7 @@ describe("Cancel a sale", () => {
   });
 
   describe("a cancelled sale stays recorded, as cancelled", () => {
-    it("sends PUT to the cancelASale link of the sale, without body, with the volunteer session, and the sale of 4,00 € in cash is recorded as cancelled", async () => {
+    it("sends DELETE to the cancelASale link of the sale, without body, with the volunteer session, and the sale of 4,00 € in cash is recorded as cancelled", async () => {
       const { user, sales } = await aSaleOfTwoLemonadesInCash();
 
       await cancelAndConfirm(user);
@@ -322,7 +322,7 @@ describe("Cancel a sale", () => {
       await findSaleCancelled(GIVE_BACK_4_EUROS);
       const [sale] = await salesSentTo(cashPath);
       const cancellations = requestsTo(
-        "PUT",
+        "DELETE",
         cancelASalePath(VILLAGE_FAIR_ID, sale.saleId),
       );
       expect(cancellations).toHaveLength(1);
@@ -704,7 +704,7 @@ describe("Cancel a sale", () => {
       await waitForCancelDialogToClose();
       const [sale] = await salesSentTo(cashPath);
       expect(
-        requestsTo("PUT", cancelASalePath(VILLAGE_FAIR_ID, sale.saleId)),
+        requestsTo("DELETE", cancelASalePath(VILLAGE_FAIR_ID, sale.saleId)),
       ).toHaveLength(2);
       expect(sales.cancelled().map((cancelled) => cancelled.id)).toEqual([
         sale.saleId,

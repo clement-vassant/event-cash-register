@@ -4,9 +4,9 @@ import org.junit.jupiter.api.Test
 import org.springframework.http.MediaType
 import org.springframework.test.json.JsonCompareMode
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
-import org.springframework.test.web.servlet.put
 import java.time.Instant
 import java.util.UUID
 
@@ -142,7 +142,7 @@ class SalesIntegrationTest : IntegrationTest() {
                           "lines": [ { "name": "Crêpe", "quantity": 1 } ],
                           "cups": 0,
                           "_links": {
-                            "cancelASaleAfterwards": { "href": "/api/events/${stand.id}/sales/$paidSaleId/cancellation", "method": "PUT" }
+                            "cancelASaleAfterwards": { "href": "/api/events/${stand.id}/sales/$paidSaleId", "method": "DELETE" }
                           }
                         },
                         {
@@ -227,7 +227,7 @@ class SalesIntegrationTest : IntegrationTest() {
             .andExpectProblem(404, "Event not found", "No event has the id ${theirStand.id}.", "EVENT_NOT_FOUND")
     }
 
-    // PUT /api/events/{eventId}/sales/{saleId}/cancellation, followed from the link cancelASaleAfterwards of a listed sale
+    // DELETE /api/events/{eventId}/sales/{saleId}, followed from the link cancelASaleAfterwards of a listed sale
 
     /** Sells 2 lemonades in cash under a new sale id, then returns the link to cancel it, read in the list of the sales. */
     private fun cancelASaleAfterwardsLinkOf(
@@ -297,7 +297,7 @@ class SalesIntegrationTest : IntegrationTest() {
 
         // When / Then
         mockMvc
-            .put("/api/events/${stand.id}/sales/$UNKNOWN_ID/cancellation") { with(bearer(organizer)) }
+            .delete("/api/events/${stand.id}/sales/$UNKNOWN_ID") { with(bearer(organizer)) }
             .andExpectProblem(404, "Sale not found", "This sale does not exist.", "SALE_NOT_FOUND")
     }
 

@@ -84,7 +84,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/cash-registers/{eventId}/sales/{saleId}/cancellation": {
+    "/api/cash-registers/{eventId}/sales/{saleId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -92,9 +92,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["cashRegisterCancelASale"];
+        put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["cashRegisterCancelASale"];
         options?: never;
         head?: never;
         patch?: never;
@@ -276,7 +276,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/events/{eventId}/sales/{saleId}/cancellation": {
+    "/api/events/{eventId}/sales/{saleId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -284,9 +284,9 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["salesCancelAfterwards"];
+        put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["salesCancelAfterwards"];
         options?: never;
         head?: never;
         patch?: never;
