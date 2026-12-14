@@ -14,8 +14,12 @@ import kotlin.reflect.full.memberProperties
  */
 class RelationsTest {
     @Test
-    fun `every action of an event has its relation on the event or on its menu items`() {
-        assertThat(relationsOf(EventLinks::class, MenuItemLinks::class)).containsAll(EventAction.entries.map { it.relation() })
+    fun `every action of an event has its relation on the event, on its menu items or on its stand setups to copy`() {
+        assertThat(relationsOf(EventLinks::class, MenuItemLinks::class, StandSetupToCopyLinks::class)).containsAll(
+            EventAction.entries.map {
+                it.relation()
+            },
+        )
     }
 
     @Test

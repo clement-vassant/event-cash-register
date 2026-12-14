@@ -32,7 +32,7 @@ export class EventScreen {
   }
 
   async expectEmptyMenu(): Promise<void> {
-    const menu = this.page.getByRole('region', { name: 'Carte' });
+    const menu = this.page.getByRole('region', { name: 'Carte', exact: true });
     await expect(menu).toBeVisible();
     await expect(menu.getByText("Aucun article sur la carte pour l'instant.")).toBeVisible();
   }

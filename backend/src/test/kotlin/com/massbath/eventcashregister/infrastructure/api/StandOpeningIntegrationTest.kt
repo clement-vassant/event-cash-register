@@ -124,6 +124,7 @@ class StandOpeningIntegrationTest : IntegrationTest() {
                         { "id": "$lemonadeId", "name": "Lemonade 25 cl", "category": "DRINK", "priceCents": 200, "_links": {} }
                       ],
                       "cashRegisterPath": "/caisse/$id",
+                      "standSetupsToCopy": [],
                       "_links": {
                         "self": { "href": "/api/events/$id", "method": "GET" },
                         "closeTheStand": { "href": "/api/events/$id/closing", "method": "POST" },
