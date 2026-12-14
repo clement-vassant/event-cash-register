@@ -326,7 +326,7 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 ```json
 {"sales": [{"id": "<saleId>", "paidAt": "2027-06-13T13:50:00Z", "paymentMethod": "CARD", "totalCents": 250,
             "lines": [{"name": "Crêpe", "quantity": 1}], "cups": 0,
-            "_links": {"cancelASaleAfterwards": {"href": "/api/events/<uuid>/sales/<saleId>/cancellation", "method": "PUT"}}},
+            "_links": {"cancelASaleAfterwards": {"href": "/api/events/<uuid>/sales/<saleId>", "method": "DELETE"}}},
            {"id": "<saleId>", "paidAt": "2027-06-13T13:42:00Z", "paymentMethod": "CASH", "totalCents": 850,
             "lines": [{"name": "Limonade 25 cl", "quantity": 2}, {"name": "Crêpe", "quantity": 1}], "cups": 2,
             "cancelledAt": "2027-06-13T13:44:00Z", "_links": {}}],
@@ -337,7 +337,7 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 - `paidAt` est l'heure du paiement et `cancelledAt` celle de l'annulation, celles du serveur, en UTC ; le front les affiche à l'heure de l'appareil. `cancelledAt` n'est présent que pour une vente annulée : le champ est absent, et non `null`, pour une vente payée.
 - `paymentMethod` vaut `CASH` ou `CARD`. `totalCents` est le total de la vente, consigne comprise, tel qu'il a été payé, même pour une vente annulée.
 - `lines` liste les articles de la vente, aux noms recopiés au paiement, dans l'ordre de la carte, chacun avec sa `quantity` ; `cups` est le nombre de gobelets de la vente, 0 sans gobelet.
-- `_links` : `self` pour la liste. Chaque vente porte ses propres `_links` : `cancelASaleAfterwards` pour une vente payée ([`PUT /api/events/{eventId}/sales/{saleId}/cancellation`](#put-apieventseventidsalessaleidcancellation--annuler-une-vente-après-coup)), rien (`{}`) pour une vente annulée. Une vente listée ne porte que les actions de l'organisateur : jamais `cancelASale`, réservé à la caisse.
+- `_links` : `self` pour la liste. Chaque vente porte ses propres `_links` : `cancelASaleAfterwards` pour une vente payée ([`DELETE /api/events/{eventId}/sales/{saleId}`](#delete-apieventseventidsalessaleid--annuler-une-vente-après-coup)), rien (`{}`) pour une vente annulée. Une vente listée ne porte que les actions de l'organisateur : jamais `cancelASale`, réservé à la caisse.
 
 | Code d'erreur | Statut | `title` | Cas |
 |---|---|---|---|
@@ -346,7 +346,7 @@ Le front l'atteint par le lien `listTheSales` de `GET /api/events/{id}`, présen
 
 Sans session organisateur, la route répond 401 « Organizer session required » ; un jeton bénévole reçoit 403 « Organizer access required ».
 
-### `PUT /api/events/{eventId}/sales/{saleId}/cancellation` : annuler une vente après coup
+### `DELETE /api/events/{eventId}/sales/{saleId}` : annuler une vente après coup
 
 Le front l'atteint par le lien `cancelASaleAfterwards` d'une vente payée de la liste, avec le jeton organisateur et sans corps, buvette ouverte comme clôturée. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur, et ne compte plus dans le bilan. Ni l'événement ni la buvette ne changent : une buvette clôturée le reste.
 
@@ -474,7 +474,7 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 
 ```json
 {"id": "<uuid>", "totalCents": 850, "paymentMethod": "CASH",
- "_links": {"cancelASale": {"href": "/api/cash-registers/<eventId>/sales/<uuid>/cancellation", "method": "PUT"}}}
+ "_links": {"cancelASale": {"href": "/api/cash-registers/<eventId>/sales/<uuid>", "method": "DELETE"}}}
 ```
 
 - `_links` : `cancelASale`, que porte toute vente payée (`PaidSale.availableActions`, dont la caisse ne garde que `CANCEL_A_SALE`). Pas de `self`, faute de route de lecture d'une vente.
@@ -493,7 +493,7 @@ Le front atteint chacune par son lien du total de la commande, `payAnOrderInCash
 
 Sans session bénévole de cet événement, chaque route répond 401 « Volunteer session required », comme `order-total`.
 
-### `PUT /api/cash-registers/{eventId}/sales/{saleId}/cancellation` : annuler une vente
+### `DELETE /api/cash-registers/{eventId}/sales/{saleId}` : annuler une vente
 
 Le front l'atteint par le lien `cancelASale` de la vente qu'il vient d'enregistrer, avec le jeton de session bénévole de cet événement et sans corps. La vente n'est pas supprimée : elle reste enregistrée, annulée, avec tout ce qu'elle portait et l'heure de l'annulation, celle du serveur. Ni la buvette ni l'événement ne changent. C'est un `PUT` : le rejouer laisse la vente telle quelle, même si la réponse est alors un refus ([api-conventions.md](api-conventions.md#noms-des-relations-et-des-routes)).
 
