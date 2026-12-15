@@ -8,6 +8,7 @@ import com.massbath.eventcashregister.application.preparation.MenuItemView
 import com.massbath.eventcashregister.application.preparation.PrepareAnEvent
 import com.massbath.eventcashregister.application.preparation.PrepareAnEventRequest
 import com.massbath.eventcashregister.application.preparation.ShowAnEvent
+import com.massbath.eventcashregister.application.preparation.StandSetupToCopyView
 import com.massbath.eventcashregister.domain.event.Category
 import com.massbath.eventcashregister.domain.event.EventAction
 import com.massbath.eventcashregister.domain.event.EventId
@@ -63,7 +64,24 @@ data class EventResponse(
     val paymentTerminal: PaymentTerminal,
     val menu: List<MenuItemResponse>,
     val cashRegisterPath: String?,
+    // The other events of the association whose stand setup can be copied into this one, in the order of « Mes événements ».
+    val standSetupsToCopy: List<StandSetupToCopyResponse>,
     @get:JsonProperty("_links") val links: EventLinks,
+)
+
+data class StandSetupToCopyResponse(
+    val eventId: UUID,
+    val name: String,
+    val date: LocalDate,
+    val menuItemCount: Int,
+    val cupDepositCents: Long,
+    val lendsCups: Boolean,
+    val paymentTerminal: PaymentTerminal,
+    @get:JsonProperty("_links") val links: StandSetupToCopyLinks,
+)
+
+data class StandSetupToCopyLinks(
+    val copyAStandSetup: Link?,
 )
 
 data class EventLinks(
@@ -165,6 +183,7 @@ class EventController(
             paymentTerminal = paymentTerminal,
             menu = menu.map { it.toResponse(eventId = id) },
             cashRegisterPath = if (hasAVolunteerCashRegister) volunteerCashRegisterPath(id) else null,
+            standSetupsToCopy = standSetupsToCopy.map { it.toResponse(eventId = id) },
             links =
                 EventLinks(
                     self = linkTo(EventController::show, id),
@@ -179,6 +198,22 @@ class EventController(
                     showTheEventReport =
                         actions.ifPresent(EventAction.SHOW_THE_EVENT_REPORT) { linkTo(EventReportController::show, id) },
                     listTheSales = actions.ifPresent(EventAction.LIST_THE_SALES) { linkTo(SalesController::list, id) },
+                ),
+        )
+
+    private fun StandSetupToCopyView.toResponse(eventId: UUID): StandSetupToCopyResponse =
+        StandSetupToCopyResponse(
+            eventId = this.eventId,
+            name = name,
+            date = date,
+            menuItemCount = menuItemCount,
+            cupDepositCents = cupDepositCents,
+            lendsCups = lendsCups,
+            paymentTerminal = paymentTerminal,
+            links =
+                StandSetupToCopyLinks(
+                    copyAStandSetup =
+                        actions.ifPresent(EventAction.COPY_A_STAND_SETUP) { linkTo(StandSetupController::copy, eventId, this.eventId) },
                 ),
         )
 

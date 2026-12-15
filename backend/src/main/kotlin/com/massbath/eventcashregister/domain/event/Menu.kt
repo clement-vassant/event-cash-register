@@ -2,6 +2,7 @@ package com.massbath.eventcashregister.domain.event
 
 import com.massbath.eventcashregister.domain.error.MenuItemNameAlreadyTaken
 import com.massbath.eventcashregister.domain.error.MenuItemNotFound
+import com.massbath.eventcashregister.domain.error.NothingToCopy
 import org.jmolecules.ddd.annotation.ValueObject
 
 // The order of the items is the order of addition: it is the order the till shows them in.
@@ -35,6 +36,12 @@ data class Menu private constructor(
     }
 
     fun isEmpty(): Boolean = items.isEmpty()
+
+    /** The same items, in the same order, each under an id of its own: an item belongs to one menu only. */
+    fun copied(): Menu {
+        if (isEmpty()) throw NothingToCopy()
+        return Menu(items.values.associateByTo(LinkedHashMap(), { MenuItemId.generate() }))
+    }
 
     fun itemFor(id: MenuItemId): MenuItem = items[id] ?: throw MenuItemNotFound(id)
 

@@ -8,18 +8,21 @@ import Typography from '@mui/material/Typography'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useLocation, useParams } from 'react-router-dom'
 import { followLink, type Link as ApiLink } from '../api/links'
-import { organizerApi, type EventView } from '../api/organizerApi'
+import { organizerApi, type EventView, type StandSetupToCopyView } from '../api/organizerApi'
 import { MY_EVENTS_PATH } from '../auth/session'
 import { formatDateTime, formatIsoDate } from '../format/dates'
 import { formatCents } from '../format/euros'
 import { useDocumentTitle } from '../layout/useDocumentTitle'
 import { MenuSection, type ReloadOutcome } from '../menu/MenuSection'
 import { CloseTheStand, type StandClosingOutcome } from '../stand/CloseTheStand'
+import { CopyAStandSetup, type StandSetupCopyOutcome } from '../stand/CopyAStandSetup'
 import { PaymentTerminal } from '../stand/PaymentTerminal'
 import { OpenTheStand, ADD_AN_ITEM_FIRST, type StandOpeningOutcome } from '../stand/OpenTheStand'
 import { ShareCashRegister } from '../stand/ShareCashRegister'
+import { SETTINGS_FROZEN } from '../stand/settingsFrozen'
 import { standClosingRefusalOf } from '../stand/standClosingRefusals'
 import { standOpeningRefusalOf } from '../stand/standOpeningRefusals'
+import { standSetupCopyRefusalOf } from '../stand/standSetupCopyRefusals'
 import { Banner } from '../ui/Banner'
 import { EventStatusChip } from '../ui/EventStatusChip'
 
@@ -36,6 +39,12 @@ const NOT_IN_PREPARATION = "La buvette est déjà ouverte : la page montre son �
 const EVENT_CHANGED_MEANWHILE = "L'événement a été modifié entre-temps. Vérifiez-le puis recommencez."
 const STAND_CLOSED = 'La buvette est clôturée.'
 const ALREADY_CLOSED = 'La buvette est déjà clôturée : la page montre son état actuel.'
+const MENU_NOT_EMPTY = "La carte n'est plus vide : un article y a été ajouté entre-temps."
+const RELOAD_FAILED = "Impossible de recharger l'événement. Rechargez la page."
+const standSetupCopied = (name: string) => `Carte et réglages de « ${name} » repris.`
+const nothingLeftToCopy = (name: string) => `« ${name} » n'a plus d'article à reprendre.`
+const copiedFromNotFound = (name: string) => `« ${name} » est introuvable.`
+const CHOOSE_ANOTHER_EVENT = 'Choisissez un autre événement.'
 
 export function EventPage() {
   const { eventId = '' } = useParams()
@@ -156,6 +165,69 @@ export function EventPage() {
     return 'settled'
   }
 
+  async function reloadSafely(self: ApiLink): Promise<ReloadOutcome> {
+    try {
+      return await reload(self)
+    } catch {
+      return { kind: 'failed' }
+    }
+  }
+
+  async function copyAStandSetup(
+    entry: StandSetupToCopyView,
+    link: ApiLink,
+    self: ApiLink,
+  ): Promise<StandSetupCopyOutcome> {
+    let response
+    try {
+      response = await followLink(link)
+    } catch {
+      return 'serverUnreachable'
+    }
+    if (response.status >= 200 && response.status < 300) {
+      const reloaded = await reloadSafely(self)
+      if (reloaded.kind === 'reloaded') setPageBanner({ tone: 'success', text: standSetupCopied(entry.name) })
+      if (reloaded.kind === 'failed') setPageBanner({ tone: 'error', text: RELOAD_FAILED })
+      return 'settled'
+    }
+    const refusal = standSetupCopyRefusalOf(response)
+    switch (refusal.kind) {
+      case 'serverUnreachable':
+        return 'serverUnreachable'
+      case 'sessionExpired':
+        // The API layer has already sent the organizer to the login page.
+        return 'settled'
+      case 'menuNotEmpty':
+        setPageBanner({ tone: 'error', text: MENU_NOT_EMPTY })
+        break
+      case 'notInPreparation':
+        setPageBanner({ tone: 'error', text: SETTINGS_FROZEN })
+        break
+      case 'changedMeanwhile':
+        setPageBanner({ tone: 'error', text: EVENT_CHANGED_MEANWHILE })
+        break
+      case 'nothingToCopy':
+        return chooseAgainOrSettle(self, nothingLeftToCopy(entry.name))
+      case 'eventGone':
+        // Either event may be gone: once read again, the page shows its own event gone, or the other one is.
+        return chooseAgainOrSettle(self, copiedFromNotFound(entry.name))
+    }
+    // Awaited: the dialog stays until the event is read again, so that what it replaces never shows meanwhile.
+    await reloadSafely(self)
+    return 'settled'
+  }
+
+  // Back to the list when the event read again still offers stand setups to copy; otherwise the page says why.
+  async function chooseAgainOrSettle(self: ApiLink, message: string): Promise<StandSetupCopyOutcome> {
+    const reloaded = await reloadSafely(self)
+    if (reloaded.kind !== 'reloaded') return 'settled'
+    if (reloaded.event.standSetupsToCopy.length > 0) {
+      return { kind: 'chooseAgain', message: `${message} ${CHOOSE_ANOTHER_EVENT}` }
+    }
+    setPageBanner({ tone: 'error', text: message })
+    return 'settled'
+  }
+
   switch (loaded.kind) {
     case 'loading':
       return <Typography role="status">Chargement de l'événement…</Typography>
@@ -264,6 +336,12 @@ export function EventPage() {
                   </Typography>
                 </Box>
               </Paper>
+              <CopyAStandSetup
+                event={event}
+                onStart={() => setPageBanner(null)}
+                onConfirm={(entry, link) => copyAStandSetup(entry, link, event._links.self)}
+                onSettled={() => titleRef.current?.focus()}
+              />
               <PaymentTerminal event={event} reload={reload} />
               <MenuSection event={event} reload={reload} />
             </Stack>

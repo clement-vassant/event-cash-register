@@ -292,6 +292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events/{eventId}/stand-setup/copied-from/{copiedFromId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["standSetupCopy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/events/{id}": {
         parameters: {
             query?: never;
@@ -428,6 +444,7 @@ export interface components {
             name: string;
             /** @enum {string} */
             paymentTerminal: "AVAILABLE" | "NONE";
+            standSetupsToCopy: components["schemas"]["StandSetupToCopyResponse"][];
             /** @enum {string} */
             status: "IN_PREPARATION" | "OPEN" | "CLOSED";
             volunteerAccessCode: string;
@@ -597,6 +614,24 @@ export interface components {
         SelfLink: {
             self: components["schemas"]["Link"];
         };
+        StandSetupToCopyLinks: {
+            copyAStandSetup?: components["schemas"]["Link"];
+        };
+        StandSetupToCopyResponse: {
+            _links: components["schemas"]["StandSetupToCopyLinks"];
+            /** Format: int64 */
+            cupDepositCents: number;
+            /** Format: date */
+            date: string;
+            /** Format: uuid */
+            eventId: string;
+            lendsCups: boolean;
+            /** Format: int32 */
+            menuItemCount: number;
+            name: string;
+            /** @enum {string} */
+            paymentTerminal: "AVAILABLE" | "NONE";
+        };
         TakeAnOrderBody: {
             /** Format: int32 */
             cups: number;
@@ -651,6 +686,8 @@ export type SaleLinks = components['schemas']['SaleLinks'];
 export type SaleResponse = components['schemas']['SaleResponse'];
 export type SalesResponse = components['schemas']['SalesResponse'];
 export type SelfLink = components['schemas']['SelfLink'];
+export type StandSetupToCopyLinks = components['schemas']['StandSetupToCopyLinks'];
+export type StandSetupToCopyResponse = components['schemas']['StandSetupToCopyResponse'];
 export type TakeAnOrderBody = components['schemas']['TakeAnOrderBody'];
 export type VolunteerSessionResponse = components['schemas']['VolunteerSessionResponse'];
 export type $defs = Record<string, never>;
@@ -1305,6 +1342,36 @@ export interface operations {
             path: {
                 eventId: string;
                 saleId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Refused: problem details (RFC 9457), with the codes of the refusals in errors */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    standSetupCopy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                eventId: string;
+                copiedFromId: string;
             };
             cookie?: never;
         };
