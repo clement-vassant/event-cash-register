@@ -3,6 +3,7 @@ package com.massbath.eventcashregister.testing
 import com.massbath.eventcashregister.application.preparation.ListedSaleView
 import com.massbath.eventcashregister.application.preparation.SalesView
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
+import com.massbath.eventcashregister.domain.sale.SaleAction
 import com.massbath.eventcashregister.domain.sale.SaleId
 import org.assertj.core.api.AbstractAssert
 import java.time.Instant
@@ -53,6 +54,15 @@ class ListedSaleAssert(
     fun isNotCancelled(): ListedSaleAssert = check("time cancelled at", actual.cancelledAt, null)
 
     fun isCancelledAt(instant: Instant): ListedSaleAssert = check("time cancelled at", actual.cancelledAt, instant)
+
+    fun offersToCancelItAfterwards(): ListedSaleAssert {
+        if (SaleAction.CANCEL_A_SALE_AFTERWARDS !in actual.actions) {
+            failWithMessage("Expected the sale %s to be offered to cancel afterwards, but it offers %s", actual.id, actual.actions)
+        }
+        return this
+    }
+
+    fun offersNothing(): ListedSaleAssert = check("actions", actual.actions, emptySet<SaleAction>())
 
     private fun <T> check(
         property: String,

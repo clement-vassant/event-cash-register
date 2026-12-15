@@ -52,7 +52,7 @@ class SecurityConfiguration {
                     .access(volunteerOfTheCashRegister(EVENT_ID))
                     .requestMatchers(HttpMethod.POST, "$CASH_REGISTERS/{$EVENT_ID}/sales/card")
                     .access(volunteerOfTheCashRegister(EVENT_ID))
-                    .requestMatchers(HttpMethod.PUT, "$CASH_REGISTERS/{$EVENT_ID}/sales/{saleId}/cancellation")
+                    .requestMatchers(HttpMethod.DELETE, "$CASH_REGISTERS/{$EVENT_ID}/sales/{saleId}")
                     .access(volunteerOfTheCashRegister(EVENT_ID))
                     .requestMatchers(HttpMethod.POST, "$CASH_REGISTERS/{$EVENT_ID}/cup-returns")
                     .access(volunteerOfTheCashRegister(EVENT_ID))

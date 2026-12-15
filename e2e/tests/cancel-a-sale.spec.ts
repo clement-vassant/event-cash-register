@@ -6,7 +6,7 @@ import { and, given, test, then, when } from '../support/evidence';
 
 /**
  * Cancel a sale. Rules and examples: docs/use-cases/cancel-a-sale.md.
- * The time a sale is cancelled at and the one it keeps when cancelled twice, what a cancelled sale still holds, a sale
+ * The time a sale is cancelled at, a sale already cancelled refused, what a cancelled sale still holds, a sale
  * never recorded or of another event, and a payment under the id of a cancelled sale are proven by the use case and
  * integration tests; a server that cannot be reached at all, « Annulation… » during the call and an order found already
  * paid by the screen tests. Nothing in the API reads sales back yet: that a sale is cancelled is read from what the API
@@ -189,7 +189,7 @@ test.describe('CancelASale', () => {
     });
   });
 
-  test('the answer of a cancellation is lost, and cancelling again cancels the sale only once @volunteer', async ({ page }) => {
+  test('the answer of a cancellation is lost, and cancelling again is refused as the sale is already cancelled @volunteer', async ({ page }) => {
     const volunteer = new Volunteer(page);
     let saleId = '';
 
@@ -216,18 +216,12 @@ test.describe('CancelASale', () => {
       await volunteer.confirmsTheCancellation();
     });
 
-    await then(page, 'they read « Vente annulée. Si le client a payé, rendez-lui 6,00 €. »', async () => {
-      await volunteer.readsWhatToGiveBack('6,00 €', 'CASH');
+    await then(page, 'they read « Cette vente est déjà annulée. », without « Annuler la vente »', async () => {
+      await volunteer.isToldTheSaleIsAlreadyCancelled();
     });
 
-    await and(page, `the order holds 2 « ${lemonade} » and 2 cups again, for « Total : 6,00 € »`, async () => {
-      await volunteer.readsTheTotal('6,00 €');
-      await volunteer.seesTheOrderHoldsOnly([{ name: lemonade, quantity: 2 }]);
-      await volunteer.seesTheOrderHasCups(2);
-    });
-
-    await and(page, 'both cancellations were that same sale, accepted both times', async () => {
-      await volunteer.hasCancelledTheSaleOnceAcrossTheRetry(saleId);
+    await and(page, 'both cancellations were that same sale: cancelled the first time, refused the second as already cancelled', async () => {
+      await volunteer.hasCancelledTheSaleOnceAndSeenTheRetryRefused(saleId);
     });
   });
 

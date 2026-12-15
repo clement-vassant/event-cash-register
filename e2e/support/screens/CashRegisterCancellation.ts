@@ -5,11 +5,14 @@ export type CancelledPaymentMethod = 'CASH' | 'CARD';
 /** What the API answered to a cancellation: `saleId` is the sale the phone asked to cancel, `id` the one answered. */
 export type CancellationAnswer = { saleId: string; status: number; id: string };
 
-const CANCELLATION = /\/api\/cash-registers\/[^/]+\/sales\/([^/]+)\/cancellation$/;
+// A sale by its id, which the phone draws as a UUID: not the payments `…/sales/cash` and `…/sales/card`.
+const CANCELLATION = /\/api\/cash-registers\/[^/]+\/sales\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/;
 
 const PAID: Record<CancelledPaymentMethod, string> = { CASH: 'en espèces', CARD: 'par carte' };
 
 const SALE_MAYBE_NOT_CANCELLED = "Impossible de joindre le serveur. La vente n'est peut-être pas annulée : réessayez.";
+
+const SALE_ALREADY_CANCELLED = 'Cette vente est déjà annulée.';
 
 /**
  * The cancellation of the sale just recorded, on the volunteer cash register: « Annuler la vente » next to « Vente
@@ -106,6 +109,13 @@ export class CashRegisterCancellation {
     await expect(this.orderBar().getByRole('status').filter({ hasText: 'Vente annulée' })).toHaveText(reminder);
   }
 
+  /** The dialog is gone; « Cette vente est déjà annulée. » is an alert of the « Commande » bar, which no longer offers to cancel. */
+  async expectAlreadyCancelled(): Promise<void> {
+    await expect(this.dialog()).toHaveCount(0);
+    await expect(this.orderBar().getByRole('alert')).toHaveText(SALE_ALREADY_CANCELLED);
+    await expect(this.offer()).toHaveCount(0);
+  }
+
   /** Nothing on the cash register reads « Vente annulée ». */
   async expectNoReminder(): Promise<void> {
     await expect(this.page.getByText(/Vente annulée/)).toHaveCount(0);
@@ -125,13 +135,13 @@ export class CashRegisterCancellation {
 
   /**
    * The cancellation whose answer was lost and the one sent again are the same sale `saleId`: the server cancelled it
-   * the first time (200), and accepted the second (200) with that same sale.
+   * the first time (200), and refused the second (409) as the sale was already cancelled.
    */
-  async expectSaleCancelledOnceAcrossTheRetry(saleId: string): Promise<void> {
+  async expectRetryRefusedAsAlreadyCancelled(saleId: string): Promise<void> {
     await expect.poll(() => this.answers.length, { message: 'an answer to the cancellation sent again' }).toBeGreaterThan(0);
     expect(this.lostAnswers).toEqual([{ saleId, status: 200, id: saleId }]);
     expect(this.sent).toEqual([saleId, saleId]);
-    expect(this.answers).toEqual([{ saleId, status: 200, id: saleId }]);
+    expect(this.answers).toEqual([{ saleId, status: 409, id: '' }]);
   }
 
   /** « Annuler la vente » of the « Commande » bar, not the one of the dialog. */
@@ -155,7 +165,7 @@ function reminderOf(amount: string, paymentMethod: CancelledPaymentMethod): stri
 }
 
 function isACancellation(request: Request): boolean {
-  return request.method() === 'PUT' && CANCELLATION.test(request.url());
+  return request.method() === 'DELETE' && CANCELLATION.test(request.url());
 }
 
 function saleIdOf(request: Request): string {

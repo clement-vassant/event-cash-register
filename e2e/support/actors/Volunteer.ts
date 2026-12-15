@@ -267,6 +267,11 @@ export class Volunteer {
     await this.cancellation.expectNoLongerAsked();
   }
 
+  /** « Cette vente est déjà annulée. » in the « Commande » bar, without « Annuler la vente ». */
+  async isToldTheSaleIsAlreadyCancelled(): Promise<void> {
+    await this.cancellation.expectAlreadyCancelled();
+  }
+
   async isToldTheSaleMayNotBeCancelled(): Promise<void> {
     await this.cancellation.expectSaleMaybeNotCancelled();
   }
@@ -290,9 +295,9 @@ export class Volunteer {
     await this.cancellation.expectSaleCancelled(saleId);
   }
 
-  /** The cancellation whose answer was lost and the one sent again cancelled the single sale `saleId`. */
-  async hasCancelledTheSaleOnceAcrossTheRetry(saleId: string): Promise<void> {
-    await this.cancellation.expectSaleCancelledOnceAcrossTheRetry(saleId);
+  /** The cancellation whose answer was lost cancelled the sale `saleId`; the one sent again was refused, already cancelled. */
+  async hasCancelledTheSaleOnceAndSeenTheRetryRefused(saleId: string): Promise<void> {
+    await this.cancellation.expectRetryRefusedAsAlreadyCancelled(saleId);
   }
 
   /** `amount` as the card step reads it: `8,50 €`. */

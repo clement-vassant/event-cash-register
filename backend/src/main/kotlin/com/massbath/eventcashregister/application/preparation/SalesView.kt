@@ -4,6 +4,7 @@ import com.massbath.eventcashregister.domain.sale.CancelledSale
 import com.massbath.eventcashregister.domain.sale.PaidSale
 import com.massbath.eventcashregister.domain.sale.PaymentMethod
 import com.massbath.eventcashregister.domain.sale.Sale
+import com.massbath.eventcashregister.domain.sale.SaleAction
 import com.massbath.eventcashregister.domain.sale.SaleLine
 import java.time.Instant
 import java.util.UUID
@@ -24,6 +25,7 @@ data class ListedSaleView(
     val lines: List<ListedSaleLineView>,
     val cups: Int,
     val cancelledAt: Instant?,
+    val actions: Set<SaleAction>,
 ) {
     companion object {
         fun from(sale: Sale): ListedSaleView =
@@ -39,7 +41,11 @@ data class ListedSaleView(
                         is PaidSale -> null
                         is CancelledSale -> sale.cancelledAt
                     },
+                actions = sale.availableActions intersect organizerActions,
             )
+
+        // The cash register cancels the sale it just recorded; from the list, the organizer cancels a sale afterwards.
+        private val organizerActions = setOf(SaleAction.CANCEL_A_SALE_AFTERWARDS)
     }
 }
 

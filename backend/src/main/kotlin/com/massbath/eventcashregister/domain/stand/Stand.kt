@@ -101,7 +101,6 @@ data class OpenStand internal constructor(
 
     /**
      * Cancels [sale], a sale of this stand, at [now]: only an open stand cancels a sale, as only an open stand records one.
-     * Cancelling twice cancels once: the volunteer cancels again when the answer of the first cancellation was lost.
      */
     fun cancelASale(
         sale: Sale,

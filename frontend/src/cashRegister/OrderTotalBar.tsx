@@ -28,6 +28,7 @@ export type OrderNotice =
   | { kind: 'saleRecorded'; sale: SaleView; selection: Order }
   | { kind: 'saleCancelled'; sale: SaleView }
   | { kind: 'saleNotFound' }
+  | { kind: 'saleAlreadyCancelled' }
   | { kind: 'staleOrderEmptied' }
   | { kind: 'saleAlreadyRecorded' }
 
@@ -72,6 +73,8 @@ function Notice({ notice, onAskToCancel }: { notice: OrderNotice; onAskToCancel:
       )
     case 'saleNotFound':
       return <Banner tone="error">Vente introuvable : elle n'est pas annulée.</Banner>
+    case 'saleAlreadyCancelled':
+      return <Banner tone="error">Cette vente est déjà annulée.</Banner>
     case 'staleOrderEmptied':
       return <Banner tone="info">Cette commande n'était plus valable : elle a été vidée.</Banner>
     case 'saleAlreadyRecorded':

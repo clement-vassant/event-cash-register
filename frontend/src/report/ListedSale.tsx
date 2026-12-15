@@ -5,13 +5,16 @@ import Accordion from '@mui/material/Accordion'
 import AccordionDetails from '@mui/material/AccordionDetails'
 import AccordionSummary from '@mui/material/AccordionSummary'
 import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { useId } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import type { ListedSaleView } from '../api/organizerApi'
 import { countOf } from '../format/counts'
 import { formatDateTime, formatDay, formatTime } from '../format/dates'
 import { formatCents } from '../format/euros'
+import { Banner } from '../ui/Banner'
+import { CancelASaleAfterwards, type CancellationAnswer } from './CancelASaleAfterwards'
 
 const paymentMethods = {
   CASH: { label: 'Espèces', icon: <PaymentsOutlined aria-hidden fontSize="small" /> },
@@ -20,13 +23,31 @@ const paymentMethods = {
 
 const unstyledList = { m: 0, p: 0, listStyle: 'none' }
 
+// One message of cancellation at a time in the page, in the sale it speaks of.
+export type CancellationNotice = { saleId: string; answer: CancellationAnswer }
+
+export type SaleCancelling = {
+  notice: CancellationNotice | undefined
+  onAnswered: (saleId: string, answer: CancellationAnswer) => void
+  onShowTheReport: () => void
+}
+
+type Props = { sale: ListedSaleView; cancelling: SaleCancelling }
+
 // Folded at first, each sale opens and folds on its own: the region it opens is named after its summary.
-export function ListedSale({ sale }: { sale: ListedSaleView }) {
+export function ListedSale({ sale, cancelling }: Props) {
   const summaryId = useId()
   const detailsId = useId()
+  const noticeRef = useRef<HTMLDivElement>(null)
+  const notice = cancelling.notice?.saleId === sale.id ? cancelling.notice : undefined
   const paidAt = new Date(sale.paidAt)
   const cancelled = sale.cancelledAt !== undefined
   const paymentMethod = paymentMethods[sale.paymentMethod]
+
+  // The organizer is often far down the list: the message is read where the sale is, which keeps its place.
+  useEffect(() => {
+    if (notice !== undefined) noticeRef.current?.focus()
+  }, [notice])
 
   return (
     <Accordion
@@ -60,17 +81,47 @@ export function ListedSale({ sale }: { sale: ListedSaleView }) {
         </Stack>
       </AccordionSummary>
       <AccordionDetails>
-        <Stack component="ul" spacing={0.5} sx={unstyledList}>
-          {sale.lines.map((line) => (
-            <Typography component="li" key={line.name}>
-              {line.quantity} × {line.name}
-            </Typography>
-          ))}
-          {sale.cups > 0 && <Typography component="li">{countOf(sale.cups, 'gobelet', 'gobelets')}</Typography>}
+        <Stack spacing={1}>
+          <Stack component="ul" spacing={0.5} sx={unstyledList}>
+            {sale.lines.map((line) => (
+              <Typography component="li" key={line.name}>
+                {line.quantity} × {line.name}
+              </Typography>
+            ))}
+            {sale.cups > 0 && <Typography component="li">{countOf(sale.cups, 'gobelet', 'gobelets')}</Typography>}
+          </Stack>
+          <CancelASaleAfterwards sale={sale} onAnswered={(answer) => cancelling.onAnswered(sale.id, answer)} />
+          {notice !== undefined && (
+            <Box ref={noticeRef} tabIndex={-1} sx={{ borderRadius: 1 }}>
+              <CancellationMessage answer={notice.answer} onShowTheReport={cancelling.onShowTheReport} />
+            </Box>
+          )}
         </Stack>
       </AccordionDetails>
     </Accordion>
   )
+}
+
+function CancellationMessage({ answer, onShowTheReport }: { answer: CancellationAnswer; onShowTheReport: () => void }) {
+  switch (answer) {
+    case 'cancelled':
+      return (
+        <Banner
+          tone="success"
+          action={
+            <Button variant="tonal" onClick={onShowTheReport}>
+              Voir le bilan
+            </Button>
+          }
+        >
+          Vente annulée : elle ne compte plus dans le bilan.
+        </Banner>
+      )
+    case 'alreadyCancelled':
+      return <Banner tone="error">Cette vente est déjà annulée.</Banner>
+    case 'notFound':
+      return <Banner tone="error">Vente introuvable : elle n'est pas annulée.</Banner>
+  }
 }
 
 // "Annulée à 15:44" on the day of the sale, "Annulée le 14/06/2027 à 10:05" on another day.
